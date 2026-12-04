@@ -4978,7 +4978,7 @@ const Lecture03BeamCases = Object.freeze({
     banner.hidden=!stale||!st.solved;
     banner.innerHTML=stale?`<span aria-hidden="true">⚠</span><span><b>${state==='error'?'Not solved.':'Not up to date.'}</b> These results belong to the last solved model, not to the inputs now on screen. ${state==='error'?'Fix the problem shown in the status bar, or revert.':'Press Solve to update them.'}</span>`:'';
     for(const id of ['#beamDownload','#beamShare','#beamCsv','#beamCsvReactions','#beamPrintBtn','#beamSaveA','#beamSaveB','#beamEqualMassBtn','#beamRefine']) {const b=$(id);if(b)b.disabled=stale||!st.solved;}
-    $$('[data-export], [data-png]',host).forEach(b=>{b.disabled=stale||!st.solved;});
+    $$('[data-export], [data-png], [data-svg]',host).forEach(b=>{b.disabled=stale||!st.solved;});
     for(const id of ['#beamExportStatus','#beamDiagExportStatus']) $(id).textContent=stale&&st.solved?'Exports are disabled until the current inputs are solved.':$(id).dataset.msg||'';
     if(window.BeamStrengthUI)window.BeamStrengthUI.refresh();
   }
@@ -5298,7 +5298,7 @@ const Lecture03BeamCases = Object.freeze({
     const r=st.solved.result, box=$('#beamCharts'), w=chartWidth(box), sup=r.input.supports.map(s=>s.x), c=cutInfo(), L=r.input.length;
     const off=statusState()!=='solved';
     box.innerHTML=CHART_KEYS.map((k,i)=>`<figure data-beam-chart="${i}" data-key="${k}">${D.chart(r,k,{width:w,supports:sup,cut:{x:c.x,values:chartMarks(c,k)}})}<figcaption>${CHART_KEY[k]?`<span class="bl-chart-key">${CHART_KEY[k]}</span> `:''}<span class="bl-chart-hover" aria-live="polite"></span>
-      <span class="bl-chart-tools"><button type="button" class="bl-btn bl-btn-sm" data-png="${k}"${off?' disabled':''} aria-label="Download the ${D.CHARTS[k].title} plot as a PNG image">Download Chart Image (PNG)</button></span></figcaption></figure>`).join('');
+      <span class="bl-chart-tools"><button type="button" class="bl-btn bl-btn-sm" data-png="${k}"${off?' disabled':''} aria-label="Download the ${D.CHARTS[k].title} plot as a PNG image">Download Chart Image (PNG)</button><button type="button" class="bl-btn bl-btn-sm" style="margin-left:6px" data-svg="${k}"${off?' disabled':''} aria-label="Download the ${D.CHARTS[k].title} plot as an SVG vector image">Download Chart (SVG)</button></span></figcaption></figure>`).join('');
     box.querySelectorAll('[data-beam-chart]').forEach(fig=>{
       const key=fig.dataset.key, meta=D.CHARTS[key], out=fig.querySelector('.bl-chart-hover');
       // Values under the pointer are evaluated at that x (not read from the plotted samples).
@@ -5330,8 +5330,10 @@ const Lecture03BeamCases = Object.freeze({
       station:{x:c.x,values:marks},notes:[`Curve: values at the plotted sample points (mesh nodes and quarter points; both limits at a jump). Orange marker: station x = ${fmt(c.x,6)} mm, exact ${marks.map(q=>`${q.label} = ${fmt(q.value,6)} ${meta.unit}`).join(', ')}.`,
         `Exact values at any x: station readout or station table. MIE 446 Beam Virtual Lab · Euler–Bernoulli beam model · ${new Date().toISOString().slice(0,10)}.`]});
   }
-  /** Draw the plot's SVG on a white canvas at 2× and return a PNG blob. */
-  function rasterize(img,scale=2) {
+  /** PNG scale: at least 4× and at least about 3600 px wide (slide/print quality), within browser canvas limits. */
+  function pngScale(img) {return Math.max(1,Math.min(8,Math.max(4,Math.ceil(3600/Math.max(1,img.width))),Math.floor(16000/Math.max(1,img.width,img.height))));}
+  /** Draw the plot's SVG on a white canvas at pngScale (≥ 4×) and return a PNG blob. */
+  function rasterize(img,scale=pngScale(img)) {
     return new Promise((resolve,reject)=>{
       const canvas=document.createElement('canvas'), g=canvas.getContext&&canvas.getContext('2d');
       if(!g||typeof Image==='undefined'){reject(new Error('this browser cannot draw images'));return;}
@@ -5349,8 +5351,15 @@ const Lecture03BeamCases = Object.freeze({
     try {
       const blob=await rasterize(img);
       if(!downloadBlob(`MIE446-beam-${key}.png`,blob))return;
-      exportStatus(`${D.CHARTS[key].title} saved as PNG (${img.width*2} × ${img.height*2} px): plot with title, model and loads, axes with units and the sign convention, on a white background.`);
+      exportStatus(`${D.CHARTS[key].title} saved as PNG (${Math.round(img.width*pngScale(img))} × ${Math.round(img.height*pngScale(img))} px): plot with title, model and loads, axes with units and the sign convention, on a white background.`);
     } catch(e) {exportStatus(`The PNG could not be made here (${e.message}). Use Report (print or PDF) instead.`);}
+  }
+  /** The same standalone plot as a vector SVG (fonts are plain Arial/Helvetica text; scales without blur). */
+  function chartSvg(key) {
+    if(!guard()) return;
+    const img=plotImage(key), svg='<?xml version="1.0" encoding="UTF-8"?>\n'+img.svg;
+    if(!downloadBlob(`MIE446-beam-${key}.svg`,new Blob([svg],{type:'image/svg+xml;charset=utf-8'})))return;
+    exportStatus(`${D.CHARTS[key].title} saved as SVG (vector, ${img.width} × ${img.height} units): same content as the PNG, sharp at any size in slides and documents.`);
   }
   // Station table: exact values at listed x (default: 0, L/4, L/2, 3L/4, L and every key station).
   function stationList() {
@@ -6176,7 +6185,7 @@ const Lecture03BeamCases = Object.freeze({
   // Downloads offered on the Diagrams tab (and the station table) use the same guarded actions.
   host.addEventListener('click',e=>{const b=e.target.closest('[data-export]');if(b&&!b.disabled)exportAction(b.dataset.export);
     const t=e.target.closest('[data-open-tab]');if(t)openTab(t.dataset.openTab,true);});
-  $('#beamCharts').addEventListener('click',e=>{const b=e.target.closest('[data-png]');if(b&&!b.disabled)chartPng(b.dataset.png);});
+  $('#beamCharts').addEventListener('click',e=>{const b=e.target.closest('[data-png]');if(b&&!b.disabled)chartPng(b.dataset.png);const v=e.target.closest('[data-svg]');if(v&&!v.disabled)chartSvg(v.dataset.svg);});
   $('#beamStationListForm').onsubmit=e=>{e.preventDefault();applyStationList();};
   $('#beamStationAdd').onclick=()=>{if(!st.solved)return;st.stationList=[...stationList(),st.cut.x];$('#beamStationListError').hidden=true;renderStationTable();};
   $('#beamStationReset').onclick=()=>{st.stationList=null;$('#beamStationListError').hidden=true;renderStationTable();};
@@ -18024,14 +18033,14 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
   function exportResultImage(){
     if(!R||!model||geometryPreview||stale||running){flash('Solve the current design before exporting its result image.');return;}
     const w=1800,h=Math.round(w*Math.max(.35,Math.min(1.1,canvas.clientHeight/Math.max(1,canvas.clientWidth)))),left=240,top=100;
-    const poster=document.createElement('canvas');poster.width=w+left;poster.height=h+top+85;const ctx=poster.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,poster.width,poster.height);
+    const k=2,PW=w+left,PH=h+top+85,poster=document.createElement('canvas');poster.width=PW*k;poster.height=PH*k;const ctx=poster.getContext('2d');ctx.setTransform(k,0,0,k,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,PW,PH);
     const oldRatio=renderer.getPixelRatio(),oldSize=renderer.getSize(new THREE.Vector2()),oldAspect=camera.aspect;
-    try{renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.render(scene,camera);ctx.drawImage(canvas,left,top,w,h);
-      ctx.fillStyle='#111';ctx.font='bold 24px Arial';ctx.fillText(S.projectName||'Wing design',22,32,poster.width-44);ctx.font='16px Arial';const kind={stress:'Nominal normal beam stress (MPa)',disp:R.analysis3D?.bending?'Transverse bending component (mm), torsion excluded':'Resultant displacement (mm)',model:'Model geometry',fos:'Normal strength ratio',twist:'Elastic axis twist (degrees)',bending:'Resultant bending moment (N·m)',torque:R.analysis3D?.stressOnly?'Span-axis moment about section centroid (N·m), shear-centre torque unresolved':'Signed local torque (N·m)',mode:'Normalised mode shape'}[S.plot];ctx.fillText(kind+' · estimated '+(fullWingPrint?'full-wing':'semi-wing')+' mass '+nf(R.mass.total*(fullWingPrint?2:1),1)+' g',22,59,poster.width-44);
-      ctx.font='14px Arial';ctx.fillText(noStructuralLoad(R)?'No structural load applied: stress = 0 MPa; static displacement = 0 mm.':(R.analysis3D?.bending?'Bending-only translation illustration · ':'')+'Deformation scale '+(S.deformed?nf(deformAmount().scale,2):'0 (undeformed)')+' · '+resultDisplay.scaleMode+' colour scale · '+(signedLogColours()?'signed logarithmic contrast · ':'linear contrast · ')+(resultDisplay.bands?'12 bands':'continuous'),22,82,poster.width-44);
+    try{renderer.setPixelRatio(1);renderer.setSize(w*k,h*k,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.render(scene,camera);ctx.drawImage(canvas,left,top,w,h);
+      ctx.fillStyle='#111';ctx.font='bold 24px Arial';ctx.fillText(S.projectName||'Wing design',22,32,PW-44);ctx.font='16px Arial';const kind={stress:'Nominal normal beam stress (MPa)',disp:R.analysis3D?.bending?'Transverse bending component (mm), torsion excluded':'Resultant displacement (mm)',model:'Model geometry',fos:'Normal strength ratio',twist:'Elastic axis twist (degrees)',bending:'Resultant bending moment (N·m)',torque:R.analysis3D?.stressOnly?'Span-axis moment about section centroid (N·m), shear-centre torque unresolved':'Signed local torque (N·m)',mode:'Normalised mode shape'}[S.plot];ctx.fillText(kind+' · estimated '+(fullWingPrint?'full-wing':'semi-wing')+' mass '+nf(R.mass.total*(fullWingPrint?2:1),1)+' g',22,59,PW-44);
+      ctx.font='14px Arial';ctx.fillText(noStructuralLoad(R)?'No structural load applied: stress = 0 MPa; static displacement = 0 mm.':(R.analysis3D?.bending?'Bending-only translation illustration · ':'')+'Deformation scale '+(S.deformed?nf(deformAmount().scale,2):'0 (undeformed)')+' · '+resultDisplay.scaleMode+' colour scale · '+(signedLogColours()?'signed logarithmic contrast · ':'linear contrast · ')+(resultDisplay.bands?'12 bands':'continuous'),22,82,PW-44);
       if(!noStructuralLoad(R)&&['stress','disp','fos','twist','bending','torque'].includes(S.plot)){const x=22,y=top+12,bh=Math.min(350,h-30);if(range.unresolved){ctx.fillStyle='#111';ctx.fillText('No resolved field values',x,y+12);}else if(range.min===range.max){ctx.fillStyle='#111';ctx.fillText('Uniform value: '+sig(range.min,5),x,y+12);}else{for(let j=0;j<bh;j++){const c=rainbow(1-j/(bh-1));ctx.fillStyle='#'+c.getHexString();ctx.fillRect(x,y+j,28,1);}ctx.fillStyle='#111';ctx.font='14px Arial';for(let i=0;i<=6;i++)ctx.fillText(sig(colourValue(1-i/6),5),60,y+12+i*bh/6);}}
-      for(const p of resultLabels()){if(!p.mesh.visible)continue;const v=resultWorldPoint(p);if(S.clip&&v.x>S.clipY)continue;v.project(camera);if(Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1)continue;const x=left+(v.x+1)*w/2,y=top+(1-v.y)*h/2;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fill();ctx.font='bold 14px Arial';const txt=p.label+' '+sig(p.value,4)+' MPa';const tw=ctx.measureText(txt).width;const tx=Math.min(poster.width-tw-15,Math.max(left+5,x+10)),ty=Math.max(top+20,y-10);ctx.fillStyle='#fff';ctx.fillRect(tx-3,ty-16,tw+6,22);ctx.fillStyle=p.color;ctx.fillText(txt,tx,ty);}
-      ctx.fillStyle='#111';ctx.font='14px Arial';ctx.fillText('Prescribed load · x aft, y spanwise, z up · grey = unresolved · nominal beam result, not local solid stress',22,top+h+30,poster.width-44);ctx.fillText(new Date().toISOString()+' · '+(stale?'stale':'solved')+' · original outline dashed when enabled',22,top+h+54,poster.width-44);
+      for(const p of resultLabels()){if(!p.mesh.visible)continue;const v=resultWorldPoint(p);if(S.clip&&v.x>S.clipY)continue;v.project(camera);if(Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1)continue;const x=left+(v.x+1)*w/2,y=top+(1-v.y)*h/2;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fill();ctx.font='bold 14px Arial';const txt=p.label+' '+sig(p.value,4)+' MPa';const tw=ctx.measureText(txt).width;const tx=Math.min(PW-tw-15,Math.max(left+5,x+10)),ty=Math.max(top+20,y-10);ctx.fillStyle='#fff';ctx.fillRect(tx-3,ty-16,tw+6,22);ctx.fillStyle=p.color;ctx.fillText(txt,tx,ty);}
+      ctx.fillStyle='#111';ctx.font='14px Arial';ctx.fillText('Prescribed load · x aft, y spanwise, z up · grey = unresolved · nominal beam result, not local solid stress',22,top+h+30,PW-44);ctx.fillText(new Date().toISOString()+' · '+(stale?'stale':'solved')+' · original outline dashed when enabled',22,top+h+54,PW-44);
     }catch(error){flash('Image export failed: '+error.message);return;}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false);camera.aspect=oldAspect;camera.updateProjectionMatrix();renderer.render(scene,camera);}
     poster.toBlob(blob=>{if(!blob){flash('Image export failed.');return;}window.downloadNamedLabFile((S.projectName?WingStudyIO.safeFilenameStem(S.projectName):'Wing')+'-'+S.plot+'.png',blob);},'image/png');
   }
@@ -25842,7 +25851,7 @@ window.WingAeroStructResults = (() => {
       if (!kind) { exportStructureFigure?.(); return; }
       const s = kind==='foil2d'?foilCurrent():data(); if (!s || kind === 'coef') return;
       const W = 1800, H = kind === 'section' || kind === 'span' ? 1000 : Math.round(1800 * Math.max(0.55, canvas.clientHeight / Math.max(1, canvas.clientWidth))) + 96;
-      const off = document.createElement('canvas'); off.width = W; off.height = H; const ctx = off.getContext('2d');
+      const k = 2, off = document.createElement('canvas'); off.width = W * k; off.height = H * k; const ctx = off.getContext('2d'); ctx.setTransform(k, 0, 0, k, 0, 0);   // 2× of the 1800 px layout: 3600 px wide
       draw(off, s, { ctx, W, H, title: 'Wing AeroStruct · ' + title.textContent, source: source.textContent + (['cp', 'dp'].includes(kind) ? ' ' + scaleStatus.textContent : '') });
       off.toBlob((blob) => blob && download(`wing-aero-${kind}.png`, blob), 'image/png');
       render();   // the probes list and the screen canvas are unchanged; redraw restores the screen hit areas

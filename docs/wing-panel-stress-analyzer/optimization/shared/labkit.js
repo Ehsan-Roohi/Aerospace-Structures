@@ -37,7 +37,9 @@ export function badge(kind, text) {
 // ---------- canvas setup ----------
 
 export function setupCanvas(canvas) {
-  const dpr = Math.max(1, Math.min(3, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+  // Draw at 4x (or the screen's higher ratio, up to 6x): the PNG buttons save this canvas, so 4x gives
+  // slide/print-quality images (2560 px wide for a 640-unit plot) without changing what is plotted.
+  const dpr = Math.max(4, Math.min(6, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
   if (!canvas.dataset.logicalW) {
     canvas.dataset.logicalW = String(canvas.width || 640);
     canvas.dataset.logicalH = String(canvas.height || 380);

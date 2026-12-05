@@ -554,7 +554,10 @@ function drawLayout(canvas, res, which) {
   legendItem(palette.blue, 4, 'tension'); legendItem(palette.red, 4, 'compression'); legendItem('#d0d0d6', 1, 'unused candidate');
   ctx.fillStyle = palette.gray; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   ctx.fillText(`line width grows with sqrt(A / A_max), A_max = ${fmt(Amax, 3)} mm^2; domain ${fmt(ground.W, 4)} x ${fmt(ground.H, 4)} mm`, W - 10, ly - 18);
-  drawState[which] = { X, Y, verify, nodes };
+  if (!canvas.dataset.exportScale) {
+    drawState[which] = { X, Y, verify, nodes };
+    canvas.drawForExport = target => drawLayout(target, res, which);
+  }
 }
 
 function attachHover(which) {

@@ -332,8 +332,56 @@
  }
  $('#solve').onclick=()=>solveModel();
  function download(text,type,name){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
- $('#image').textContent='Download Model Image · PNG';
- $('#image').onclick=async()=>{const button=$('#image');if(button.disabled)return;button.disabled=true;let sourceUrl;try{const source=$('#trussCanvas svg').cloneNode(true);source.setAttribute('width','2000');source.setAttribute('height','1060');source.setAttribute('font-family','Arial, sans-serif');source.querySelectorAll('#trussGuides,[data-support-rotate]').forEach(e=>e.remove());if(!result){const note=document.createElementNS('http://www.w3.org/2000/svg','text');note.setAttribute('x','60');note.setAttribute('y','24');note.setAttribute('font-size','14');note.textContent='Model inputs · not solved';source.append(note);}sourceUrl=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(source)],{type:'image/svg+xml;charset=utf-8'}));const picture=new Image();await new Promise((resolve,reject)=>{picture.onload=resolve;picture.onerror=()=>reject(Error('Could not render the model image.'));picture.src=sourceUrl;});const canvas=document.createElement('canvas');canvas.width=2000;canvas.height=1060;const context=canvas.getContext('2d');if(!context)throw Error('PNG export needs canvas support.');context.fillStyle='#ffffff';context.fillRect(0,0,2000,1060);context.drawImage(picture,0,0,2000,1060);const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!png)throw Error('PNG encoding failed.');download(png,'image/png','truss-model.png');status('PNG image downloaded: 2000 × 1060 pixels.');}catch(e){status('Image export failed: '+e.message,true);}finally{if(sourceUrl)URL.revokeObjectURL(sourceUrl);button.disabled=false;}};
+ function modelImage(width, height) {
+  const source = $('#trussCanvas svg').cloneNode(true);
+  source.setAttribute('width', width);
+  source.setAttribute('height', height);
+  source.setAttribute('font-family', 'Arial, sans-serif');
+  source.querySelectorAll('#trussGuides,[data-support-rotate]').forEach(element => element.remove());
+  if (!result) {
+   const note = document.createElementNS(source.namespaceURI, 'text');
+   note.setAttribute('x', '60');
+   note.setAttribute('y', '24');
+   note.setAttribute('font-size', '14');
+   note.textContent = 'Model inputs · not solved';
+   source.append(note);
+  }
+  return new XMLSerializer().serializeToString(source);
+ }
+ $('#vectorImage').onclick = () => {
+  download(modelImage(1000, 530), 'image/svg+xml;charset=utf-8', 'truss-model.svg');
+  status('Vector SVG downloaded.');
+ };
+ $('#image').onclick = async () => {
+  const button = $('#image');
+  if (button.disabled) return;
+  button.disabled = true;
+  const width = 4000, height = 2120;
+  let sourceUrl;
+  try {
+   sourceUrl = URL.createObjectURL(new Blob([modelImage(width, height)], {type: 'image/svg+xml;charset=utf-8'}));
+   const picture = new Image();
+   picture.src = sourceUrl;
+   await picture.decode();
+   const canvas = document.createElement('canvas');
+   canvas.width = width;
+   canvas.height = height;
+   const context = canvas.getContext('2d');
+   if (!context) throw Error('PNG export needs canvas support.');
+   context.fillStyle = '#ffffff';
+   context.fillRect(0, 0, width, height);
+   context.drawImage(picture, 0, 0, width, height);
+   const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+   if (!png) throw Error('PNG encoding failed.');
+   download(png, 'image/png', 'truss-model.png');
+   status(`PNG image downloaded: ${width} × ${height} pixels.`);
+  } catch (error) {
+   status('Image export failed: ' + error.message, true);
+  } finally {
+   if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+   button.disabled = false;
+  }
+ };
  $('#csv').onclick=()=>{if(!result)return;const rows=[['member','member_name','node_a','node_b','type','wire_state','force_N_tension_positive','stress_MPa','joint_separation_change_mm','elastic_extension_mm','Euler_Pcr_N','compression_over_Pcr','KL_over_r'],...result.members.map((m,i)=>[i+1,memberLabel(m,i),m.a,m.b,m.type,m.cableState??'',m.force,m.stress,m.extension,m.elasticExtension,m.Pcr??'',m.utilization??'',m.slenderness??'']),[],['node','ux_mm','uy_mm','magnitude_mm','Rx_N_right_positive','Ry_N_up_positive'],...result.nodes.map(n=>[n.id,n.ux,n.uy,Math.hypot(n.ux,n.uy),n.rx,n.ry])];rows.push([],['applied_node','manual_Fx_N','manual_Fy_N','transfer_Fx_N','transfer_Fy_N','total_Fx_N','total_Fy_N'],...result.nodes.map((n,i)=>[n.id,result.model.nodes[i].fx,result.model.nodes[i].fy,result.distributed.nodes[i].fx,result.distributed.nodes[i].fy,n.fx,n.fy]),[],['line_load','ordered_nodes','q_start_N_per_mm','q_end_N_per_mm','angle_deg_CCW'],...result.model.lineLoads.map((v,i)=>[i+1,v.nodes.join(';'),v.qStart,v.qEnd,v.angle]));const cell=v=>{const t=String(v);return /[",\r\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t;};download(rows.map(r=>r.map(cell).join(',')).join('\n'),'text/csv','truss-results.csv');};
  $('#example').onclick=()=>{if(model.nodes.length&&!confirm('Replace the current model with the optional braced bay?'))return;model={nodes:[{id:1,x:0,y:0,support:'pin',fx:0,fy:0},{id:2,x:1000,y:0,support:'rollerY',fx:0,fy:0},{id:3,x:0,y:400,support:'free',fx:0,fy:50},{id:4,x:1000,y:400,support:'free',fx:0,fy:50}],members:[[1,2],[1,3],[2,4],[3,4],[1,4]].map(([a,b])=>({a,b,E:70000,A:100}))};selected=null;first=null;dirty();selection();fit();status('Optional generic braced bay loaded with two +50 N nodal forces. Not a historical aircraft model. Press Solve.');};
  const wireExample=document.createElement('button');wireExample.id='wireExample';wireExample.textContent='Load crossed-wire bay';$('#example').after(wireExample);

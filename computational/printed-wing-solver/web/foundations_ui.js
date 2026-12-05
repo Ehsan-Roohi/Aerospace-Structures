@@ -566,7 +566,7 @@ const Lecture03BeamCases = Object.freeze({
     banner.hidden=!stale||!st.solved;
     banner.innerHTML=stale?`<span aria-hidden="true">⚠</span><span><b>${state==='error'?'Not solved.':'Not up to date.'}</b> These results belong to the last solved model, not to the inputs now on screen. ${state==='error'?'Fix the problem shown in the status bar, or revert.':'Press Solve to update them.'}</span>`:'';
     for(const id of ['#beamDownload','#beamShare','#beamCsv','#beamCsvReactions','#beamPrintBtn','#beamSaveA','#beamSaveB','#beamEqualMassBtn','#beamRefine']) {const b=$(id);if(b)b.disabled=stale||!st.solved;}
-    $$('[data-export], [data-png]',host).forEach(b=>{b.disabled=stale||!st.solved;});
+    $$('[data-export], [data-png], [data-svg]',host).forEach(b=>{b.disabled=stale||!st.solved;});
     for(const id of ['#beamExportStatus','#beamDiagExportStatus']) $(id).textContent=stale&&st.solved?'Exports are disabled until the current inputs are solved.':$(id).dataset.msg||'';
     if(window.BeamStrengthUI)window.BeamStrengthUI.refresh();
   }
@@ -886,7 +886,7 @@ const Lecture03BeamCases = Object.freeze({
     const r=st.solved.result, box=$('#beamCharts'), w=chartWidth(box), sup=r.input.supports.map(s=>s.x), c=cutInfo(), L=r.input.length;
     const off=statusState()!=='solved';
     box.innerHTML=CHART_KEYS.map((k,i)=>`<figure data-beam-chart="${i}" data-key="${k}">${D.chart(r,k,{width:w,supports:sup,cut:{x:c.x,values:chartMarks(c,k)}})}<figcaption>${CHART_KEY[k]?`<span class="bl-chart-key">${CHART_KEY[k]}</span> `:''}<span class="bl-chart-hover" aria-live="polite"></span>
-      <span class="bl-chart-tools"><button type="button" class="bl-btn bl-btn-sm" data-png="${k}"${off?' disabled':''} aria-label="Download the ${D.CHARTS[k].title} plot as a PNG image">Download Chart Image (PNG)</button></span></figcaption></figure>`).join('');
+      <span class="bl-chart-tools"><button type="button" class="bl-btn bl-btn-sm" data-png="${k}"${off?' disabled':''} aria-label="Download the ${D.CHARTS[k].title} plot as a PNG image">Download Chart Image (PNG)</button> <button type="button" class="bl-btn bl-btn-sm" data-svg="${k}"${off?' disabled':''} aria-label="Download the ${D.CHARTS[k].title} plot as a vector image">Download SVG</button></span></figcaption></figure>`).join('');
     box.querySelectorAll('[data-beam-chart]').forEach(fig=>{
       const key=fig.dataset.key, meta=D.CHARTS[key], out=fig.querySelector('.bl-chart-hover');
       // Values under the pointer are evaluated at that x (not read from the plotted samples).
@@ -918,8 +918,9 @@ const Lecture03BeamCases = Object.freeze({
       station:{x:c.x,values:marks},notes:[`Curve: values at the plotted sample points (mesh nodes and quarter points; both limits at a jump). Orange marker: station x = ${fmt(c.x,6)} mm, exact ${marks.map(q=>`${q.label} = ${fmt(q.value,6)} ${meta.unit}`).join(', ')}.`,
         `Exact values at any x: station readout or station table. MIE 446 Beam Virtual Lab · Euler–Bernoulli beam model · ${new Date().toISOString().slice(0,10)}.`]});
   }
-  /** Draw the plot's SVG on a white canvas at 2× and return a PNG blob. */
-  function rasterize(img,scale=2) {
+  /** Draw the plot's SVG on a white canvas at print resolution and return a PNG blob. */
+  const beamPngScale = 4;
+  function rasterize(img,scale=beamPngScale) {
     return new Promise((resolve,reject)=>{
       const canvas=document.createElement('canvas'), g=canvas.getContext&&canvas.getContext('2d');
       if(!g||typeof Image==='undefined'){reject(new Error('this browser cannot draw images'));return;}
@@ -937,7 +938,7 @@ const Lecture03BeamCases = Object.freeze({
     try {
       const blob=await rasterize(img);
       downloadBlob(`MIE446-beam-${key}.png`,blob);
-      exportStatus(`${D.CHARTS[key].title} saved as PNG (${img.width*2} × ${img.height*2} px): plot with title, model and loads, axes with units and the sign convention, on a white background.`);
+      exportStatus(`${D.CHARTS[key].title} saved as PNG (${img.width*beamPngScale} × ${img.height*beamPngScale} px): plot with title, model and loads, axes with units and the sign convention, on a white background.`);
     } catch(e) {exportStatus(`The PNG could not be made here (${e.message}). Use Report (print or PDF) instead.`);}
   }
   // Station table: exact values at listed x (default: 0, L/4, L/2, 3L/4, L and every key station).
@@ -1767,7 +1768,15 @@ const Lecture03BeamCases = Object.freeze({
   // Downloads offered on the Diagrams tab (and the station table) use the same guarded actions.
   host.addEventListener('click',e=>{const b=e.target.closest('[data-export]');if(b&&!b.disabled)exportAction(b.dataset.export);
     const t=e.target.closest('[data-open-tab]');if(t)openTab(t.dataset.openTab,true);});
-  $('#beamCharts').addEventListener('click',e=>{const b=e.target.closest('[data-png]');if(b&&!b.disabled)chartPng(b.dataset.png);});
+  $('#beamCharts').addEventListener('click',e=>{
+    const button=e.target.closest('[data-png], [data-svg]');
+    if(!button || button.disabled) return;
+    if(button.dataset.png) return chartPng(button.dataset.png);
+    if(!guard()) return;
+    const key=button.dataset.svg;
+    downloadBlob(`MIE446-beam-${key}.svg`,new Blob([plotImage(key).svg],{type:'image/svg+xml;charset=utf-8'}));
+    exportStatus(`${D.CHARTS[key].title} saved as a vector SVG.`);
+  });
   $('#beamStationListForm').onsubmit=e=>{e.preventDefault();applyStationList();};
   $('#beamStationAdd').onclick=()=>{if(!st.solved)return;st.stationList=[...stationList(),st.cut.x];$('#beamStationListError').hidden=true;renderStationTable();};
   $('#beamStationReset').onclick=()=>{st.stationList=null;$('#beamStationListError').hidden=true;renderStationTable();};

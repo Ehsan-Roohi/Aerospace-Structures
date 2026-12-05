@@ -122,7 +122,7 @@ for(const scheme of ['light','dark']) {
   check(study.version===3&&study.model.loads[0].kind==='table'&&study.model.loads[0].source.sha256===hash,`${tag}: saved study v${study.version}`);
   await page.click('[data-tab="diagrams"]');
   const [pdl]=await Promise.all([page.waitForEvent('download'),page.click('[data-png="moment"]')]);
-  const png=readFileSync(await pdl.path());check(png.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&png.readUInt32BE(16)===1920,`${tag}: moment PNG`);
+  const png=readFileSync(await pdl.path());check(png.subarray(0,8).toString('hex')==='89504e470d0a1a0a'&&png.readUInt32BE(16)===3840,`${tag}: moment PNG`);
   const imgText=await page.evaluate(()=>[...new DOMParser().parseFromString(window.BeamLab.plotImage('moment').svg,'image/svg+xml').querySelectorAll('text')].map(t=>t.textContent).join(' '));
   check(imgText.includes('table of 3 rows (linear between rows) on 0–450 mm from '+name),`${tag}: plot image load line`);
   await page.click('[data-tab="report"]');await page.click('#beamShare');await page.waitForFunction(()=>document.querySelector('#beamShareBox').value.includes('?beam='));

@@ -37,7 +37,7 @@ export function badge(kind, text) {
 // ---------- canvas setup ----------
 
 export function setupCanvas(canvas) {
-  const dpr = Math.max(1, Math.min(3, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
+  const dpr = Number(canvas.dataset.exportScale) || Math.max(1, Math.min(3, (typeof window !== 'undefined' && window.devicePixelRatio) || 1));
   if (!canvas.dataset.logicalW) {
     canvas.dataset.logicalW = String(canvas.width || 640);
     canvas.dataset.logicalH = String(canvas.height || 380);
@@ -157,6 +157,7 @@ function padRange([lo, hi], frac = 0.05) {
 // opts: { title, xlabel, ylabel, xlim, ylim, legend (default true), grid, markers: [{x, label, color}], hlines: [{y, label, color}],
 //         yZero (include y=0 in range), xZero }
 export function linePlot(canvas, series, opts = {}) {
+  if (!canvas.dataset.exportScale) canvas.drawForExport = target => linePlot(target, series, opts);
   const { ctx, W, H } = setupCanvas(canvas);
   const left = opts.marginLeft || 62, right = 16, top = opts.title ? 30 : 14, bottom = opts.xlabel ? 44 : 30;
   const frame = { left, top, pw: W - left - right, ph: H - top - bottom, W, H };
@@ -467,7 +468,20 @@ export function downloadCSV(filename, rows) {
 
 export function downloadPNG(canvas, filename) {
   const a = document.createElement('a');
-  a.href = canvas.toDataURL('image/png'); a.download = filename; a.click();
+  let source = canvas;
+  if (canvas.drawForExport) {
+    source = document.createElement('canvas');
+    source.width = Number(canvas.dataset.logicalW);
+    source.height = Number(canvas.dataset.logicalH);
+    source.dataset.exportScale = String(Math.max(1, 4000 / source.width));
+    canvas.drawForExport(source);
+  }
+  source.toBlob(blob => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    a.href = url; a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, 'image/png');
 }
 
 // ---------- small numeric helpers shared by modules ----------

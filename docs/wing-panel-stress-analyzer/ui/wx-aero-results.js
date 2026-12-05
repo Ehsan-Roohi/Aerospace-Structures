@@ -888,7 +888,8 @@ window.WingAeroStructResults = (() => {
       if (!kind) { exportStructureFigure?.(); return; }
       const s = kind==='foil2d'?foilCurrent():data(); if (!s || kind === 'coef') return;
       const W = 1800, H = kind === 'section' || kind === 'span' ? 1000 : Math.round(1800 * Math.max(0.55, canvas.clientHeight / Math.max(1, canvas.clientWidth))) + 96;
-      const off = document.createElement('canvas'); off.width = W; off.height = H; const ctx = off.getContext('2d');
+      const off = document.createElement('canvas'); off.width = W * 2; off.height = H * 2; const ctx = off.getContext('2d');
+      ctx.scale(2, 2);
       draw(off, s, { ctx, W, H, title: 'Wing AeroStruct · ' + title.textContent, source: source.textContent + (['cp', 'dp'].includes(kind) ? ' ' + scaleStatus.textContent : '') });
       off.toBlob((blob) => blob && download(`wing-aero-${kind}.png`, blob), 'image/png');
       render();   // the probes list and the screen canvas are unchanged; redraw restores the screen hit areas

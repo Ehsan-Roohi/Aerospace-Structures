@@ -199,7 +199,7 @@ for(const [width,scheme] of [[1440,'light'],[390,'dark']]) {
   check(!errors.length,`jump console errors: ${errors.join(' | ')}`);
   await ctx.close();
 }
-// Plot PNG downloads (real canvas): file signature and size (2× the plot image), opaque white background in light
+// Plot PNG downloads (real canvas): file signature and size (4× the plot image), opaque white background in light
 // and dark page themes, and drawn content (dark text, the blue curve, the orange station marker). Then the station
 // table in the real page: typed stations with Enter and its CSV.
 {
@@ -213,7 +213,7 @@ for(const [width,scheme] of [[1440,'light'],[390,'dark']]) {
       const file=path.join(shots,`plot_${key}_${scheme}.png`);await dl.saveAs(file);
       const buf=readFileSync(file), info=pngSize(buf);
       check(dl.suggestedFilename()===`MIE446-beam-${key}.png`,`${tag} ${key}: file name ${dl.suggestedFilename()}`);
-      check(info.png&&info.w===dims.w*2&&info.h===dims.h*2,`${tag} ${key}: PNG ${info.w} × ${info.h} (expected ${dims.w*2} × ${dims.h*2})`);
+      check(info.png&&info.w===dims.w*4&&info.h===dims.h*4,`${tag} ${key}: PNG ${info.w} × ${info.h} (expected ${dims.w*4} × ${dims.h*4})`);
       const px=await page.evaluate(async b64=>{
         const im=new Image();im.src='data:image/png;base64,'+b64;await im.decode();
         const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d');g.drawImage(im,0,0);
@@ -223,7 +223,7 @@ for(const [width,scheme] of [[1440,'light'],[390,'dark']]) {
       check(px.corner.join()==='255,255,255,255',`${tag} ${key}: opaque white background (${px.corner})`);
       check(px.ink>0.02&&px.dark>0.004&&px.blue>0.001&&px.orange>0.0002,`${tag} ${key}: drawn content ${JSON.stringify(px)}`);
     }
-    check(/saved as PNG \(1920 × \d+ px\)/.test(await page.textContent('#beamDiagExportStatus')),`${tag}: status names the PNG size`);
+    check(/saved as PNG \(3840 × \d+ px\)/.test(await page.textContent('#beamDiagExportStatus')),`${tag}: status names the PNG size`);
     await page.fill('#beamStationList','200, 205');await page.press('#beamStationList','Enter');await page.waitForTimeout(40);
     check(await page.$$eval('#beamStationTable tr[data-x]',rows=>rows.map(r=>r.dataset.x).join())==='200,205',`${tag}: station table from a typed list`);
     const [dl]=await Promise.all([page.waitForEvent('download'),page.click('.bl-stationtable [data-export="stations"]')]);

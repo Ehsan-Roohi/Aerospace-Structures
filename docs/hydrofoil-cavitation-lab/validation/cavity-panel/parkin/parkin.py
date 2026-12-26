@@ -13,6 +13,7 @@ E and D are computed as upper-side cavities of the mirrored section at -alpha.
 usage: parkin.py <A|B|E|C|D> <alpha deg> <lengths, comma separated> [H=5.889] [pivot=.5,.08] [lam=.15] [amp=.6] [m=1] [bub=.05] [tag=] [save=<folder>]
        [to=<alpha>] march in incidence at the first length  [keep=<folder>] store the states  [state=<file>] start from a stored state (C and D)
        [sec=wedge] the other section of the report, called flat plate or wedge: patterns A, B and C, incidence from its lower face
+       [sec=symwedge] the same section with its centre line along the stream (alpha 0 here, 5 degrees in the report), pattern B, pivot=.5,0
 Lengths are ends of the computational contour in chords; the cavitation number is a result."""
 import json, os, sys, time
 import numpy as np
@@ -32,6 +33,7 @@ def use(name):
     global SEC, KX, KY
     SEC = name
     if name == 'wedge': KX, KY = np.cos(np.radians(10)) / np.cos(np.radians(5)), np.sin(np.radians(10)) / np.cos(np.radians(5))
+    if name == 'symwedge': KX, KY = 1., np.tan(np.radians(5))
 
 
 def face(x):
@@ -41,6 +43,9 @@ def face(x):
 def section(mirror=False, n=1200):
     """Back (wedge, then parallel to the chord) and face (arc); the blunt base is left open."""
     c = .5 * (1 - np.cos(np.pi * np.linspace(0, 1, n + 1)))
+    if SEC == 'symwedge':
+        w = cp.Wall(c, KY * c, c, -KY * c, 'wedge along the stream', cuts=(n,)); w.sTip, w.knee = 0., float(np.hypot(KX, KY))
+        return w
     if SEC == 'wedge':
         L = float(np.hypot(KX, KY)); up, low = (KX * c, KY * c), (L * c, 0 * c)
         w = cp.Wall(low[0], low[1], up[0], -up[1], 'mirrored wedge', cuts=(n,)) if mirror else cp.Wall(*up, *low, 'wedge', cuts=(n,))

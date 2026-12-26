@@ -107,11 +107,10 @@ def first_two(l):
 
 
 def moment(p):
-    """Moment about the quarter chord, positive nose-up; the cavity carries the vapour pressure."""
-    X, f = p.X, (1 - p.gam ** 2) + p.qc ** 2 - 1
-    sel = [np.arange(p.iDu, p.iDl + 1)] if p.kind == 'super' else [np.arange(0, p.iE + 1), np.arange(p.iD, len(X))]; M = 0.
-    for k in sel:
-        d = np.diff(X[k], axis=0); q = .5 * (f[k][1:] + f[k][:-1]); c = .5 * (X[k][1:] + X[k][:-1]) - [.25, 0.]; M -= float(np.sum(c[:, 0] * q * d[:, 0] + c[:, 1] * q * d[:, 1]))
+    """Moment about the quarter chord, positive nose-up, from the pressure on the section's own surface."""
+    M = 0.
+    for X, f in cp.loaded_surface(p):
+        d = np.diff(X, axis=0); q = .5 * (f[1:] + f[:-1]); c = .5 * (X[1:] + X[:-1]) - [.25, 0.]; M -= float(np.sum(c[:, 0] * q * d[:, 0] + c[:, 1] * q * d[:, 1]))
     return M
 
 

@@ -57,7 +57,7 @@ function layersCambered(){
     near('wall '+c+' s at x',[w.x.map(W.sUpper),w.x.map(W.sLower)],[w.s_upper,w.s_lower],2e-7);near('wall '+c+' y at x',[w.x.map(W.yUpper),w.x.map(W.yLower)],[w.y_upper,w.y_lower],2e-7);
   }
   for(const [k,w]of Object.entries(R.wetted)){const [c,a]=k.split(' '),q=P.solveWetted(section(c),a*RAD,4);assert.strictEqual(q.nodes+1,w.n);near('wetted '+c+' at '+a+': Cp minimum, lift',[q.cpMin,q.CL],[w.cp_min,w.CL],2e-6);}
-  for(const name of['one','two','mirror']){const r=R[name],w=section(r.section);inner(name,()=>P.supercavity(w,r.alpha*RAD,r.sDu,name==='one'?w.smin:r.sDl,r.length,{sigma0:r.sigma0}),r,loose);}
+  for(const name of['one','short','two','mirror']){const r=R[name],w=section(r.section);inner(name,()=>P.supercavity(w,r.alpha*RAD,r.sDu,name==='one'||name==='short'?w.smin:r.sDl,r.length,{sigma0:r.sigma0}),r,loose);}
   for(const name of['partial','lowerPartial']){const r=R[name];inner(name,()=>P.partialCavity(section(r.section),r.alpha*RAD,r.sD,r.sE,{hD:.0003,hN:.0015,hE:.004,hc:.015,sigma0:r.sigma0}),r,loose);}
 }
 /* The Python sweeps prescribe the length and find sigma. Here sigma is given: the same solution must be among those found. */
@@ -149,6 +149,18 @@ function logic(only){
       const u=at(.41295,4),s=u.solutions[0],o=at(.7641,0);check('a cavity on the upper side',s?.regime==='upper'&&s.side==='upper'&&/lower side wetted/.test(s.label)&&s.CL>0&&text(u,4)&&csv(u),s?.label+', CL '+s?.CL.toFixed(4));
       check('zero incidence is not special for a cambered section',o.solutions[0]?.side==='upper'&&!o.warnings.some(v=>/mirror image/.test(v))&&text(o,0));
       const both=at(.29,-4);check('both wetted sides are examined',both.wetted.sides.lower.cpMin<both.wetted.sides.upper.cpMin&&both.wetted.cpMin===both.wetted.sides.lower.cpMin&&both.solutions[0]?.regime==='both'&&both.solutions[0].side==='both'&&text(both,-4)&&csv(both));
+    },
+    loads(){
+      // The same loads by another quadrature: wetted nodes, and under the closure zone the closure law itself on the wall (midpoint rule).
+      const w=P.naca4(.12),al=4*RAD,N=2e4,sum=(...v)=>v.reduce(([X,Y],[x,y])=>[X+x,Y+y]),turn=([X,Y],a=al)=>[Y*Math.cos(a)-X*Math.sin(a),X*Math.cos(a)+Y*Math.sin(a)];
+      const wetted=(p,a,b)=>{let X=0,Y=0;for(let i=a;i<b;i++){const f=p.qc**2-.5*(p.g[i]**2+p.g[i+1]**2);X-=f*(p.y[i+1]-p.y[i]);Y+=f*(p.x[i+1]-p.x[i]);}return[X,Y];};
+      const closure=(p,s0,s1,xi)=>{let X=0,Y=0,a=w.pos(s0);for(let k=1;k<=N;k++){const s=s0+(s1-s0)*(k-.5)/N,b=w.pos(s0+(s1-s0)*k/N),f=p.qc**2*(1-(1-p.A*xi(s,w.pos(s)[0]))**2);X-=f*(b[1]-a[1]);Y+=f*(b[0]-a[0]);a=b;}return[X,Y];};
+      const agree=(name,p,Z,a=al)=>{const r=P.report(p),W=p.kind==='super'?wetted(p,p.iDu,p.iDl):sum(wetted(p,0,p.iE),wetted(p,p.iD,p.n)),t=turn(sum(W,Z),a),z=turn(Z,a),e=Math.max(Math.abs(r.CL-t[0]),Math.abs(r.CD-t[1]));
+        check('loads of '+name+': pressure on the section\'s own surface',e<1e-4&&Math.max(...z.map(Math.abs))>1e-3,'CL '+r.CL.toFixed(5)+', CD '+r.CD.toFixed(5)+', of which closure zone '+z.map(v=>v.toFixed(5))+', difference '+e.toExponential(1));return r;};
+      const p=P.partialCavity(w,al,w.sUpper(.0138),w.sUpper(.5),{hD:.0003,hN:.0015,hE:.004,hc:.015,sigma0:1.1});agree('a partial cavity',p,closure(p,p.sE,p.sT,s=>(s-p.sT)/(p.sE-p.sT)));
+      const behind=p=>(s,x)=>(x-p.xT)/(p.length-p.xT),shorter=(a,su,sl,l0,sigma0,l)=>P.supercavity(w,a,su,sl,l,{guess:P.superGuess(P.supercavity(w,a,su,sl,l0,{sigma0}))}),q=shorter(al,w.sUpper(.0138),w.smin,1.2,.3/.7,1.1);agree('a short supercavity',q,closure(q,w.smax,w.sUpper(q.xT),behind(q)));
+      const b=shorter(0,w.sUpper(.1),w.sLower(.1),1.3,.4,1.12),r=agree('a short cavity on both sides',b,sum(closure(b,w.smax,w.sUpper(b.xT),behind(b)),closure(b,w.sLower(b.xT),w.smin,behind(b))),0);
+      check('and without lift at zero incidence',Math.abs(r.CL)<1e-9,'CL '+r.CL.toExponential(1));
     },
     partial(){
       const r=run(12.5),[p,q]=r.solutions;check('two solutions are both reported',p?.regime==='partial'&&q?.regime==='upper'&&r.warnings.length>=2&&text(r,4)&&csv(r));

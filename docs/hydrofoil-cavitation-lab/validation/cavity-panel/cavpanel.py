@@ -777,6 +777,31 @@ def detachment_coefficient(p, side='upper', window=0.15):
     return float(np.linalg.lstsq(B, y, rcond=None)[0][0] / np.sqrt(r[-1]))
 
 
+def loaded_surface(p):
+    """The section's own surface with the pressure above the cavity pressure that acts on it: open polylines (X, over).
+    Under the cavity that is zero as far as the cavity speed is constant. Under the closure zone it is the pressure of
+    the cavity surface at the same station. The closure zone of a short supercavity starts ahead of the trailing edge."""
+    over = p.qc ** 2 - p.gam ** 2
+    if p.kind == 'partial':
+        X = p.X.copy()
+        X[p.iE:p.iD + 1] = p.wall.pos(p.cav)
+        return [(X, over)]
+    S = [(p.X[p.iDu:p.iDl + 1], over[p.iDu:p.iDl + 1])]
+    q = lambda x: p.qc * (1 - p.A * ((x - p.xT) / (p.length - p.xT)) ** getattr(p, 'nu', 1.0))
+    for i, y, way in ((p.iDu, 'y_upper', -1), (p.iDl, 'y_lower', 1)):
+        a = max(p.xT, float(p.X[i, 0]))
+        if a < 1:
+            x = np.linspace(a, 1.0, 65)[::way]
+            S.append((np.c_[x, getattr(p.wall, y)(x)], p.qc ** 2 - q(x) ** 2))
+    return S
+
+
+def surface_loads(p):
+    """Force coefficients of the section from the pressure on its own surface."""
+    f = [section_forces(X, v, p.alpha) for X, v in loaded_surface(p)]
+    return {k: sum(v[k] for v in f) for k in f[0]}
+
+
 def report(p):
     """Loads, extents and field checks of a converged solution."""
     X, g, al = p.X, p.gam, p.alpha
@@ -791,9 +816,8 @@ def report(p):
     # whole closed contour: drag must vanish and lift must equal 2*Gamma
     allc = section_forces(X, cp + sigma, al)
     out['closed_CD'], out['closed_CL_minus_2Gamma'] = allc['CD'], allc['CL'] - 2 * out['Gamma']
+    out.update(surface_loads(p))
     if p.kind == 'super':
-        w = np.arange(p.iDu, p.iDl + 1)
-        out.update(section_forces(X[w], (cp + sigma)[w], al))
         out['xD_upper'], out['xD_lower'] = float(X[p.iDu, 0]), float(X[p.iDl, 0])
         out['contour_end'], out['yE'] = float(p.length), float(X[0, 1])
         out['length'], out['min_wake_thickness'], out['max_cavity_thickness'] = cavity_end(X, p.iDu, p.iDl)
@@ -817,10 +841,6 @@ def report(p):
         out['contour_area'] = float(area)
         wi = np.arange(p.iDu + 1, p.iDl)
     else:
-        w1, w2 = np.arange(0, p.iE + 1), np.arange(p.iD, n + 1)
-        f1 = section_forces(X[w1], (cp + sigma)[w1], al)
-        f2 = section_forces(X[w2], (cp + sigma)[w2], al)
-        out.update({k: f1[k] + f2[k] for k in f1})
         out['xD_upper'], out['length'] = float(X[p.iD, 0]), float(X[p.iE, 0])
         hh, ss = p.h[::-1], p.cav[::-1]
         kap = p.wall.curvature(ss)

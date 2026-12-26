@@ -436,15 +436,32 @@
     const body=th.slice(0,j+1),tail=th.slice(j+1);
     return {x:xe,y:.5*(interp(xe,ux,uy)+interp(xe,lx,ly)),minThickness:body.length?Math.min(...body):0,maxThickness:Math.max(...th),tailCrossing:tail.reduce((a,v)=>Math.max(a,-v),0)};
   }
+  /* Force coefficients from the pressure on the section's own surface. Under the cavity that is the cavity pressure as far as
+   * the cavity speed is constant; under the closure zone it is the pressure of the cavity surface at the same station.
+   * The closure zone of a short supercavity starts ahead of the trailing edge. */
+  function surfaceLoads(p){
+    const {x,y,g,n,qc,alpha,wall}=p,over=i=>qc*qc-g[i]*g[i];
+    if(p.kind==='partial'){
+      const X=Float64Array.from(x),Y=Float64Array.from(y);p.cav.forEach((s,i)=>{[X[p.iE+i],Y[p.iE+i]]=wall.pos(s);});
+      return forces(X,Y,over,0,n,alpha);
+    }
+    const out=forces(x,y,over,p.iDu,p.iDl,alpha),q=v=>qc*(1-p.A*(v-p.xT)/(p.length-p.xT));
+    for(const [i,upper]of[[p.iDu,true],[p.iDl,false]]){
+      const a=Math.max(p.xT,x[i]);if(!(a<1))continue;
+      const X=upper?reversed(linspace(a,1,65)):linspace(a,1,65),f=forces(X,X.map(v=>upper?wall.yUpper(v):wall.yLower(v)),k=>qc*qc-q(X[k])**2,0,64,alpha);
+      out.CL+=f.CL;out.CD+=f.CD;
+    }
+    return out;
+  }
   /* Loads, extents and field checks of a converged solution. */
   function report(p){
     const {x,y,g,n,qc,alpha,wall}=p,sigma=qc*qc-1,over=i=>1-g[i]*g[i]+sigma,round=64*Number.EPSILON,out={kind:p.kind,sigma,nodes:n,meshFactor:p.m,residual:p.history[p.history.length-1]};
     let Gamma=0;for(let i=0;i<n;i++)Gamma-=.5*(g[i]+g[i+1])*Math.sqrt((x[i+1]-x[i])**2+(y[i+1]-y[i])**2);
     const closed=forces(x,y,over,0,n,alpha);                 // whole closed contour: drag must vanish, lift must equal 2*Gamma
-    Object.assign(out,{Gamma,forceBalanceDrag:closed.CD,forceBalanceLift:closed.CL-2*Gamma});
+    Object.assign(out,{Gamma,forceBalanceDrag:closed.CD,forceBalanceLift:closed.CL-2*Gamma},surfaceLoads(p));
     const wet=[];let gap=Infinity,gapX=null;const see=(v,at)=>{if(v<gap){gap=v;gapX=at;}};
     if(p.kind==='super'){
-      const {iDu,iDl}=p,end=cavityEnd(p);Object.assign(out,forces(x,y,over,iDu,iDl,alpha));
+      const {iDu,iDl}=p,end=cavityEnd(p);
       Object.assign(out,{xDetachUpper:x[iDu],xDetachLower:x[iDl],length:end.x,yEnd:end.y,maxThickness:end.maxThickness,minThicknessBehindSection:end.minThickness,tailCrossing:end.tailCrossing,contourEnd:p.length,xConstantPressureEnd:p.xT,
         effectiveRecoveryFraction:(end.x-p.xT)/(end.x-Math.min(x[iDu],x[iDl])),effectiveRecoveryAmplitude:p.A*(end.x-p.xT)/(p.length-p.xT)});
       for(let i=1;i<iDu;i++)if(x[i]<1)see(y[i]-wall.yUpper(x[i]),x[i]);
@@ -454,8 +471,8 @@
       out.cavityArea=area-wall.area;
       for(let i=iDu+1;i<iDl;i++)wet.push(i);
     }else{
-      const {iE,iD}=p,a=forces(x,y,over,0,iE,alpha),b=forces(x,y,over,iD,n,alpha),k=p.cav.length-1;
-      Object.assign(out,{CL:a.CL+b.CL,CD:a.CD+b.CD,xDetachUpper:x[iD],xDetachLower:null,detachmentAcrossNose:p.sD<wall.sTip,length:x[iE],yEnd:y[iE],recoveryAmplitude:p.A,maxThickness:p.h.reduce((s,v)=>Math.max(s,v),0)});
+      const {iE,iD}=p,k=p.cav.length-1;
+      Object.assign(out,{xDetachUpper:x[iD],xDetachLower:null,detachmentAcrossNose:p.sD<wall.sTip,length:x[iE],yEnd:y[iE],recoveryAmplitude:p.A,maxThickness:p.h.reduce((s,v)=>Math.max(s,v),0)});
       let area=0;const e=i=>p.h[i]+.5*wall.curvature(p.cav[i])*p.h[i]**2;
       for(let i=0;i<k;i++)area+=.5*(e(i)+e(i+1))*(p.cav[i]-p.cav[i+1]);
       out.cavityArea=area;for(let i=1;i<k;i++)see(p.h[i],x[iE+i]);
@@ -728,7 +745,7 @@
       if(!solutions.length&&failures.length)return open('SEARCH_NOT_CONVERGED','The search did not converge for every type of cavity, so this condition stays unresolved.');
       if(!solutions.length)return open('NO_ADMISSIBLE_STEADY_SOLUTION','No steady solution of this model passes every check at this condition.');
       if(solutions[0].unsteadyRange)warnings.push('Length/chord between 0.75 and 4/3: experiments report an oscillating cavity here (Brennen 1995, section 8.8). Read this as a steady reference state, not as a prediction.');
-      if(solutions.some(v=>v.regime==='partial'))warnings.push('Partial cavities depend on the closure model. Against published tables this closure gave lift 3-11 % and drag 6-47 % high. In two water-tunnel experiments the cavity was much shorter than calculated at 6° and more.');
+      if(solutions.some(v=>v.regime==='partial'))warnings.push('Partial cavities depend on the closure model. Against published tables with another closure, lift differed by -6 to +3 % and drag by -7 to +7 %. In two water-tunnel experiments the cavity was much shorter than calculated at 6° and more.');
       if(!camber&&alpha===0&&solutions.some(v=>v.regime!=='both'))warnings.push('At zero incidence the mirror image of this one-sided cavity is an equally valid solution, and cavities on both sides are possible too. The calculation does not decide between them.');
       if(below&&solutions[0].side===from)warnings.push('In fully wetted flow the '+other+' side also falls below vapour pressure. A cavity that starts there alone was not searched, because this solution already passes every check.');
       if(solutions.length>1)warnings.push('Two steady solutions exist at this condition. The calculation does not decide which one occurs; the first is drawn, the second is listed.');

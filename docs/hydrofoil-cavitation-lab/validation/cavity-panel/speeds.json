@@ -1,5 +1,5 @@
 {
- "source": "solve_speed.py <U> <alpha> 1 [thickness] with cavpanel.py; NACA 0012 unless naca is given, water at 20 C and 1 atm, sigma = 198.33694/U^2, mesh factor 1. startedNearBrowserSolution: not from the search of solve_speed.py. The same solver was started from the detachment points and length of the browser solution, all shifted by one percent, and converged to the values given (from_start.py). For NACA 0004 at 8, 0006 at 4 and 0006 at 7 degrees it also started from the browser cavity shape, made two percent thinner (startguess.cjs). otherForm: the contour of a short supercavity can end at the closure point or just behind it. Both satisfy the same equations; this is the second form, reached by from_start.py from the browser solution.",
+ "source": "solve_speed.py <U> <alpha> 1 [thickness] with cavpanel.py 0.2; NACA 0012 unless naca is given, water at 20 C and 1 atm, sigma = 198.33694/U^2, mesh factor 1. startedNearBrowserSolution: not from the search of solve_speed.py. The same solver was started from the detachment points and length of the browser solution, all shifted by one percent, and converged to the values given (from_start.py). For NACA 0004 at 8, 0006 at 4 and 0006 at 7 degrees it also started from the browser cavity shape, made two percent thinner (startguess.cjs).",
  "cases": [
   {
    "U": 10.0,
@@ -10,7 +10,8 @@
      "regime": "wetted",
      "length": 0.0,
      "CL": 0.4826031657893503,
-     "CD": -2.266167206638192e-06
+     "CD": -2.266167206638192e-06,
+     "sigma": 1.9833693879643177
     }
    ],
    "notes": []
@@ -33,22 +34,14 @@
     },
     {
      "regime": "upper",
-     "length": 1.0162506764516341,
-     "CL": 1.5119325873988572,
-     "CD": 0.12755960618712991,
-     "sigma": 1.2693564365916838,
+     "length": 1.0164167365484256,
+     "CL": 1.511945215862284,
+     "CD": 0.12745678350230127,
+     "sigma": 1.2693564218112314,
      "nodes": 167,
-     "xDetachUpper": 0.001566300165257546,
-     "marginUpper": 0.003637988182722207,
-     "marginLower": 1.3989111460012622,
-     "otherForm": {
-      "length": 1.0164167830763529,
-      "CL": 1.5119449977761412,
-      "CD": 0.12745677313826645,
-      "sigma": 1.2693562666059677,
-      "nodes": 167,
-      "xDetachUpper": 0.001582153034794398
-     }
+     "xDetachUpper": 0.001582157860151531,
+     "marginUpper": 0.0036471826338231317,
+     "marginLower": 1.3977724599930783
     }
    ],
    "notes": []
@@ -71,14 +64,14 @@
     },
     {
      "regime": "upper",
-     "length": 1.0722698031736784,
-     "CL": 1.0869819072668803,
-     "CD": 0.10543817839065003,
-     "sigma": 0.9699100721925942,
+     "length": 1.0778865144558036,
+     "CL": 1.0870223042565086,
+     "CD": 0.10543450179604523,
+     "sigma": 0.9699100812493864,
      "nodes": 172,
-     "xDetachUpper": 0.0030697603619660426,
-     "marginUpper": 0.0037008588664055875,
-     "marginLower": 0.9933029427340956
+     "xDetachUpper": 0.003070081673258328,
+     "marginUpper": 0.003700835264797142,
+     "marginLower": 0.9932942125109253
     }
    ],
    "notes": []
@@ -111,14 +104,14 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.1452537098987332,
-     "CL": 0.3644959659052946,
-     "CD": 0.06016491919911775,
-     "sigma": 0.4958421564842639,
+     "length": 1.1452537383395203,
+     "CL": 0.3644957397759919,
+     "CD": 0.06016490544352468,
+     "sigma": 0.4958420180092633,
      "nodes": 172,
-     "xDetachUpper": 0.01165253376384448,
-     "marginUpper": 0.0017583396483220604,
-     "marginLower": 0.10375373992183867
+     "xDetachUpper": 0.011652473917116705,
+     "marginUpper": 0.001758739515996588,
+     "marginLower": 0.10375344741547532
     }
    ],
    "notes": [
@@ -132,14 +125,14 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.1503362019049386,
-     "CL": 0.36070473765749794,
-     "CD": 0.06188408849491921,
-     "sigma": 0.4958423477650531,
+     "length": 1.1503362019049466,
+     "CL": 0.3607047376576384,
+     "CD": 0.06188408849492923,
+     "sigma": 0.4958423477651168,
      "nodes": 172,
-     "xDetachUpper": 0.011220108746204967,
-     "marginUpper": 0.001850194457188703,
-     "marginLower": 0.0751500472814759
+     "xDetachUpper": 0.011220108745432472,
+     "marginUpper": 0.0018501944538544812,
+     "marginLower": 0.07515004728108376
     }
    ],
    "notes": [
@@ -216,14 +209,14 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.2427330761850741,
-     "CL": 0.0795231588023994,
-     "CD": 0.040687202388086534,
-     "sigma": 0.3173375849153848,
+     "length": 1.242733076185325,
+     "CL": 0.07952315880210548,
+     "CD": 0.04068720238805972,
+     "sigma": 0.31733758491517583,
      "nodes": 193,
-     "xDetachUpper": 0.020179116112238646,
-     "marginUpper": 0.000768255689842956,
-     "marginLower": 0.012013598581866125
+     "xDetachUpper": 0.020179116112032595,
+     "marginUpper": 0.0007682556883275016,
+     "marginLower": 0.012013598581607443
     }
    ],
    "notes": [
@@ -237,14 +230,14 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.2480641151623901,
-     "CL": 0.07185965144901865,
-     "CD": 0.04003803315949881,
-     "sigma": 0.31231432390103686,
+     "length": 1.2480641038952927,
+     "CL": 0.0718596672206587,
+     "CD": 0.04003803450027251,
+     "sigma": 0.31231433425428845,
      "nodes": 193,
-     "xDetachUpper": 0.020513304992267094,
-     "marginUpper": 0.000750628213503024,
-     "marginLower": 0.003889345692484669
+     "xDetachUpper": 0.02051330430717628,
+     "marginUpper": 0.0007506282352343074,
+     "marginLower": 0.0038893624380136327
     }
    ],
    "notes": [
@@ -269,15 +262,15 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 1.2645934991352221,
-     "CL": 0.020706388740277068,
-     "CD": 0.03923321310496215,
-     "sigma": 0.2911539251883217,
+     "length": 1.2645935114596185,
+     "CL": 0.020706388617210136,
+     "CD": 0.03923321308473157,
+     "sigma": 0.2911539233586591,
      "nodes": 185,
-     "xDetachUpper": 0.021979883560083905,
-     "marginUpper": 0.000670580203615545,
-     "marginLower": 1.9100170692842866e-05,
-     "xDetachLower": 0.1692100490662807
+     "xDetachUpper": 0.021979883289853046,
+     "xDetachLower": 0.1692099680923395,
+     "marginUpper": 0.0006705805835958145,
+     "marginLower": 1.9104465410979543e-05
     }
    ],
    "notes": [
@@ -298,9 +291,9 @@
      "sigma": 0.22037464176618848,
      "nodes": 213,
      "xDetachUpper": 0.021431466307186512,
+     "xDetachLower": 0.13117764271796328,
      "marginUpper": 0.0006835253612196279,
-     "marginLower": 3.345473334337434e-05,
-     "xDetachLower": 0.13117764271796328
+     "marginLower": 3.345473334337434e-05
     }
    ],
    "notes": [
@@ -321,9 +314,9 @@
      "sigma": 0.12395999908270672,
      "nodes": 343,
      "xDetachUpper": 0.022930573380895672,
+     "xDetachLower": 0.09823413858445428,
      "marginUpper": 0.0005920410794173492,
-     "marginLower": 5.5596022985326954e-05,
-     "xDetachLower": 0.09823413858445428
+     "marginLower": 5.5596022985326954e-05
     }
    ],
    "notes": [
@@ -344,9 +337,9 @@
      "sigma": 0.12396109804358857,
      "nodes": 344,
      "xDetachUpper": 0.02159831980583646,
+     "xDetachLower": 0.1043214708622427,
      "marginUpper": 0.0006556197714779888,
-     "marginLower": 5.2117261175377294e-05,
-     "xDetachLower": 0.1043214708622427
+     "marginLower": 5.2117261175377294e-05
     }
    ],
    "notes": [
@@ -367,9 +360,9 @@
      "sigma": 0.12395747840284543,
      "nodes": 345,
      "xDetachUpper": 0.020757837446001685,
+     "xDetachLower": 0.10858005144377628,
      "marginUpper": 0.000701099491085877,
-     "marginLower": 4.68069517969294e-05,
-     "xDetachLower": 0.10858005144377628
+     "marginLower": 4.68069517969294e-05
     }
    ],
    "notes": [
@@ -390,9 +383,9 @@
      "sigma": 0.1239561144946153,
      "nodes": 346,
      "xDetachUpper": 0.019953259825483276,
+     "xDetachLower": 0.11296586131732707,
      "marginUpper": 0.0007493870320163243,
-     "marginLower": 4.434214252779789e-05,
-     "xDetachLower": 0.11296586131732707
+     "marginLower": 4.434214252779789e-05
     }
    ],
    "notes": [
@@ -413,9 +406,9 @@
      "sigma": 0.12396056669173294,
      "nodes": 349,
      "xDetachUpper": 0.018809626617806913,
+     "xDetachLower": 0.11981607721746187,
      "marginUpper": 0.000804099096710198,
-     "marginLower": 4.1333884381877795e-05,
-     "xDetachLower": 0.11981607721746187
+     "marginLower": 4.1333884381877795e-05
     }
    ],
    "notes": [
@@ -451,15 +444,15 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 3.3959868891585616,
-     "CL": 0.054796354193896155,
-     "CD": 0.01938889350206325,
-     "sigma": 0.12396064684372554,
+     "length": 3.3959868910228073,
+     "CL": 0.05479635416111803,
+     "CD": 0.019388893497856552,
+     "sigma": 0.12396064679331786,
      "nodes": 307,
-     "xDetachUpper": 0.0022954724818666132,
-     "xDetachLower": 0.9340556955706619,
-     "marginUpper": 0.0016455957290157919,
-     "marginLower": 2.40625163661079e-06,
+     "xDetachUpper": 0.0022954724635467464,
+     "xDetachLower": 0.9340556950848891,
+     "marginUpper": 0.0016455961629229243,
+     "marginLower": 2.40626907932473e-06,
      "startedNearBrowserSolution": true
     }
    ],
@@ -515,15 +508,15 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 2.9242599537528178,
-     "CL": 0.023846727413979224,
-     "CD": 0.052990494957700765,
-     "sigma": 0.22037455580847687,
+     "length": 2.9242599537555884,
+     "CL": 0.023846727414072028,
+     "CD": 0.05299049495769785,
+     "sigma": 0.2203745558082646,
      "nodes": 252,
-     "xDetachUpper": 0.021407690615532455,
-     "xDetachLower": 0.15286801241247008,
-     "marginUpper": 0.0008441799365070946,
-     "marginLower": 3.8127496183593124e-05
+     "xDetachUpper": 0.02140769060533857,
+     "xDetachLower": 0.15286801241109144,
+     "marginUpper": 0.0008441799368696934,
+     "marginLower": 3.812747653797466e-05
     }
    ],
    "notes": []
@@ -568,14 +561,14 @@
     },
     {
      "regime": "upper",
-     "length": 1.019498692758837,
-     "CL": 1.4308642764421802,
-     "CD": 0.1601614081981275,
-     "sigma": 1.315800698255841,
+     "length": 1.0194986633341847,
+     "CL": 1.430864473920236,
+     "CD": 0.16016141626443012,
+     "sigma": 1.3158008343294911,
      "nodes": 156,
-     "xDetachUpper": 0.015306187328895417,
-     "marginUpper": 0.0018051338963762653,
-     "marginLower": 1.247532967637808
+     "xDetachUpper": 0.015306055535253221,
+     "marginUpper": 0.001805987366627182,
+     "marginLower": 1.2475331175297422
     }
    ],
    "notes": []
@@ -652,14 +645,14 @@
    "solutions": [
     {
      "regime": "partial",
-     "length": 0.5260763154035195,
-     "CL": 1.0643128934790655,
-     "CD": 0.09795161132744445,
-     "sigma": 1.6391478351816873,
-     "nodes": 244,
-     "xDetachUpper": 7.610585147734519e-06,
-     "marginUpper": 0.0002023177265750853,
-     "marginLower": 1.7578034957851227,
+     "length": 0.5260584626756591,
+     "CL": 1.0642784317236527,
+     "CD": 0.09794570455033647,
+     "sigma": 1.6391482537778876,
+     "nodes": 217,
+     "xDetachUpper": 7.65758076835652e-06,
+     "marginUpper": 0.00217735772212313,
+     "marginLower": 1.7577899146287486,
      "startedNearBrowserSolution": true
     }
    ],

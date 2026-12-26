@@ -4,8 +4,8 @@ const $=id=>document.getElementById(id),ids=['geometry','method','inputMode','te
 let worker=null,result=null,fluid=null,started=0,timer=null,setupAdjustment='',uiRevision=0;
 const viewState={hydrofoil:{geometry:'hydrofoil',method:'bem'},axisymmetric:{geometry:'disk',method:'bem'}};
 const number=x=>Number.isFinite(x)?Number(x.toPrecision(6)).toString():'unavailable',esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Symmetric four-digit sections use the cavity panel method; cambered sections keep the earlier single-sheet model.
-const panelFoil=(geometry,naca)=>geometry==='hydrofoil'&&/^00\d{2}$/.test(String(naca).trim()),panelResult=r=>CavityPanelView.owns(r);
+// Every hydrofoil section uses the cavity panel method. Results of the earlier single-sheet model in case files are still shown.
+const panelResult=r=>CavityPanelView.owns(r);
 function read(){
  const geometry=$('geometry').value,method=$('method').value;
  const rawFlow={mode:$('inputMode').value,temperatureC:+$('temperature').value,U:+$('speed').value,pInf:+$('pressure').value*1000,sigma:+$('sigma').value};
@@ -15,8 +15,7 @@ function read(){
  const cavitator={coneAngleDeg:+$('coneAngle').value,coneEnvelopeModel:$('coneEnvelopeModel').value,cylinderNose:$('cylinderNose').value};
  if(!['semenenko-cone-35','garabedian-logvinovich'].includes(cavitator.coneEnvelopeModel))throw Error('Choose a supported cone envelope dimension model.');
  const settings={resolution:+$('mesh').value,maxSeconds:+$('budget').value,extendedResearchDomain:$('longDomain').checked};
- if(panelFoil(geometry,foil.naca)){CavityPanel.configuration({sigma:flow.sigma,naca:foil.naca,alpha:foil.alpha,settings:{resolution:settings.resolution,maxSeconds:settings.maxSeconds}});if(!(foil.chord>0))throw Error('Use a positive chord.');}
- else if(geometry==='hydrofoil')ForwardHydrofoilCavitation.configuration({...flow,geometry:{naca:foil.naca},alpha:foil.alpha,chord:foil.chord,settings:{resolution:settings.resolution,maxSeconds:settings.maxSeconds}});
+ if(geometry==='hydrofoil'){CavityPanel.configuration({sigma:flow.sigma,naca:foil.naca,alpha:foil.alpha,settings:{resolution:settings.resolution,maxSeconds:settings.maxSeconds}});if(!(foil.chord>0))throw Error('Use a positive chord.');}
  else if(!(disk.radius>0)||['disk-cylinder','cylinder'].includes(geometry)&&!(disk.bodyRadius>0&&disk.bodyLength>0))throw Error('Use positive active geometry dimensions.');
  if(['cone','cylinder'].includes(geometry)&&method!=='analytical')throw Error('Cone and cylinder cases require the explicit Analytical estimate method.');
  if(method==='analytical'&&(geometry==='cone'||geometry==='cylinder'&&cavitator.cylinderNose==='cone')&&!(cavitator.coneAngleDeg>=30&&cavitator.coneAngleDeg<=180))throw Error('Use a full cone apex angle from 30° to 180°, within the source drag domain.');
@@ -24,7 +23,7 @@ function read(){
 }
 function status(text,kind='ready'){$('status').textContent=text;$('status').dataset.state=kind;}
 function controls(){
- const geometry=$('geometry').value,hydro=geometry==='hydrofoil',symmetric=panelFoil(geometry,$('naca').value),special=['cone','cylinder'].includes(geometry),body=['disk-cylinder','cylinder'].includes(geometry);
+ const geometry=$('geometry').value,hydro=geometry==='hydrofoil',special=['cone','cylinder'].includes(geometry),body=['disk-cylinder','cylinder'].includes(geometry);
  $('foilInputs').hidden=!hydro;$('diskInputs').hidden=hydro;$('bodyInputs').hidden=!body;$('noseRow').hidden=geometry!=='cylinder';$('cylinderNose').disabled=geometry!=='cylinder';
  const cone=geometry==='cone'||geometry==='cylinder'&&$('cylinderNose').value==='cone';$('coneInputs').hidden=!cone;$('coneAngle').disabled=!cone;$('coneEnvelopeModel').disabled=!cone||$('method').value!=='analytical';
  $('referenceOption').disabled=hydro||special;$('bemOption').disabled=special;$('analyticalOption').disabled=hydro;
@@ -37,10 +36,10 @@ function controls(){
  $('radius').disabled=hydro;for(const id of ['bodyRadius','bodyLength'])$(id).disabled=!body;
  $('pressure').disabled=$('inputMode').value==='sigma';$('sigma').disabled=$('inputMode').value!=='sigma';
  const bem=$('method').value==='bem';$('longRow').hidden=hydro||!bem;
- const old=+$('mesh').value,options=symmetric?[0,1,2]:hydro?[...new Set([48,64,96,...(Number.isInteger(old)&&old>=48&&old<=96?[old]:[])])].sort((a,b)=>a-b):[0,32,64,128];
- if([...$('mesh').options].map(o=>+o.value).join(',')!==options.join(','))$('mesh').replaceChildren(...options.map(v=>new Option(symmetric?['Automatic','Standard','2× finer'][v]:v===0?'Automatic · 32 → 128':String(v),String(v))));
- const next=options.includes(old)?old:symmetric?0:hydro?48:0;$('mesh').value=String(next);
- if(next!==old&&bem)setupAdjustment=symmetric?'Symmetric section: the mesh is automatic, a standard solution followed by a 2× finer check. Flow inputs are unchanged.':next===0?'Automatic disk mesh starts at 32 cavity bands and may retry 128 if only the field audit fails. The same total time budget and flow inputs are retained.':`Mesh ${next>old?'raised':'adjusted'} from ${old} to ${next} ${hydro?'panels for automatic hydrofoil detachment':'cavity bands for the axisymmetric BEM'}. Flow inputs are unchanged.`;
+ const old=+$('mesh').value,options=hydro?[0,1,2]:[0,32,64,128];
+ if([...$('mesh').options].map(o=>+o.value).join(',')!==options.join(','))$('mesh').replaceChildren(...options.map(v=>new Option(hydro?['Automatic','Standard','2× finer'][v]:v===0?'Automatic · 32 → 128':String(v),String(v))));
+ const next=options.includes(old)?old:0;$('mesh').value=String(next);
+ if(next!==old&&bem)setupAdjustment=hydro?'Hydrofoil: the mesh is automatic, a standard solution followed by a 2× finer check. Flow inputs are unchanged.':next===0?'Automatic disk mesh starts at 32 cavity bands and may retry 128 if only the field audit fails. The same total time budget and flow inputs are retained.':`Mesh ${next>old?'raised':'adjusted'} from ${old} to ${next} cavity bands for the axisymmetric BEM. Flow inputs are unchanged.`;
  $('mesh').disabled=!bem;$('budget').disabled=!bem;$('numericalSettings').hidden=!bem;
  $('setupNote').textContent=setupAdjustment;
  for(const link of document.querySelectorAll('[data-geometry-view]')){
@@ -48,8 +47,8 @@ function controls(){
   if(current)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  }
  viewState[hydro?'hydrofoil':'axisymmetric']={geometry,method:$('method').value};
- $('geometryNote').textContent=symmetric?'Steady 2-D section. The angle of attack applies to this section.':hydro?'Steady 2-D attached sheet; angle of attack applies to this section.':geometry==='cone'?'Axisymmetric cone in axial flow. The apex angle is the full included angle; a 2-D triangular wedge is a different problem.':geometry==='cylinder'?'Cylinder downstream of the nose separation plane. Afterbody length excludes the nose; clearance is geometric, without a wetted-cylinder flow solution.':geometry==='disk-cylinder'?'Sharp front disk with a dry cylindrical afterbody inside the cavity. Axial flow only (α = 0°). Body intersection is checked.':'Sharp circular disk in axial flow (α = 0°). Cone and cylinder geometries are selectable, with an explicit source-model analytical method.';
- $('methodNote').textContent=incompatible?'The selected boundary-element method does not apply to this geometry. Choose the analytical estimate explicitly; it does not solve pressure on the wetted body.':analytical?(cone?'Cone drag: Eq. 36, full apex 30–180°, σ ≤ 0.25. '+($('coneEnvelopeModel').value==='semenenko-cone-35'?'Cone-specific dimensions: Eqs. 35–36.':'Generic asymptotic dimensions: Eqs. 27–28 with cone drag.')+' Eq. 51 main envelope; finite-σ accuracy is unqualified.':'Source-model drag and a low-σ main-envelope estimate. A finite endpoint is retained; no physical closure or experimental accuracy is established.'):!bem?'Semenenko disk correlation, σ = 0.012–0.057. Immediate semiempirical envelope with a finite endpoint.':symmetric?'Cavity panel method for symmetric NACA 00xx sections. The regime is a result: fully wetted, partial cavity or supercavity.':hydro?'Cambered section: a single upper sheet closed on the section, with at least 48 panels. Supercavities are available for symmetric sections only.':'Disk BEM with an artificial rear image disk. The length bracket expands automatically when needed. A numerical-range or field failure is not a physical no-cavity result.';
+ $('geometryNote').textContent=hydro?'Steady 2-D section. The angle of attack applies to this section.':geometry==='cone'?'Axisymmetric cone in axial flow. The apex angle is the full included angle; a 2-D triangular wedge is a different problem.':geometry==='cylinder'?'Cylinder downstream of the nose separation plane. Afterbody length excludes the nose; clearance is geometric, without a wetted-cylinder flow solution.':geometry==='disk-cylinder'?'Sharp front disk with a dry cylindrical afterbody inside the cavity. Axial flow only (α = 0°). Body intersection is checked.':'Sharp circular disk in axial flow (α = 0°). Cone and cylinder geometries are selectable, with an explicit source-model analytical method.';
+ $('methodNote').textContent=incompatible?'The selected boundary-element method does not apply to this geometry. Choose the analytical estimate explicitly; it does not solve pressure on the wetted body.':analytical?(cone?'Cone drag: Eq. 36, full apex 30–180°, σ ≤ 0.25. '+($('coneEnvelopeModel').value==='semenenko-cone-35'?'Cone-specific dimensions: Eqs. 35–36.':'Generic asymptotic dimensions: Eqs. 27–28 with cone drag.')+' Eq. 51 main envelope; finite-σ accuracy is unqualified.':'Source-model drag and a low-σ main-envelope estimate. A finite endpoint is retained; no physical closure or experimental accuracy is established.'):!bem?'Semenenko disk correlation, σ = 0.012–0.057. Immediate semiempirical envelope with a finite endpoint.':hydro?'Cavity panel method for NACA four-digit sections, symmetric or cambered. The regime is a result: fully wetted, partial cavity or supercavity.':'Disk BEM with an artificial rear image disk. The length bracket expands automatically when needed. A numerical-range or field failure is not a physical no-cavity result.';
  try{const f=CavitationFluid.target({mode:$('inputMode').value,temperatureC:+$('temperature').value,U:+$('speed').value,pInf:+$('pressure').value*1000,sigma:+$('sigma').value});$('fluidInfo').textContent=`σ = ${number(f.sigma)} · ρ = ${number(f.rho)} kg/m³ · pv = ${number(f.pc/1000)} kPa · absolute p∞ = ${number(f.pInf/1000)} kPa`;}catch(e){$('fluidInfo').textContent=e.message;}
 }
 function stop(){worker?.terminate();worker=null;clearInterval(timer);timer=null;$('solve').disabled=false;$('cancel').disabled=true;for(const id of ids)$(id).disabled=false;controls();}
@@ -201,7 +200,7 @@ $('settings').onsubmit=e=>{e.preventDefault();invalidate();let request;try{reque
  started=performance.now();$('solve').disabled=true;$('cancel').disabled=false;for(const id of ids)$(id).disabled=true;
  status('Starting the direct problem. Cavity endpoints are internal unknowns.','running');timer=setInterval(()=>{const elapsed=(performance.now()-started)/1000;$('elapsed').textContent='Running · '+elapsed.toFixed(0)+' s · Cancel remains available';if(elapsed>request.settings.maxSeconds+5)failRun('The solver did not finish within its declared time budget.',request);},1000);
  try{
-  const w=worker=new Worker(panelFoil(request.geometry,request.foil.naca)?'cavity-panel-worker.js?v=0.1.0':'forward-worker.js?v=0.5.5');
+  const w=worker=new Worker(request.geometry==='hydrofoil'?'cavity-panel-worker.js?v=0.2.0':'forward-worker.js?v=0.5.5');
   w.onmessage=e=>{if(worker!==w)return;const m=e.data;
    if(m?.type==='progress'){const q=m.row||{};status((q.stage||q.phase||'Solving')+(q.evaluation?' · evaluation '+q.evaluation:'')+(q.iteration!==undefined?' · iteration '+q.iteration:'')+(q.LOverRn?' · trial L/R = '+number(q.LOverRn):'')+(q.length?' · trial l/c = '+number(q.length):''),'running');return;}
    if(m?.type==='error'){failRun(m.message||'The solver worker reported an error.',request);return;}
@@ -227,6 +226,7 @@ for(const link of document.querySelectorAll('[data-geometry-view]'))link.addEven
 const foilExample=(speed,text)=>[{geometry:'hydrofoil',method:'bem',inputMode:'physical',temperature:20,speed,pressure:101.325,naca:'0012',alpha:4,chord:160,mesh:0,budget:300},'Loaded the '+text+' example: NACA 0012, α = 4°, chord 160 mm, U = '+speed+' m/s, p∞ = 101.325 kPa, T = 20 °C. Solve to calculate.'];
 const EXAMPLES={
  'hydrofoil-wet':foilExample(5,'fully wetted hydrofoil'),'hydrofoil-partial':foilExample(12.5,'partial-cavity'),'hydrofoil-super':foilExample(20,'supercavity (lower side wetted)'),'hydrofoil-super-both':foilExample(40,'supercavity (both sides detached)'),
+ 'hydrofoil-cambered':[{geometry:'hydrofoil',method:'bem',inputMode:'sigma',temperature:20,speed:9.144,sigma:.38,naca:'4412',alpha:10,chord:76.2,mesh:0,budget:300},'Loaded the cambered-section example: NACA 4412, α = 10°, σ = 0.38, chord 76.2 mm, U = 9.144 m/s. A water-tunnel test at these inputs gave CL = 0.379 and CD = 0.086 (Caltech, 1956). Solve to calculate.'],
  'disk-reference':[{geometry:'disk',method:'reference',inputMode:'sigma',temperature:20,speed:20,sigma:.03,radius:10,mesh:32,budget:300},'Loaded the published disk-reference example: radius 10 mm, σ = 0.03, T = 20 °C, U = 20 m/s. Solve to evaluate the reference envelope.'],
  ...Object.fromEntries(['cone','cylinder'].map(kind=>[kind+'-analytical',[{geometry:kind,method:'analytical',inputMode:'sigma',temperature:20,speed:20,sigma:.037,radius:10,coneAngle:150,coneEnvelopeModel:'semenenko-cone-35',cylinderNose:'flat',bodyRadius:8,bodyLength:150,mesh:32,budget:300},'Loaded the explicit '+(kind==='cone'?'150° cone':'flat-nose cylinder')+' analytical example at σ = 0.037. The main-envelope estimate and its source limits will be reported when solved.']]))
 };

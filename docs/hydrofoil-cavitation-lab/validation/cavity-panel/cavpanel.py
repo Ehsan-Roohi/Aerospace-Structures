@@ -1,4 +1,4 @@
-"""cavpanel - 2-D panel method for wetted, partially cavitating and supercavitating sections.
+"""cavpanel 0.2 - 2-D panel method for wetted, partially cavitating and supercavitating sections.
 
 Linear-strength vortex panels with the stream-function boundary condition (the family of
 Drela 1989 and of Uhlman 1987/1989).  The closed contour is the wetted wall plus the cavity
@@ -10,6 +10,10 @@ speed qc = sqrt(1+sigma), the stream constant and (partial cavity only) the reco
 Conventions: chord 1, free-stream speed 1 at angle alpha to the chord.  The contour is
 traversed counter-clockwise (rear -> upper side -> nose -> lower side -> rear) and gamma is
 the fluid speed along that direction, so gamma = -q on the upper and +q on the lower side.
+
+0.2 adds cambered four-digit sections, sections with corners, and flat tunnel walls (Tunnel).
+A cavity on the lower side is computed as an upper-side cavity of the mirrored section
+(camber -m at incidence -alpha).
 """
 import numpy as np
 
@@ -63,18 +67,96 @@ def _pairs(P, X):
     return a, b, atA, atB
 
 
-def influence(X, P=None):
+class Tunnel:
+    """Flat walls parallel to the stream, 'height' chords apart.  The section is turned by alpha about
+    'pivot' (chord coordinates), which lies on the centre line.
+
+    A unit vortex at q between the walls has the stream function
+    -(1/2pi) * ( ln|sinh(c(z-q))| - ln|sinh(c(z-conj q))| ), c = pi/(2 height), z from the lower wall.
+    kernel() is this function without the free-space part ln|z-q|; it is smooth, so three Gauss points
+    per panel are enough.  Constants that only shift the stream constant are dropped."""
+
+    def __init__(self, height, alpha, pivot=(0.25, 0.0)):
+        self.height, self.alpha, self.pivot = float(height), float(alpha), pivot
+        g, w = np.polynomial.legendre.leggauss(3)
+        self.g, self.w = 0.5 * (1 + g), 0.5 * w
+        self.e = 0.5 * np.pi / self.height * np.exp(-1j * self.alpha)      # d(tunnel coordinate)/d(chord coordinate)
+
+    def _z(self, x, y):
+        return self.e * ((x - self.pivot[0]) + 1j * (y - self.pivot[1])) + 0.25j * np.pi
+
+    def _axes(self, x, y):
+        z = self._z(np.asarray(x), np.asarray(y))
+        return z.real, z.imag
+
+    def kernel(self, px, py, qx, qy, slopes=False):
+        """Wall part for field points p and unit vortices q; with slopes also its derivatives with respect
+        to px, py, qx, qy."""
+        z, q = self._z(px, py), self._z(qx, qy)
+        w, v = z - q, z - np.conj(q)
+        r2, sh = w.real ** 2 + w.imag ** 2, np.sinh(w.real) ** 2
+        near = r2 < 1e-10
+        one = np.where(near, 1.0, r2)
+        K = 0.5 * (np.log(np.where(near, 1 + (w.real ** 2 - w.imag ** 2) / 3, (sh + np.sin(w.imag) ** 2) / one))
+                   - np.log(sh + np.sin(v.imag) ** 2)) / TWOPI
+        if not slopes:
+            return K
+        small = r2 < 1e-6
+        u = np.where(small, 1.0, w)
+        G, B, e = np.where(small, w / 3, 1 / np.tanh(u) - 1 / u) / TWOPI, 1 / np.tanh(v) / TWOPI, self.e
+        return K, ((G - B) * e).real, -((G - B) * e).imag, (B * np.conj(e) - G * e).real, (B * np.conj(1j * e) - G * 1j * e).real
+
+    def weights(self, px, py, ax, ay, bx, by):
+        """Integrals of the kernel against the two hat functions of the panels a->b."""
+        dx, dy = bx - ax, by - ay
+        L = np.hypot(dx, dy)
+        w0 = w1 = 0.0
+        for g, w in zip(self.g, self.w):
+            k = self.kernel(px, py, ax + g * dx, ay + g * dy) * L * w
+            w0, w1 = w0 + (1 - g) * k, w1 + g * k
+        return w0, w1
+
+    def add_shape_derivative(self, D, X, gam):
+        """Adds the wall part of d psi_i / d X_k (field point and panel ends move)."""
+        a, b, g0, g1 = X[:-1], X[1:], gam[:-1], gam[1:]
+        d = b - a
+        L = np.hypot(d[:, 0], d[:, 1])
+        i = np.arange(len(X))
+        for g, w in zip(self.g, self.w):
+            q, s = a + g * d, w * ((1 - g) * g0 + g * g1)
+            K, *k = self.kernel(X[:, 0:1], X[:, 1:2], q[:, 0], q[:, 1], slopes=True)
+            for c in (0, 1):
+                t = K * s * d[:, c] / L                                   # change of the panel length
+                D[i, i, c] -= np.sum(k[c] * s * L, axis=1)
+                D[:, :-1, c] -= (1 - g) * k[2 + c] * s * L - t
+                D[:, 1:, c] -= g * k[2 + c] * s * L + t
+
+    def velocity(self, P, X, gam):
+        """Wall part of the velocity (u, v) at the points P."""
+        a, d = X[:-1], np.diff(X, axis=0)
+        L, out = np.hypot(d[:, 0], d[:, 1]), np.zeros((len(P), 2))
+        for g, w in zip(self.g, self.w):
+            q, s = a + g * d, w * ((1 - g) * gam[:-1] + g * gam[1:]) * L
+            _, kx, ky, _, _ = self.kernel(P[:, 0:1], P[:, 1:2], q[:, 0], q[:, 1], slopes=True)
+            out += np.stack([-(ky @ s), kx @ s], axis=1)
+        return out
+
+
+def influence(X, P=None, tunnel=None):
     """C with psi(P_i) = psi_inf(P_i) + sum_j C_ij gamma_j (gamma at the nodes X)."""
     P = X if P is None else P
     a, b, atA, atB = _pairs(P, X)
     w0, w1 = _weights(P[:, 0:1], P[:, 1:2], a[:, 0], a[:, 1], b[:, 0], b[:, 1], atA, atB)
+    if tunnel is not None:
+        e0, e1 = tunnel.weights(P[:, 0:1], P[:, 1:2], a[:, 0], a[:, 1], b[:, 0], b[:, 1])
+        w0, w1 = w0 + e0, w1 + e1
     C = np.zeros((len(P), len(X)))
     C[:, :-1] -= w0
     C[:, 1:] -= w1
     return C
 
 
-def shape_derivative(X, gam):
+def shape_derivative(X, gam, tunnel=None):
     """D[i,k,:] = d psi_i / d X_k, exact (complex step); psi_i is taken AT node i."""
     n = len(X)
     a, b, atA, atB = _pairs(X, X)
@@ -98,10 +180,12 @@ def shape_derivative(X, gam):
             tot[:, c] += np.sum(np.where(hit, 0.0, d), axis=1)
     i = np.arange(n)
     D[i, i, :] -= tot
+    if tunnel is not None:
+        tunnel.add_shape_derivative(D, X, gam)
     return D
 
 
-def velocity(P, X, gam, alpha):
+def velocity(P, X, gam, alpha, tunnel=None):
     """Fluid velocity at field points that are not on the contour."""
     P = np.atleast_2d(P)
     a, b, atA, atB = _pairs(P, X)
@@ -116,17 +200,28 @@ def velocity(P, X, gam, alpha):
         grad.append(-np.sum(np.imag(w0) * g0 + np.imag(w1) * g1, axis=1) / h)
     out[:, 0] = np.cos(alpha) + grad[1]
     out[:, 1] = np.sin(alpha) - grad[0]
-    return out
+    return out if tunnel is None else out + tunnel.velocity(P, X, gam)
 
 
 # ----------------------------------------------------------------------------- walls
-class Wall:
-    """Smooth wall given by a dense parametric curve; s = arclength from the nose,
-    positive on the upper side, negative on the lower side."""
+def _curve(t, v, cuts):
+    """Cubic spline through dense points; at a cut only the position is continuous (curvature jump, corner)."""
+    from scipy.interpolate import CubicSpline, PPoly
+    if not len(cuts):
+        return CubicSpline(t, v)
+    e = [0, *cuts, len(t) - 1]
+    return PPoly(np.hstack([CubicSpline(t[i:j + 1], v[i:j + 1]).c for i, j in zip(e[:-1], e[1:])]), t)
 
-    def __init__(self, xu, yu, xl, yl, name=''):
-        from scipy.interpolate import CubicSpline
-        self.name = name
+
+class Wall:
+    """Wall given by a dense parametric curve; s = arclength from the first point of the two sides (the
+    nose), positive on the upper side, negative on the lower side.  cuts: indices along lower rear -> nose
+    -> upper rear where the curvature or the slope jumps.  nose: radius of the nose, a length scale for the
+    mesh.  sTip: the forward-most point; it leaves s = 0 when the section is cambered."""
+
+    def __init__(self, xu, yu, xl, yl, name='', cuts=(), nose=0.0):
+        self.name, self.nose = name, nose
+        self.symmetric = np.array_equal(xu, xl) and np.array_equal(yu, -np.asarray(yl))
         x = np.r_[xl[::-1][:-1], xu]
         y = np.r_[yl[::-1][:-1], yu]
         k = len(xl) - 1
@@ -134,16 +229,31 @@ class Wall:
         t = np.r_[0.0, np.cumsum(np.hypot(np.diff(x), np.diff(y)))]
         gx, gw = np.polynomial.legendre.leggauss(6)
         for _ in range(2):
-            sx, sy = CubicSpline(t, x), CubicSpline(t, y)
+            sx, sy = _curve(t, x, cuts), _curve(t, y, cuts)
             mid, half = 0.5 * (t[1:] + t[:-1]), 0.5 * np.diff(t)
             q = mid[:, None] + half[:, None] * gx[None]
             ds = half * np.sum(gw * np.hypot(sx(q, 1), sy(q, 1)), axis=1)
             t = np.r_[0.0, np.cumsum(ds)]
         self.s0 = t[k]
-        self.sx, self.sy = CubicSpline(t, x), CubicSpline(t, y)
+        self.sx, self.sy = _curve(t, x, cuts), _curve(t, y, cuts)
         self.smin, self.smax = -t[k], t[-1] - t[k]
-        self._sgrid = np.linspace(0.0, self.smax, 20001)
+        self.sTip = 0.0
+        if not self.symmetric:
+            lo, hi = -0.3, 0.3
+            for _ in range(6):
+                s = np.linspace(lo, hi, 2001)
+                i = int(np.argmin(self.sx(s + self.s0)))
+                self.sTip, lo, hi = float(s[i]), s[max(i - 2, 0)], s[min(i + 2, 2000)]
+            if abs(self.sTip) < 1e-12:
+                self.sTip = 0.0
+        self._sgrid = np.linspace(self.sTip, self.smax, 20001)
         self._xgrid = self.sx(self._sgrid + self.s0)
+        self._slow = -self._sgrid if self.symmetric else np.linspace(self.sTip, self.smin, 20001)
+        self._xlow = self._xgrid if self.symmetric else self.sx(self._slow + self.s0)
+
+    def reach(self, s):
+        """Length scale of the flow at a detachment point; it stays finite when the point passes the nose."""
+        return max(abs(s - self.sTip), 0.3 * self.nose)
 
     def pos(self, s):
         s = np.asarray(s, float) + self.s0
@@ -173,14 +283,66 @@ class Wall:
         s = np.interp(x, self._xgrid, self._sgrid)
         return self.pos(s)[..., 1]
 
+    def s_lower(self, x):
+        """Arclength (negative) of the lower-side point at abscissa x."""
+        return float(np.interp(x, self._xlow, self._slow))
 
-def naca4(t=0.12, n=1200):
-    """Symmetric NACA four-digit section with a closed trailing edge."""
+    def y_lower(self, x):
+        return self.pos(np.interp(x, self._xlow, self._slow))[..., 1]
+
+    def y_side(self, x, side):
+        """Ordinate of the upper (side = 1) or lower (side = -1) surface at abscissa x, to roundoff."""
+        s = np.interp(x, self._xgrid, self._sgrid) if side > 0 else np.interp(x, self._xlow, self._slow)
+        for _ in range(3):
+            d = self.sx(s + self.s0, 1)
+            s = np.clip(s - np.where(np.abs(d) > 1e-3, (self.sx(s + self.s0) - x) / np.where(np.abs(d) > 1e-3, d, 1), 0), self.smin, self.smax)
+        return self.pos(s)[..., 1]
+
+
+def naca4(t=0.12, n=1200, camber=0.0, position=0.4):
+    """NACA four-digit section with a closed trailing edge; the thickness is laid off normal to the mean
+    line.  camber < 0 gives the mirror image."""
     p = np.sin(0.5 * np.pi * np.linspace(0, 1, n + 1))   # x = p**2, smooth at the nose
+    if camber:                                               # one station at the curvature jump of the mean line
+        k = int(np.argmin(np.abs(p - np.sqrt(position))))
+        p[k] = np.sqrt(position)
     x = p * p
     y = 5 * t * (0.2969 * p - 0.1260 * x - 0.3516 * x ** 2 + 0.2843 * x ** 3 - 0.1036 * x ** 4)
     y[-1] = 0.0
-    return Wall(x, y, x, -y, 'NACA00%02d' % round(100 * t))
+    if not camber:
+        return Wall(x, y, x, -y, 'NACA00%02d' % round(100 * t), nose=1.1019 * t * t)
+    ahead = np.arange(n + 1) <= k
+    d = np.where(ahead, position ** 2, (1 - position) ** 2)
+    yc = camber * np.where(ahead, 2 * position * x - x * x, 1 - 2 * position + 2 * position * x - x * x) / d
+    th = np.arctan(2 * camber * (position - x) / d)
+    dx, dy = y * np.sin(th), y * np.cos(th)
+    yc[-1] = 0.0
+    name = '%sNACA%d%d%02d' % ('-' if camber < 0 else '', round(100 * abs(camber)), round(10 * position), round(100 * t))
+    return Wall(x - dx, yc + dy, x + dx, yc - dy, name, cuts=(n - k, n + k), nose=1.1019 * t * t)
+
+
+def plano_convex(t=0.06, r=0.0, n=1200):
+    """Flat lower face, parabolic upper side y = 4 t x (1-x), the section of Uhlman and Jiang (MIT 1977).
+    The leading edge is sharp (included angle 4t); r > 0 replaces it by a circle of that radius, tangent to
+    both sides."""
+    x = np.sin(0.5 * np.pi * np.linspace(0, 1, n + 1)) ** 2
+    if not r:
+        return Wall(x, 4 * t * x * (1 - x), x, 0 * x, 'plano-convex %g' % t, cuts=(n,))
+    x1 = 2 * r / (4 * t)                                     # upper point of contact, by Newton's method
+    for _ in range(50):
+        d = 4 * t * (1 - 2 * x1)
+        x1 -= (4 * t * x1 * (1 - x1) - r / np.hypot(1, d) - r) / d
+    d = 4 * t * (1 - 2 * x1)
+    xc = x1 + r * d / np.hypot(1, d)                         # centre (xc, r)
+    a = np.arctan(d)                                         # slope of the upper side at the contact
+    f = np.linspace(0, 1, 201)
+    up, lo = np.pi - f * (0.5 * np.pi - a), np.pi + f * 0.5 * np.pi
+    xu = np.r_[xc + r * np.cos(up), (x1 + (1 - x1) * x)[1:]]
+    yu = np.r_[r + r * np.sin(up), (4 * t * (x1 + (1 - x1) * x) * (1 - x1 - (1 - x1) * x))[1:]]
+    xl = np.r_[xc + r * np.cos(lo), (xc + (1 - xc) * x)[1:]]
+    yl = np.r_[r + r * np.sin(lo), 0 * x[1:]]
+    yl[200] = 0.0
+    return Wall(xu, yu, xl, yl, 'plano-convex %g, nose radius %g' % (t, r), cuts=(n, n + 400), nose=r)
 
 
 def naca16(t=0.06, n=1200):
@@ -222,10 +384,10 @@ def spaced(s0, s1, feats, hmax, growth, m):
 
 
 # ----------------------------------------------------------------------------- fully wetted
-def solve_wetted(X, alpha):
+def solve_wetted(X, alpha, tunnel=None):
     """Closed section, first and last node both at the sharp trailing edge."""
     n = len(X)
-    C = influence(X)
+    C = influence(X, tunnel=tunnel)
     psi = X[:, 1] * np.cos(alpha) - X[:, 0] * np.sin(alpha)
     A = np.zeros((n + 1, n + 1))
     b = np.zeros(n + 1)
@@ -262,8 +424,9 @@ class CavityProblem:
     te_wet    True when the coincident first/last node is a wetted trailing edge
     """
 
-    def __init__(self, X, alpha, wet, law, move, amp_free, te_wet, A=0.5, qc=1.2):
+    def __init__(self, X, alpha, wet, law, move, amp_free, te_wet, A=0.5, qc=1.2, tunnel=None):
         self.X = np.array(X, float)
+        self.tunnel = tunnel
         self.alpha = float(alpha)
         self.wet = np.asarray(wet, int)
         idx = np.array(sorted(law), int)
@@ -283,7 +446,7 @@ class CavityProblem:
     def init_gamma(self):
         """Wall speeds that best satisfy tangency for the starting shape."""
         self._law()
-        C = influence(self.X)
+        C = influence(self.X, tunnel=self.tunnel)
         n = len(self.X) - 1
         psi = self._psi_inf()
         A = np.c_[C[:n][:, self.wet], -np.ones(n)]
@@ -303,7 +466,7 @@ class CavityProblem:
     def residual(self):
         self._law()
         n = len(self.X) - 1
-        r = (self._psi_inf() + influence(self.X) @ self.gam - self.psi0)[:n]
+        r = (self._psi_inf() + influence(self.X, tunnel=self.tunnel) @ self.gam - self.psi0)[:n]
         if self.te_wet:
             g = self.gam
             r = np.r_[r, g[0] + g[n], (g[0] - 2 * g[1] + g[2]) - (g[n] - 2 * g[n - 1] + g[n - 2])]
@@ -311,8 +474,8 @@ class CavityProblem:
 
     def jacobian(self):
         n = len(self.X) - 1
-        C = influence(self.X)
-        D = shape_derivative(self.X, self.gam)
+        C = influence(self.X, tunnel=self.tunnel)
+        D = shape_derivative(self.X, self.gam, self.tunnel)
         gx, gy = -np.sin(self.alpha), np.cos(self.alpha)
         nw, nm = len(self.wet), len(self.move)
         nun = nw + nm + 2 + (1 if self.amp_free else 0)
@@ -393,22 +556,71 @@ class CavityProblem:
 
 
 # ----------------------------------------------------------------------------- supercavity
+def gap_velocity(p, k, d):
+    """Mean velocity between the two sheets of the closed tail at station k when they are d apart."""
+    n, Y = len(p.X) - 1, p.X.copy()
+    Y[[k, n - k], 1] = 0.5 * (Y[k, 1] + Y[n - k, 1]) + 0.5 * d * np.array([1, -1])
+    P = Y[[k, n - k]]
+    psi = P[:, 1] * np.cos(p.alpha) - P[:, 0] * np.sin(p.alpha) + influence(Y, P, p.tunnel) @ p.gam
+    return (psi[0] - psi[1]) / d
+
+
+def settle_tail(p, seen=1e-5, **kw):
+    """Moves the contact of the two sheets to where they meet in a cusp.
+
+    At a common station the difference of the two stream-function equations is thickness * W, with W the
+    velocity between the sheets.  It vanishes for an open station (W = 0) and for a closed one (thickness
+    = 0), so the equations alone also allow sheets that stick together too early.  Free surfaces need
+    thickness >= 0 and W >= 0: a closed station with W < 0 is opened to the thickness where W = 0 (more
+    than 'seen' chords), the stations behind it to the cusp through the second and third open station
+    ahead, and the system is solved again."""
+    n = len(p.X) - 1
+    k = np.arange(1, min(p.iDu, n - p.iDl))
+    k = k[np.abs(p.X[k, 0] - p.X[n - k, 0]) < 1e-13]          # common stations, counted from the rear end
+    p.reopened = 0
+    for _ in range(40):
+        t = p.X[k, 1] - p.X[n - k, 1]
+        for j in k[t < 1e-8][::-1]:                           # closed stations, front-most first
+            if gap_velocity(p, j, seen) < 0:
+                break
+        else:
+            return p
+        lo, hi = seen, 4 * seen
+        while gap_velocity(p, j, hi) < 0:
+            lo, hi = hi, 2 * hi
+            if hi > 0.2:
+                raise RuntimeError('the closed tail of the cavity does not settle')
+        for _ in range(12):
+            d = np.sqrt(lo * hi)
+            lo, hi = (d, hi) if gap_velocity(p, j, d) < 0 else (lo, d)
+        i, x, new = int(np.flatnonzero(k == j)[0]), p.X[k, 0], np.zeros(len(k))
+        if i + 3 < len(k) and t[i + 3] > t[i + 2] > 0:
+            a, b = t[i + 2] ** (2 / 3), t[i + 3] ** (2 / 3)
+            new[:i + 1] = np.maximum(a - (b - a) / (x[i + 2] - x[i + 3]) * (x[:i + 1] - x[i + 2]), 0) ** 1.5
+        new[i] = max(new[i], hi)
+        for q in np.flatnonzero(new > 0):
+            p.X[[k[q], n - k[q]], 1] = 0.5 * (p.X[k[q], 1] + p.X[n - k[q], 1]) + 0.5 * new[q] * np.array([1, -1])
+        p.solve(**kw)
+        p.reopened += 1
+    raise RuntimeError('the closed tail of the cavity does not settle')
+
+
 def supercavity(wall, alpha, sDu, sDl, length, m=1.0, lam=0.15, amp=0.6, nu=1.0, guess=None,
                 hD=0.0006, hN=0.003, hw=0.03, hc=0.06, hE=0.006, growth=0.12, sigma0=None,
-                hrel=None, verbose=False, **kw):
+                hrel=None, tunnel=None, verbose=False, **kw):
     """Cavity that detaches at sDu (upper) and sDl (lower) and closes behind the section.
 
-    Closure: from x = xT = length - lam*(length - xD) the surface speed falls linearly
+    Closure: from x = xT = length - lam*(length - xD), xD being the front-most detachment, the surface speed falls linearly
     (nu = 1), q = qc*(1 - amp*xi**nu), and the cavity ends where the two surfaces meet.
-    hrel limits the cell at a detachment point to that fraction of its distance from the nose.
+    hrel limits the cell at a detachment point to that fraction of its distance from the forward-most point.
     'length' is the end of the computational contour; when the surfaces meet earlier, the
     remainder is a zero-thickness tail whose two sheets cancel exactly, so the solution up to
     the meeting point is the solution of the problem without tail (see cavity_end)."""
     pu, pl = wall.pos(sDu), wall.pos(sDl)
-    hu, hl = (min(hD, hrel * abs(sDu)), min(hD, hrel * abs(sDl))) if hrel else (hD, hD)
+    hu, hl = (min(hD, hrel * abs(sDu - wall.sTip)), min(hD, hrel * abs(sDl - wall.sTip))) if hrel else (hD, hD)
     sw = spaced(sDu, sDl, [(sDu, hu), (0.0, hN), (sDl, hl)], hw, growth, m)
     Lu, Ll = length - pu[0], length - pl[0]
-    xT = length - lam * Lu
+    xT = length - lam * max(Lu, Ll)                          # front-most detachment: the mirrored section gives the mirrored cavity
     # Both surfaces share their stations behind xc: where they coincide (zero-thickness tail),
     # unequal nodes would make the two polylines cross and Newton's method stall.
     x1 = max(1.0, pu[0], pl[0])
@@ -439,10 +651,11 @@ def supercavity(wall, alpha, sDu, sDl, length, m=1.0, lam=0.15, amp=0.6, nu=1.0,
     law.update({i: (1.0, -float(f(X[i, 0]))) for i in range(iDl, n + 1)})
     move = [((i,), (0.0, 1.0)) for i in range(1, iDu)] + [((i,), (0.0, 1.0)) for i in range(iDl + 1, n)]
     move.append(((0, n), (0.0, 1.0)))
-    p = CavityProblem(X, alpha, np.arange(iDu + 1, iDl), law, move, False, False, A=amp, qc=qc)
+    p = CavityProblem(X, alpha, np.arange(iDu + 1, iDl), law, move, False, False, A=amp, qc=qc, tunnel=tunnel)
     p.init_gamma()
     p.solve(verbose=verbose, **kw)
     p.kind, p.iDu, p.iDl, p.sw, p.wall = 'super', iDu, iDl, sw, wall
+    settle_tail(p, verbose=verbose, **kw)
     p.length, p.lam, p.nu, p.sDu, p.sDl, p.xT = length, lam, nu, sDu, sDl, xT
     return p
 
@@ -462,11 +675,11 @@ def super_guess(p):
 # ----------------------------------------------------------------------------- partial cavity
 def partial_cavity(wall, alpha, sD, sE, m=1.0, lam=0.15, nu=1.0, guess=None,
                    hD=0.0008, hN=0.004, hw=0.03, hc=0.015, hE=0.004, hT=0.004, growth=0.12,
-                   sigma0=1.0, hrel=None, verbose=False, **kw):
+                   sigma0=1.0, hrel=None, tunnel=None, verbose=False, **kw):
     """Upper-side cavity from sD to the reattachment point sE; the recovery amplitude is an
     unknown, fixed by finite velocity at the reattachment point."""
     S, s1 = wall.smax, wall.smin
-    hD = min(hD, hrel * abs(sD)) if hrel else hD
+    hD = min(hD, hrel * wall.reach(sD)) if hrel else hD
     sT = sE - lam * (sE - sD)
     aft = spaced(S, sE, [(S, hT), (sE, hE)], hw, growth, m)
     cav = spaced(sE, sD, [(sE, hE), (sD, hD), (0.0, hN), (sT, 2 * hE)], hc, growth, m)
@@ -487,7 +700,7 @@ def partial_cavity(wall, alpha, sD, sE, m=1.0, lam=0.15, nu=1.0, guess=None,
     law = {i: (-1.0, float(f(s))) for i, s in zip(range(iE, iD + 1), cav)}
     move = [((i,), tuple(d)) for i, d in zip(range(iE + 1, iD), nrm)]
     wet = np.r_[np.arange(0, iE), np.arange(iD + 1, n + 1)]
-    p = CavityProblem(X, alpha, wet, law, move, True, True, A=A, qc=qc)
+    p = CavityProblem(X, alpha, wet, law, move, True, True, A=A, qc=qc, tunnel=tunnel)
     p.init_gamma()
     p.solve(verbose=verbose, **kw)
     p.kind, p.iE, p.iD, p.cav, p.fore, p.aft, p.wall = 'partial', iE, iD, cav, fore, aft, wall
@@ -550,13 +763,13 @@ def detachment_coefficient(p, side='upper', window=0.15):
     The fit uses the wall within 'window' times the distance from the nose, at most 0.03 chord."""
     if p.kind == 'super' and side == 'upper':
         r, i = p.sDu - p.sw[1:-1], np.arange(p.iDu + 1, p.iDl)
-        R = min(window * abs(p.sDu), 0.03)
+        R = min(window * abs(p.sDu - p.wall.sTip), 0.03)
     elif p.kind == 'super':
         r, i = (p.sw[1:-1] - p.sDl)[::-1], np.arange(p.iDl - 1, p.iDu, -1)
-        R = min(window * abs(p.sDl), 0.03)
+        R = min(window * abs(p.sDl - p.wall.sTip), 0.03)
     else:
         r, i = p.sD - p.fore[1:-1], np.arange(p.iD + 1, len(p.X) - 1)
-        R = min(window * abs(p.sD), 0.03)
+        R = min(window * p.wall.reach(p.sD), 0.03)
     k = max(6, int(np.searchsorted(r, R)))
     r, i = r[:k], i[:k]
     y = np.log(np.abs(p.gam[i]) / p.qc)
@@ -585,7 +798,7 @@ def report(p):
         out['contour_end'], out['yE'] = float(p.length), float(X[0, 1])
         out['length'], out['min_wake_thickness'], out['max_cavity_thickness'] = cavity_end(X, p.iDu, p.iDl)
         out['x_constant_pressure_end'] = float(p.xT)
-        xe, x0 = out['length'], X[p.iDu, 0]                   # closure parameters without the tail
+        xe, x0 = out['length'], min(X[p.iDu, 0], X[p.iDl, 0])  # closure parameters without the tail
         out['effective_lam'] = float((xe - p.xT) / (xe - x0))
         out['effective_amp'] = float(p.A * (xe - p.xT) / (p.length - p.xT))
         xs = np.linspace(X[p.iDu, 0], min(1.0, p.length), 400)
@@ -595,8 +808,11 @@ def report(p):
             if X[p.iDl, 0] < 0.999:
                 xs = np.linspace(X[p.iDl, 0], min(1.0, p.length), 400)
                 yl = np.interp(xs, X[p.iDl:, 0], X[p.iDl:, 1])
-                sl = -np.interp(xs, p.wall._xgrid, p.wall._sgrid)
-                out['min_clearance_lower'] = float(np.min((p.wall.pos(sl)[:, 1] - yl)[1:]))
+                out['min_clearance_lower'] = float(np.min((p.wall.y_lower(xs) - yl)[1:]))
+            u, v = X[1:p.iDu], X[p.iDl + 1:-1]                 # gap between cavity and section at the cavity nodes
+            u, v = u[u[:, 0] < 1], v[v[:, 0] < 1]
+            out['min_gap_upper'] = float(np.min(u[:, 1] - p.wall.y_side(u[:, 0], 1)))
+            out['min_gap_lower'] = float(np.min(p.wall.y_side(v[:, 0], -1) - v[:, 1])) if len(v) else 0.0
         area = 0.5 * np.sum(X[:-1, 0] * X[1:, 1] - X[1:, 0] * X[:-1, 1])
         out['contour_area'] = float(area)
         wi = np.arange(p.iDu + 1, p.iDl)
@@ -621,7 +837,7 @@ def report(p):
     # flow checks at panel midpoints, evaluated just outside the contour
     mid = 0.5 * (X[1:] + X[:-1])
     nout = np.stack([d[:, 1], -d[:, 0]], axis=1) / ds[:, None]
-    V = velocity(mid + 1e-7 * ds[:, None] * nout, X, g, al)
+    V = velocity(mid + 1e-7 * ds[:, None] * nout, X, g, al, p.tunnel)
     t = d / ds[:, None]
     vn = np.sum(V * nout, axis=1)
     vt = np.sum(V * t, axis=1)
@@ -717,13 +933,14 @@ def solve_supercavity(wall, alpha, sDu, sDl=None, length=None, sigma=None, two_s
             f.append(p.qc ** 2 - 1 - sigma)
         return p, np.array(f)
 
-    x, dx = [sDu], [0.03 * sDu]
-    lim = [0.25]
+    far = lambda s: abs(s - wall.sTip)
+    x, dx = [sDu], [0.03 * far(sDu)]
+    lim = [lambda s: 0.25 * far(s)]
     if two_sided:
-        x.append(sDl); dx.append(0.03 * abs(sDl)); lim.append(0.25)
+        x.append(sDl); dx.append(0.03 * far(sDl)); lim.append(lim[0])
     if sigma is not None:
-        x.append(length); dx.append(0.02 * length); lim.append(0.2)
-    p, x, f = _broyden(run, x, dx, tol, lambda z: np.array(lim) * np.abs(z), verbose=verbose)
+        x.append(length); dx.append(0.02 * length); lim.append(lambda l: 0.2 * abs(l))
+    p, x, f = _broyden(run, x, dx, tol, lambda z: [g(v) for g, v in zip(lim, z)], verbose=verbose)
     p.outer_residual = f
     return p
 
@@ -737,6 +954,6 @@ def solve_partial(wall, alpha, sE, sD, guess=None, tol=2e-5, verbose=False, **kw
         mem['g'] = partial_guess(p)
         return p, np.array([detachment_coefficient(p)])
 
-    p, x, f = _broyden(run, [sD], [0.03 * sD], tol, lambda z: 0.25 * np.abs(z), verbose=verbose)
+    p, x, f = _broyden(run, [sD], [0.03 * wall.reach(sD)], tol, lambda z: [0.25 * wall.reach(z[0])], verbose=verbose)
     p.outer_residual = f
     return p

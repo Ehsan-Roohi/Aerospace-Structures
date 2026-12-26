@@ -22,7 +22,8 @@
     return '';
   }
   /* A partial cavity has one free surface; the other curve is the section underneath it. */
-  const surfaces=(r,s)=>s.regime==='partial'?[r.geometry.alpha<0?'lower':'upper']:['upper','lower'];
+  const below=(r,s)=>s.side?s.side==='lower':r.geometry.alpha<0;       // results of version 0.1 carry no side
+  const surfaces=(r,s)=>s.regime==='partial'?[below(r,s)?'lower':'upper']:['upper','lower'];
   /* Curves in millimetres; fills are drawn under the lines. */
   function geometry(r,chord){
     const mm=a=>a.map(p=>[p[0]*chord,p[1]*chord]),s=r.acceptedForDisplay&&r.solutions[0],section=mm(s?s.section:r.section||[]);
@@ -47,7 +48,7 @@
     if(!r.acceptedForDisplay)return [...out,['Cavity present','Unresolved · not a no-cavity prediction'],...r.notes.map((v,i)=>['Tried '+(i+1),v])];
     const s=r.solutions[0],m=s.margin,low=!m.lower||m.upper&&m.upper.value<=m.lower.value?['upper',m.upper]:['lower',m.lower],change=s.meshChange;
     /* A partial cavity on a thin section can start on the other side of the nose tip. */
-    const across=s.detachmentAcrossNose?(r.geometry.alpha<0?['',', on the upper side of the nose']:[', on the lower side of the nose','']):['',''];
+    const across=s.detachmentAcrossNose?(below(r,s)?['',', on the upper side of the nose']:[', on the lower side of the nose','']):['',''];
     out.push(['Regime',s.label],['Cavity end x/c (length from the leading edge)',fixed(s.length,3)],['Upper detachment x/c',at(s.xDetachUpper)+across[0]],['Lower detachment x/c',at(s.xDetachLower)+across[1]]);
     out.push([s.regime==='partial'?'Largest cavity thickness t/c':'Largest cavity thickness behind the section t/c',fixed(s.maxThickness,4)],['Cavity area per unit span (mm²)',fixed(s.cavityArea*chord*chord*1e6,0)],...loads(s));
     r.solutions.slice(1).forEach(v=>out.push(['Second steady solution',brief(v)]));

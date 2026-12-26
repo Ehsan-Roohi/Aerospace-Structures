@@ -1,0 +1,551 @@
+{
+ "source": "J. S. Uhlman and C.-W. Jiang, Experiments on a Partially Cavitating Plano-Convex Hydrofoil with Comparison to Theory, MIT Department of Ocean Engineering, report 83481-2, 1977 (DTIC ADA045767), figures 1 to 7",
+ "comment": "sigma = alpha/(alpha/sigma) with alpha in radians",
+ "angles": {
+  "2": {
+   "vapour": [
+    {
+     "alpha_over_sigma": 0.03922353971345367,
+     "l": 0.09147371537039817,
+     "quality": "touch",
+     "sigma": 0.8899396967967589
+    },
+    {
+     "alpha_over_sigma": 0.043384317515499246,
+     "l": 0.16262685102020158,
+     "quality": "touch",
+     "sigma": 0.8045899310831859
+    },
+    {
+     "alpha_over_sigma": 0.04504385523633639,
+     "l": 0.16844752844436428,
+     "quality": "touch",
+     "sigma": 0.7749466571353295
+    },
+    {
+     "alpha_over_sigma": 0.04837941613155361,
+     "l": 0.2582805661790728,
+     "quality": "free",
+     "sigma": 0.7215172862973044
+    },
+    {
+     "alpha_over_sigma": 0.05205576171496218,
+     "l": 0.5599287783772862,
+     "quality": "free",
+     "sigma": 0.6705614112616766
+    }
+   ],
+   "cavity": [],
+   "tick_misfit": {
+    "alpha_over_sigma": 0.00010880282929424945,
+    "l": 0.0011649866204153647
+   }
+  },
+  "4": {
+   "vapour": [
+    {
+     "alpha_over_sigma": 0.04548465743372437,
+     "l": 0.09254486032080145,
+     "quality": "free",
+     "sigma": 1.534872944387849
+    },
+    {
+     "alpha_over_sigma": 0.048159692475363176,
+     "l": 0.11451297681354267,
+     "quality": "free",
+     "sigma": 1.449618269790389
+    },
+    {
+     "alpha_over_sigma": 0.05132880720299341,
+     "l": 0.1691045188499315,
+     "quality": "touch",
+     "sigma": 1.360116743092791
+    },
+    {
+     "alpha_over_sigma": 0.05574223544971282,
+     "l": 0.22768846879890536,
+     "quality": "free",
+     "sigma": 1.2524286031326155
+    },
+    {
+     "alpha_over_sigma": 0.06100563757113941,
+     "l": 0.32061970429611897,
+     "quality": "touch",
+     "sigma": 1.144372436045164
+    },
+    {
+     "alpha_over_sigma": 0.05894444173294431,
+     "l": 0.33359914943725977,
+     "quality": "free",
+     "sigma": 1.1843893678062318
+    },
+    {
+     "alpha_over_sigma": 0.06317672654186707,
+     "l": 0.38636420713261144,
+     "quality": "free",
+     "sigma": 1.1050457011809272
+    },
+    {
+     "alpha_over_sigma": 0.0684712361381909,
+     "l": 0.5183675410094652,
+     "quality": "free",
+     "sigma": 1.0195985061358313
+    },
+    {
+     "alpha_over_sigma": 0.0653954833095727,
+     "l": 0.617733842380375,
+     "quality": "free",
+     "sigma": 1.0675533927823087
+    },
+    {
+     "alpha_over_sigma": 0.071524653002698,
+     "l": 0.7695055886676758,
+     "quality": "free",
+     "sigma": 0.9760714264092933
+    }
+   ],
+   "cavity": [
+    {
+     "alpha_over_sigma": 0.0663099543409022,
+     "l": 0.32111090388300634,
+     "quality": "touch",
+     "sigma": 1.0528309176758108
+    },
+    {
+     "alpha_over_sigma": 0.06271106283646025,
+     "l": 0.33361835335906176,
+     "quality": "free",
+     "sigma": 1.1132512657588665
+    },
+    {
+     "alpha_over_sigma": 0.06838424905917609,
+     "l": 0.39263607903605136,
+     "quality": "touch",
+     "sigma": 1.0208954699401698
+    },
+    {
+     "alpha_over_sigma": 0.07235358419339016,
+     "l": 0.523627168770742,
+     "quality": "touch",
+     "sigma": 0.9648888974618474
+    },
+    {
+     "alpha_over_sigma": 0.06898472137933762,
+     "l": 0.6177658743442326,
+     "quality": "free",
+     "sigma": 1.0120091620850367
+    },
+    {
+     "alpha_over_sigma": 0.07576467156995459,
+     "l": 0.7700737565068971,
+     "quality": "free",
+     "sigma": 0.9214475379242382
+    }
+   ],
+   "tick_misfit": {
+    "alpha_over_sigma": 9.22784598436921e-05,
+    "l": 0.0018755491096622556
+   }
+  },
+  "6": {
+   "vapour": [
+    {
+     "alpha_over_sigma": 0.05215242941378384,
+     "l": 0.1545941285027299,
+     "quality": "touch",
+     "sigma": 2.007955454745938
+    },
+    {
+     "alpha_over_sigma": 0.05767204347785296,
+     "l": 0.17976688734865565,
+     "quality": "free",
+     "sigma": 1.8157802083061951
+    },
+    {
+     "alpha_over_sigma": 0.05619479397972889,
+     "l": 0.20488238997144848,
+     "quality": "touch",
+     "sigma": 1.8635134627850984
+    },
+    {
+     "alpha_over_sigma": 0.06528142514421732,
+     "l": 0.3045321314649053,
+     "quality": "touch",
+     "sigma": 1.6041278953135099
+    },
+    {
+     "alpha_over_sigma": 0.06602521063540222,
+     "l": 0.31721888604450854,
+     "quality": "touch",
+     "sigma": 1.5860571153333034
+    },
+    {
+     "alpha_over_sigma": 0.07664379862512175,
+     "l": 0.45632563820396177,
+     "quality": "free",
+     "sigma": 1.3663173929030117
+    },
+    {
+     "alpha_over_sigma": 0.07309013308529755,
+     "l": 0.4761648859880817,
+     "quality": "free",
+     "sigma": 1.4327481795312902
+    },
+    {
+     "alpha_over_sigma": 0.08165806600864067,
+     "l": 0.6199881943129414,
+     "quality": "touch",
+     "sigma": 1.2824177725269519
+    },
+    {
+     "alpha_over_sigma": 0.0879593919813419,
+     "l": 0.6983443452163975,
+     "quality": "free",
+     "sigma": 1.1905466006617362
+    },
+    {
+     "alpha_over_sigma": 0.09373076217911074,
+     "l": 0.7948113995508257,
+     "quality": "free",
+     "sigma": 1.1172399827449402
+    }
+   ],
+   "cavity": [
+    {
+     "alpha_over_sigma": 0.07172112647051353,
+     "l": 0.3056366810112019,
+     "quality": "free",
+     "sigma": 1.4600963519823251
+    },
+    {
+     "alpha_over_sigma": 0.0689365099072607,
+     "l": 0.31671678324993613,
+     "quality": "touch",
+     "sigma": 1.5190753819788347
+    },
+    {
+     "alpha_over_sigma": 0.08034990784887532,
+     "l": 0.4570572008680831,
+     "quality": "free",
+     "sigma": 1.3032965179825726
+    },
+    {
+     "alpha_over_sigma": 0.07774473064847497,
+     "l": 0.47573548508329877,
+     "quality": "free",
+     "sigma": 1.3469691675073538
+    },
+    {
+     "alpha_over_sigma": 0.08566041357873226,
+     "l": 0.619553455963629,
+     "quality": "free",
+     "sigma": 1.2224988269921166
+    },
+    {
+     "alpha_over_sigma": 0.09243634210601505,
+     "l": 0.699082215769508,
+     "quality": "free",
+     "sigma": 1.1328851048601307
+    },
+    {
+     "alpha_over_sigma": 0.09826676883445437,
+     "l": 0.7943810282015826,
+     "quality": "free",
+     "sigma": 1.0656680418186586
+    }
+   ],
+   "tick_misfit": {
+    "alpha_over_sigma": 0.00010581476351258223,
+    "l": 0.0018815519071688769
+   }
+  },
+  "8": {
+   "vapour": [
+    {
+     "alpha_over_sigma": 0.055043095972285946,
+     "l": 0.07395379622975451,
+     "quality": "free",
+     "sigma": 2.5366730866637273
+    },
+    {
+     "alpha_over_sigma": 0.06783282980837264,
+     "l": 0.2822263504491517,
+     "quality": "free",
+     "sigma": 2.0583888443691643
+    },
+    {
+     "alpha_over_sigma": 0.061792063510343234,
+     "l": 0.28497505814351265,
+     "quality": "touch",
+     "sigma": 2.259616077332886
+    },
+    {
+     "alpha_over_sigma": 0.06754476031813754,
+     "l": 0.33475813341392346,
+     "quality": "touch",
+     "sigma": 2.0671676011862763
+    },
+    {
+     "alpha_over_sigma": 0.07338483230374672,
+     "l": 0.36247951744173335,
+     "quality": "touch",
+     "sigma": 1.9026593885453034
+    },
+    {
+     "alpha_over_sigma": 0.08316416507604474,
+     "l": 0.3865054734565547,
+     "quality": "free",
+     "sigma": 1.6789243303515764
+    },
+    {
+     "alpha_over_sigma": 0.08689665037450116,
+     "l": 0.491940097473205,
+     "quality": "free",
+     "sigma": 1.6068092332419541
+    },
+    {
+     "alpha_over_sigma": 0.09836763303062625,
+     "l": 0.6722683084413863,
+     "quality": "free",
+     "sigma": 1.4194337696025932
+    },
+    {
+     "alpha_over_sigma": 0.09675575490017556,
+     "l": 0.7476229890748305,
+     "quality": "touch",
+     "sigma": 1.4430804689974366
+    }
+   ],
+   "cavity": [
+    {
+     "alpha_over_sigma": 0.07310653643636422,
+     "l": 0.28330840480292163,
+     "quality": "touch",
+     "sigma": 1.9099022736644689
+    },
+    {
+     "alpha_over_sigma": 0.07404080107581146,
+     "l": 0.2918402045304158,
+     "quality": "touch",
+     "sigma": 1.885802667323668
+    },
+    {
+     "alpha_over_sigma": 0.07631542080999838,
+     "l": 0.33473409717851066,
+     "quality": "free",
+     "sigma": 1.8295953645747751
+    },
+    {
+     "alpha_over_sigma": 0.08224983013893461,
+     "l": 0.36186730052469274,
+     "quality": "free",
+     "sigma": 1.697588188616227
+    },
+    {
+     "alpha_over_sigma": 0.0890708833331609,
+     "l": 0.38720619501867815,
+     "quality": "free",
+     "sigma": 1.5675867908179122
+    },
+    {
+     "alpha_over_sigma": 0.09593953698816803,
+     "l": 0.4919026369913566,
+     "quality": "free",
+     "sigma": 1.455357661114897
+    },
+    {
+     "alpha_over_sigma": 0.10581302067186334,
+     "l": 0.6728931538280051,
+     "quality": "free",
+     "sigma": 1.3195572650037228
+    },
+    {
+     "alpha_over_sigma": 0.10384921502172374,
+     "l": 0.7535169467547824,
+     "quality": "free",
+     "sigma": 1.3445103088197496
+    }
+   ],
+   "tick_misfit": {
+    "alpha_over_sigma": 8.009825578045998e-05,
+    "l": 0.0016282653836203753
+   }
+  },
+  "10": {
+   "vapour": [
+    {
+     "alpha_over_sigma": 0.08562537178051052,
+     "l": 0.5207605048355874,
+     "quality": "touch",
+     "sigma": 2.038331881896237
+    },
+    {
+     "alpha_over_sigma": 0.0943895981776331,
+     "l": 0.598542252502383,
+     "quality": "free",
+     "sigma": 1.8490694797850185
+    },
+    {
+     "alpha_over_sigma": 0.118563316078613,
+     "l": 0.7538643875060917,
+     "quality": "free",
+     "sigma": 1.4720651460499763
+    },
+    {
+     "alpha_over_sigma": 0.10985285956589724,
+     "l": 0.77532062550742,
+     "quality": "free",
+     "sigma": 1.5887881834767914
+    }
+   ],
+   "cavity": [
+    {
+     "alpha_over_sigma": 0.09340436916633499,
+     "l": 0.52135879447313,
+     "quality": "free",
+     "sigma": 1.8685734592203476
+    },
+    {
+     "alpha_over_sigma": 0.10270099925598059,
+     "l": 0.5961851120344787,
+     "quality": "free",
+     "sigma": 1.6994277218706748
+    }
+   ],
+   "tick_misfit": {
+    "alpha_over_sigma": 0.0001302080089216895,
+    "l": 0.0018289140310494556
+   }
+  }
+ },
+ "lift": {
+  "2": [
+   {
+    "CL_over_2pi_alpha": 2.8989263260414133,
+    "l": 0.0918543073571168
+   },
+   {
+    "CL_over_2pi_alpha": 2.916800585643693,
+    "l": 0.16140206595141127
+   },
+   {
+    "CL_over_2pi_alpha": 2.9739889668418122,
+    "l": 0.16240860772853505
+   },
+   {
+    "CL_over_2pi_alpha": 2.736378349100882,
+    "l": 0.25756596057897607
+   },
+   {
+    "CL_over_2pi_alpha": 2.55934386117898,
+    "l": 0.5590054180893084
+   }
+  ],
+  "4": [
+   {
+    "CL_over_2pi_alpha": 1.8679801958595343,
+    "l": 0.09587575527777037
+   },
+   {
+    "CL_over_2pi_alpha": 1.9116239224764437,
+    "l": 0.11742686208311454
+   },
+   {
+    "CL_over_2pi_alpha": 1.9493968365829402,
+    "l": 0.16477731110722516
+   },
+   {
+    "CL_over_2pi_alpha": 1.9751830653810947,
+    "l": 0.22853973866967792
+   },
+   {
+    "CL_over_2pi_alpha": 2.093649339949109,
+    "l": 0.3185788010228634
+   },
+   {
+    "CL_over_2pi_alpha": 2.1519189580208087,
+    "l": 0.33434491660856913
+   },
+   {
+    "CL_over_2pi_alpha": 2.178782447971042,
+    "l": 0.386358821503756
+   },
+   {
+    "CL_over_2pi_alpha": 2.1178975489188114,
+    "l": 0.5194866020687026
+   },
+   {
+    "CL_over_2pi_alpha": 2.251830814692834,
+    "l": 0.6161387118033363
+   },
+   {
+    "CL_over_2pi_alpha": 2.3550802940182387,
+    "l": 0.768993517208767
+   }
+  ],
+  "6": [
+   {
+    "CL_over_2pi_alpha": 1.5556718093831101,
+    "l": 0.15513417703300642
+   },
+   {
+    "CL_over_2pi_alpha": 1.5396103902530738,
+    "l": 0.18205472692428204
+   },
+   {
+    "CL_over_2pi_alpha": 1.5845735694147762,
+    "l": 0.20791568008365635
+   },
+   {
+    "CL_over_2pi_alpha": 1.633264859691876,
+    "l": 0.3102901688649362
+   },
+   {
+    "CL_over_2pi_alpha": 1.659162603494484,
+    "l": 0.3182025818581544
+   },
+   {
+    "CL_over_2pi_alpha": 1.7582141281945758,
+    "l": 0.45936763567780026
+   },
+   {
+    "CL_over_2pi_alpha": 1.749704844470643,
+    "l": 0.479440150950904
+   },
+   {
+    "CL_over_2pi_alpha": 1.8543911442448768,
+    "l": 0.6197789568951065
+   },
+   {
+    "CL_over_2pi_alpha": 1.8175964081634843,
+    "l": 0.6994194595771748
+   },
+   {
+    "CL_over_2pi_alpha": 1.7411199512003608,
+    "l": 0.7947620821508434
+   }
+  ]
+ },
+ "facts": {
+  "section": "flat pressure side, parabolic suction side, thickness/chord 0.06 (figure 1 uses 0.07)",
+  "chord_in": 4,
+  "span_in": 19.75,
+  "tunnel_in": 20,
+  "max_speed_ft_s": 30,
+  "min_pressure_mmHg": 90,
+  "pressure_tap_chord_fraction": 0.17,
+  "static_reference": "wall tap 24.5 in upstream of the foil centre",
+  "length_from": "photographs at each setting",
+  "not_stated": [
+   "leading-edge and trailing-edge radius",
+   "zero of the angle scale",
+   "angle accuracy",
+   "tunnel-wall correction",
+   "Reynolds number",
+   "air content",
+   "length accuracy"
+  ],
+  "lift_correction": "The lower dynamometer was too insensitive. Wetted lift was measured over a range of angles and speeds, its difference from classical fully wetted theory was fitted by a quadratic curve, and this curve was applied to the lift measured with a cavity. No wetted measurements at 8 and 10 degrees, so no lift is given there.",
+  "midchord": "The report suspects mid-chord cavitation at 2 degrees and instability for cavities longer than 0.75 chord."
+ }
+}

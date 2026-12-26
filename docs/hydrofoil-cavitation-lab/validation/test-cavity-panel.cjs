@@ -2,11 +2,13 @@
 /* Checks of cavity-panel.js. No answer is stored in the solver: the reference numbers only show at
  * which layer a difference would enter.
  *   node validation/test-cavity-panel.cjs layers            kernel, wall, mesh, Newton system, report
+ *   node validation/test-cavity-panel.cjs layers-cambered   the same layers for sections with camber
+ *   node validation/test-cavity-panel.cjs cambered [index]  solutions of cambered sections against the Python solver
  *   node validation/test-cavity-panel.cjs case <U> [alpha] [naca]  one case against the Python solver
  *   node validation/test-cavity-panel.cjs logic [part]      input guards, budget, cancellation, symmetry, page text
  *   node validation/test-cavity-panel.cjs list              the reference cases
  *   node validation/test-cavity-panel.cjs map <naca> <alpha> <U> [mesh]  one row of coverage.csv (map alone: its header)
- * Reference: validation/cavity-panel/layers.json and speeds.json, written by the Python implementation. */
+ * Reference: validation/cavity-panel/layers.json, layers-cambered.json, speeds.json and cambered.json, written by the Python implementation. */
 const fs=require('fs'),path=require('path'),assert=require('assert'),S=require('../cavity-panel.js'),V=require('../cavity-panel-view.js'),P=S.parts;
 const read=f=>JSON.parse(fs.readFileSync(path.join(__dirname,'cavity-panel',f),'utf8'));
 const flat=a=>Array.isArray(a)||ArrayBuffer.isView(a)?Array.from(a).flatMap(flat):[a];
@@ -20,34 +22,65 @@ function layers(){
   near('mesh, wall side',P.spaced(.05,-1,[[.05,.0006],[0,.003],[-1,.0006]],.03,.12,1),R.spaced[0],1e-10);near('mesh, cavity side',P.spaced(1.2,.0138,[[.0138,.0006],[1.2,.006],[1.02,.024]],.06,.12,1),R.spaced[1],1e-10);
   const w=P.naca4(.12),al=4*RAD,wet=P.solveWetted(w,al,4);near('wetted Cp minimum',wet.cpMin,R.wetted.cp_min,1e-7);near('wetted lift',wet.CL,R.wetted.CL,1e-9);
   const su=R.walls['0.12'].s_upper,make={one:()=>P.supercavity(w,al,su[0],w.smin,1.2,{sigma0:.3/.7}),two:()=>P.supercavity(w,al,su[1],-su[2],2,{sigma0:.2}),partial:()=>P.partialCavity(w,al,1.1*R.wetted.s,w.sUpper(.3),{hD:.0003,hN:.0015,hE:.004,hc:.015,sigma0:1})};
-  const solve=P.Problem.prototype.solve;
-  for(const [name,f]of Object.entries(make)){
-    const r=R[name],seen={};
-    P.Problem.prototype.solve=function(...a){const q=this.residual(),J=this.jacobian(),M=this.M;seen.x=this.x.slice();seen.y=this.y.slice();seen.q=q;seen.g=this.g.slice();
-      // the Python system lists the unknowns in the same order: wall speeds, displacements, qc, psi0, A
-      seen.row=Array.from({length:M},(_,i)=>{let v=0;for(let j=0;j<M;j++)v+=J[i*M+j]*Math.cos(j);return v;});seen.col=Array.from({length:M},(_,j)=>{let v=0;for(let i=0;i<M;i++)v+=Math.cos(i)*J[i*M+j];return v;});return solve.apply(this,a);};
-    let p;try{p=f();}finally{P.Problem.prototype.solve=solve;}
-    near(name+': starting nodes',[seen.x,seen.y],[r.X0.map(v=>v[0]),r.X0.map(v=>v[1])],1e-8);near(name+': starting speeds',seen.g,r.gam0,2e-5);near(name+': residual',seen.q,r.r0,1e-5);near(name+': Jacobian by rows',seen.row,r.Jrow,1e-4);near(name+': Jacobian by columns',seen.col,r.Jcol,1e-4);
-    near(name+': solved shape',[p.x,p.y],[r.X.map(v=>v[0]),r.X.map(v=>v[1])],1e-7);near(name+': solved speeds',p.g,r.gam,1e-6);near(name+': detachment coefficient',P.detachment(p),r.a1,1e-5);if(r.a1_lower!==undefined)near(name+': lower detachment coefficient',P.detachment(p,'lower'),r.a1_lower,1e-5);
-    const q=P.report(p),e=r.report;near(name+': sigma, length, CL, CD',[q.sigma,q.length,q.CL,q.CD],[e.sigma,e.length,e.CL,e.CD],1e-6);near(name+': circulation, force balance',[q.Gamma,q.forceBalanceDrag,q.forceBalanceLift],[e.Gamma,e.closed_CD,e.closed_CL_minus_2Gamma],1e-7);near(name+': margins',[q.margin.upper.value,q.margin.lower.value],[e.min_margin_upper,e.min_margin_lower],1e-6);near(name+': normal velocity',[q.normalVelocityRms,q.normalVelocityMax],[e.rms_vn_mid,e.max_vn_mid],1e-5);
-    const area=name==='partial'?e.cavity_area:e.contour_area;if(name==='partial')near(name+': cavity area',q.cavityArea,area,1e-6);
-    console.log('     '+name+': nodes '+p.n+' and '+e.nodes+', Newton steps '+(p.history.length-1)+' and '+e.iterations);assert.strictEqual(p.n,e.nodes);
+  for(const [name,f]of Object.entries(make))inner(name,f,R[name],{});
+}
+/* One Newton solve of a cavity with given ends: starting shape, residual, Jacobian, solution and its report. */
+function inner(name,f,r,limit){
+  const solve=P.Problem.prototype.solve,seen={},tol={nodes:1e-8,speeds:2e-5,residual:1e-5,jacobian:1e-4,shape:1e-7,solved:1e-6,detachment:1e-5,loads:1e-6,balance:1e-7,margin:1e-6,normal:1e-5,...limit};
+  P.Problem.prototype.solve=function(...a){
+    if(seen.q)return solve.apply(this,a);                     // a later solve with the tail opened further
+    seen.x=this.x.slice();seen.y=this.y.slice();             // the layers below are compared at the nodes and speeds of the reference
+    const keep=[this.x.slice(),this.y.slice(),this.g.slice(),this.psi0];this.x.set(r.X0.map(v=>v[0]));this.y.set(r.X0.map(v=>v[1]));this.initialSpeeds();seen.g=this.g.slice();
+    this.g.set(r.gam0);this.psi0=r.psi00;const q=this.residual(),J=this.jacobian(),M=this.M;seen.q=q;
+    // the Python system lists the unknowns in the same order: wall speeds, displacements, qc, psi0, A
+    seen.row=Array.from({length:M},(_,i)=>{let v=0;for(let j=0;j<M;j++)v+=J[i*M+j]*Math.cos(j);return v;});seen.col=Array.from({length:M},(_,j)=>{let v=0;for(let i=0;i<M;i++)v+=Math.cos(i)*J[i*M+j];return v;});
+    this.x.set(keep[0]);this.y.set(keep[1]);this.g.set(keep[2]);this.psi0=keep[3];return solve.apply(this,a);};
+  let p;try{p=f();}finally{P.Problem.prototype.solve=solve;}
+  near(name+': starting nodes',[seen.x,seen.y],[r.X0.map(v=>v[0]),r.X0.map(v=>v[1])],tol.nodes);near(name+': starting speeds',seen.g,r.gam0,tol.speeds);near(name+': residual',seen.q,r.r0,tol.residual);near(name+': Jacobian by rows',seen.row,r.Jrow,tol.jacobian);near(name+': Jacobian by columns',seen.col,r.Jcol,tol.jacobian);
+  near(name+': solved shape',[p.x,p.y],[r.X.map(v=>v[0]),r.X.map(v=>v[1])],tol.shape);near(name+': solved speeds',p.g,r.gam,tol.solved);near(name+': detachment coefficient',P.detachment(p),r.a1,tol.detachment);if(r.a1_lower!==undefined)near(name+': lower detachment coefficient',P.detachment(p,'lower'),r.a1_lower,tol.detachment);
+  const q=P.report(p),e=r.report;near(name+': sigma, length, CL, CD',[q.sigma,q.length,q.CL,q.CD],[e.sigma,e.length,e.CL,e.CD],tol.loads);near(name+': circulation, force balance',[q.Gamma,q.forceBalanceDrag,q.forceBalanceLift],[e.Gamma,e.closed_CD,e.closed_CL_minus_2Gamma],tol.balance);near(name+': margins',[q.margin.upper.value,q.margin.lower.value],[e.min_margin_upper,e.min_margin_lower],tol.margin);near(name+': normal velocity',[q.normalVelocityRms,q.normalVelocityMax],[e.rms_vn_mid,e.max_vn_mid],tol.normal);
+  if(p.kind==='partial')near(name+': cavity area',q.cavityArea,e.cavity_area,tol.loads);
+  console.log('     '+name+': nodes '+p.n+' and '+e.nodes+', Newton steps '+(p.history.length-1)+' and '+e.iterations);assert.strictEqual(p.n,e.nodes);
+}
+/* '4412' is the section, '-4412' its mirror image. */
+const section=code=>P.naca4(+code.slice(-2)/100,(code[0]==='-'?-1:1)*code.at(-4)/100,code.at(-3)/10);
+/* Limits fixed before the first comparison. The curvature of the mean line jumps at the position of maximum camber. The
+ * Python wall is a cubic spline there (stations about 1e-3 apart), so its position is off by about 3e-8 and its direction by
+ * up to 1e-4 close to that point; everywhere else the limits of the symmetric sections would do. */
+function layersCambered(){
+  const R=read('layers-cambered.json'),loose={nodes:2e-7,speeds:1e-4,shape:1e-6,solved:1e-5,detachment:2e-5,loads:2e-6,balance:1e-6,margin:1e-5};
+  for(const [c,w]of Object.entries(R.walls)){
+    const W=section(c),jump=s=>Math.abs(Math.abs(W.pos(s)[0])-W.position)<.05,inside=w.s.slice(1,-1);near('wall '+c+' arclength, tip',[W.smin,W.smax,W.sTip],[w.smin,w.smax,w.sTip],2e-7);near('wall '+c+' position',w.s.map(s=>W.pos(s)),w.pos,2e-7);
+    const far=inside.filter(s=>!jump(s)),close=inside.filter(jump),of=(list,a)=>list.map(s=>a[inside.indexOf(s)]);
+    near('wall '+c+' tangent',far.map(s=>W.tangent(s)),of(far,w.tangent.slice(1,-1)),1e-6);if(close.length)near('wall '+c+' tangent at maximum camber',close.map(s=>W.tangent(s)),of(close,w.tangent.slice(1,-1)),1e-4);
+    const calm=far.filter(s=>Math.abs(s)>=.01);near('wall '+c+' curvature',calm.map(s=>W.curvature(s)),of(calm,w.curvature),1e-2);
+    near('wall '+c+' s at x',[w.x.map(W.sUpper),w.x.map(W.sLower)],[w.s_upper,w.s_lower],2e-7);near('wall '+c+' y at x',[w.x.map(W.yUpper),w.x.map(W.yLower)],[w.y_upper,w.y_lower],2e-7);
+  }
+  for(const [k,w]of Object.entries(R.wetted)){const [c,a]=k.split(' '),q=P.solveWetted(section(c),a*RAD,4);assert.strictEqual(q.nodes+1,w.n);near('wetted '+c+' at '+a+': Cp minimum, lift',[q.cpMin,q.CL],[w.cp_min,w.CL],2e-6);}
+  for(const name of['one','two','mirror']){const r=R[name],w=section(r.section);inner(name,()=>P.supercavity(w,r.alpha*RAD,r.sDu,name==='one'?w.smin:r.sDl,r.length,{sigma0:r.sigma0}),r,loose);}
+  for(const name of['partial','lowerPartial']){const r=R[name];inner(name,()=>P.partialCavity(section(r.section),r.alpha*RAD,r.sD,r.sE,{hD:.0003,hN:.0015,hE:.004,hc:.015,sigma0:r.sigma0}),r,loose);}
+}
+/* The Python sweeps prescribe the length and find sigma. Here sigma is given: the same solution must be among those found. */
+function cambered(only){
+  const cases=read('cambered.json').cases,todo=only===undefined?cases.keys():[+only];
+  for(const k of todo){
+    const e=cases[k],r=S.solve({sigma:e.sigma,naca:e.naca,alpha:e.alpha,settings:{resolution:1,maxSeconds:600}}),v=r.solutions.find(q=>q.regime===e.regime&&q.side===e.side),bad=[];
+    if(!v)bad.push('reference '+e.regime+' on the '+e.side+' side, l '+e.length.toFixed(4)+', CL '+e.CL.toFixed(5));
+    else for(const [key,tol]of[['length',5e-4*Math.max(1,e.length)],['CL',1e-4],['CD',1e-4],['xDetachUpper',5e-5],['xDetachLower',2e-4]])if(e[key]!==null&&!(Math.abs(v[key]-e[key])<=tol))bad.push(key+' '+v[key]+' instead of '+e[key]);
+    console.log((bad.length?'FAIL ':'pass ')+'NACA '+e.naca+' alpha '+e.alpha+' sigma '+e.sigma.toFixed(5)+': '+r.status+' in '+r.elapsedSeconds.toFixed(1)+' s'+r.solutions.map(q=>' | '+q.regime+' '+q.side+' l '+q.length.toFixed(4)+' CL '+q.CL.toFixed(5)+' CD '+q.CD.toFixed(5)).join('')+(bad.length?'\n     '+bad.join('\n     ')+r.notes.map(n=>'\n     - '+n).join(''):''));
+    if(bad.length)process.exitCode=1;
   }
 }
 /* Length limit: 5e-4 of the length. The reference meets sigma only to 2e-5 and l varies like sigma^-2; the end point is
- * also extrapolated from mesh stations. One mesh refinement changes the length by 0.1 to 0.3 percent.
- * A second solution is a short supercavity at high sigma. Its thin tail closes so gradually that the end point is
- * defined only to about 0.01 chord: hence the wider limit. Its contour can also end at the closure point or just behind
- * it. Both forms satisfy the equations, and at 12.5 m/s their drag differs by 1e-4. The reference file holds both there
- * (otherForm); the browser solution must match one of them within the same limits. */
+ * also extrapolated from mesh stations. One mesh refinement changes the length by 0.1 to 0.3 percent. */
 function oneCase(U,alpha,naca){
   const c=read('speeds.json').cases.find(v=>v.U===U&&v.alpha===alpha&&(v.naca||'0012')===naca);if(!c)throw Error('No reference case');
   const r=S.solve({sigma:c.sigma,naca,alpha,settings:{resolution:1,maxSeconds:600}}),got=r.status==='fully-wetted'?[{regime:'wetted',length:0,CL:r.wetted.CL,CD:r.wetted.CD}]:r.solutions,bad=[];
   const line='U '+U+' alpha '+alpha+(naca==='0012'?'':' NACA '+naca)+': '+r.status+' in '+r.elapsedSeconds.toFixed(1)+' s';
   if(got.length!==c.solutions.length)bad.push('found '+got.map(v=>v.regime)+', reference '+c.solutions.map(v=>v.regime));
   else got.forEach((v,i)=>{
-    const e=c.solutions[i],differs=e=>[['length',i?1e-2:5e-4*Math.max(1,e.length)],['CL',5e-5],['CD',5e-5],['xDetachUpper',2e-5],['xDetachLower',1e-4]].filter(([k,tol])=>e[k]!==undefined&&!(Math.abs(v[k]-e[k])<=tol)).map(([k])=>v.regime+' '+k+' '+v[k]+' instead of '+e[k]);
-    if(v.regime!==e.regime)bad.push('regime '+v.regime+' instead of '+e.regime);const d=differs(e);if(d.length&&!(e.otherForm&&!differs(e.otherForm).length))bad.push(...d);
+    const e=c.solutions[i];if(v.regime!==e.regime)bad.push('regime '+v.regime+' instead of '+e.regime);
+    for(const [k,tol]of[['length',5e-4*Math.max(1,e.length)],['CL',5e-5],['CD',5e-5],['xDetachUpper',2e-5],['xDetachLower',1e-4]])if(e[k]!==undefined&&!(Math.abs(v[k]-e[k])<=tol))bad.push(v.regime+' '+k+' '+v[k]+' instead of '+e[k]);
   });
   console.log((bad.length?'FAIL ':'pass ')+line+got.map(v=>' | '+v.regime+' l '+v.length.toFixed(4)+' CL '+v.CL.toFixed(5)+' CD '+v.CD.toFixed(5)+(v.margin?' margin '+v.minimumMargin.toExponential(1)+' gap '+v.minimumGap.toExponential(1)+' un '+v.normalVelocityRms.toExponential(1):'')).join('')+(bad.length?'\n     '+bad.join('\n     '):'')+r.notes.map(v=>'\n     - '+v).join(''));
   if(bad.length)process.exitCode=1;
@@ -59,9 +92,9 @@ function logic(only){
   const csv=r=>V.csv(r,.16).every(l=>/^-?[\d.e-]+,-?[\d.e-]+,[a-z-]+-m$/.test(l));
   const parts={
     guards(){
-      const base={sigma:.5,naca:'0012',alpha:4},bad={'cambered section':{naca:'2412'},'too thin':{naca:'0003'},'too thick':{naca:'0021'},'zero thickness':{naca:'0000'},'incidence 10.1':{alpha:10.1},'incidence as text':{alpha:'4'},'incidence NaN':{alpha:NaN},'sigma 0':{sigma:0},'sigma negative':{sigma:-1},'sigma missing':{sigma:undefined},'sigma infinite':{sigma:Infinity},'mesh 3':{settings:{resolution:3}},'budget 0':{settings:{maxSeconds:0}},'budget 601':{settings:{maxSeconds:601}}};
+      const base={sigma:.5,naca:'0012',alpha:4},bad={'camber without its position':{naca:'2012'},'position without camber':{naca:'0412'},'five digits':{naca:'23012'},'cambered and too thin':{naca:'2403'},'cambered and too thick':{naca:'4421'},'too thin':{naca:'0003'},'too thick':{naca:'0021'},'zero thickness':{naca:'0000'},'incidence 10.1':{alpha:10.1},'incidence as text':{alpha:'4'},'incidence NaN':{alpha:NaN},'sigma 0':{sigma:0},'sigma negative':{sigma:-1},'sigma missing':{sigma:undefined},'sigma infinite':{sigma:Infinity},'mesh 3':{settings:{resolution:3}},'budget 0':{settings:{maxSeconds:0}},'budget 601':{settings:{maxSeconds:601}}};
       for(const [name,v]of Object.entries(bad))check('rejects '+name,rejects(()=>S.configuration({...base,...v}))&&rejects(()=>S.solve({...base,...v})));
-      check('accepts the limits',['0004','0020'].every(naca=>[-10,10].every(alpha=>S.configuration({sigma:.1,naca,alpha}).settings.resolution===0)));
+      check('accepts the limits',['0004','0020','1104','9920'].every(naca=>[-10,10].every(alpha=>S.configuration({sigma:.1,naca,alpha}).settings.resolution===0)));
     },
     budget(){
       const r=run(40,4,{maxSeconds:1});check('time budget ends the run',r.status==='budget-exhausted'&&r.code==='TIME_BUDGET'&&r.elapsedSeconds<3,r.elapsedSeconds.toFixed(1)+' s');check('nothing is shown',!r.acceptedForDisplay&&!r.cavityPresent&&!r.solutions.length&&text(r,4));
@@ -101,6 +134,22 @@ function logic(only){
     tip(){
       const p=run(20,8,{},{},'0004').solutions[0];check('a supercavity that starts close to the tip of a thin nose is found',p?.regime==='upper'&&p.accepted&&p.xDetachUpper<2e-5&&Math.abs(p.length-1.392)<2e-3,'cavity end '+p?.length.toFixed(4)+', upper detachment '+p?.xDetachUpper.toExponential(1));
     },
+    camber(){
+      const same=(a,b)=>Math.abs(a-b)<1e-10,flat=P.naca4(.12),w=P.naca4(.12,.04,.4),m=P.naca4(.12,-.04,.4),a=P.solveWetted(w,6*RAD,2),b=P.solveWetted(m,-6*RAD,2);
+      check('wetted flow about the mirrored section is the mirror image',same(a.CL,-b.CL)&&same(a.CD,b.CD)&&same(a.cpMin,b.cpMin)&&same(a.sMin,-b.sMin),'CL '+a.CL.toFixed(6));
+      const both=(v,al,u,l)=>P.report(P.supercavity(v,al,v.sUpper(u),v.sLower(l),2,{sigma0:.25})),c=both(w,-4*RAD,.3,.006),d=both(m,4*RAD,.006,.3);
+      check('and so is a cavity on both sides',Math.abs(c.sigma-d.sigma)<1e-8&&Math.abs(c.CL+d.CL)<1e-8&&Math.abs(c.length-d.length)<1e-7&&Math.abs(c.xConstantPressureEnd-d.xConstantPressureEnd)<1e-12,'sigma '+c.sigma.toFixed(8)+' and '+d.sigma.toFixed(8));
+      const cavity=v=>P.report(P.supercavity(v,4*RAD,v.sUpper(.0138),v.smin,1.4,{sigma0:.4})),p=cavity(flat),q=cavity(P.naca4(.12,1e-9,.4));
+      check('vanishing camber gives the symmetric section',Math.abs(p.sigma-q.sigma)<1e-7&&Math.abs(p.CL-q.CL)<1e-7&&Math.abs(p.length-q.length)<1e-6,'sigma '+p.sigma.toFixed(8)+' and '+q.sigma.toFixed(8));
+    },
+    lower(){
+      const at=(sigma,alpha)=>S.solve({sigma,naca:'4412',alpha,settings:{resolution:1,maxSeconds:600}}),r=at(1.4924916,-6),[p]=r.solutions;
+      check('a cavity on the lower side of a cambered section is found and named',p?.regime==='partial'&&p.side==='lower'&&/lower side/.test(p.label)&&p.xDetachUpper===null&&p.xDetachLower>0&&p.CL<0&&text(r,-6)&&csv(r),p?.label+', CL '+p?.CL.toFixed(4));
+      const w=P.naca4(.12,.04,.4),y=p.cavity.lower.filter(v=>v[0]>.02&&v[0]<.29);check('its surface lies below the section, and the page draws and exports that side',y.length>20&&y.every(v=>v[1]<w.yLower(v[0]))&&V.geometry(r,160).series[1].points.every((v,i)=>v[1]===p.cavity.lower[i][1]*160)&&V.csv(r,.16).some(v=>v.endsWith('cavity-lower-m'))&&!V.csv(r,.16).some(v=>v.endsWith('cavity-upper-m')));
+      const u=at(.41295,4),s=u.solutions[0],o=at(.7641,0);check('a cavity on the upper side',s?.regime==='upper'&&s.side==='upper'&&/lower side wetted/.test(s.label)&&s.CL>0&&text(u,4)&&csv(u),s?.label+', CL '+s?.CL.toFixed(4));
+      check('zero incidence is not special for a cambered section',o.solutions[0]?.side==='upper'&&!o.warnings.some(v=>/mirror image/.test(v))&&text(o,0));
+      const both=at(.29,-4);check('both wetted sides are examined',both.wetted.sides.lower.cpMin<both.wetted.sides.upper.cpMin&&both.wetted.cpMin===both.wetted.sides.lower.cpMin&&both.solutions[0]?.regime==='both'&&both.solutions[0].side==='both'&&text(both,-4)&&csv(both));
+    },
     partial(){
       const r=run(12.5),[p,q]=r.solutions;check('two solutions are both reported',p?.regime==='partial'&&q?.regime==='upper'&&r.warnings.length>=2&&text(r,4)&&csv(r));
       const g=V.geometry(r,160),c=V.pressure(r);check('curves for the page',g.series.length===2&&g.fills.length===2&&c.series.length===3&&[...g.series,...c.series].every(v=>v.points.flat().every(Number.isFinite)));
@@ -111,10 +160,10 @@ function logic(only){
   for(const k of only?[only]:Object.keys(parts))parts[k]();
 }
 /* One condition in water at 20 C and 1 atm, as a row of validation/cavity-panel/coverage.csv (written with the automatic mesh, the setting of the page). */
-function mapRow(naca,alpha,U,resolution){
-  if(naca===undefined)return console.log('naca,alpha_deg,speed_m_s,sigma,status,code,regime,cavity_end_x_c,CL,CD,second_regime,second_cavity_end_x_c,second_CL,second_CD');
+function mapRow(naca,alpha,U,resolution){                      // sections with camber have two more columns, the side of each cavity
+  if(naca===undefined||naca==='cambered')return console.log('naca,alpha_deg,speed_m_s,sigma,status,code,regime,cavity_end_x_c,CL,CD,second_regime,second_cavity_end_x_c,second_CL,second_CD'+(naca?',side,second_side':''));
   const sigma=198.3369387964318/U**2,r=S.solve({sigma,naca,alpha,settings:{resolution,maxSeconds:600}}),f=(v,d)=>(Math.abs(v)<.5*10**-d?0:v).toFixed(d),put=v=>v?[v.regime,f(v.length,4),f(v.CL,5),f(v.CD,5)]:['','','',''];
-  console.log([naca,alpha,U,sigma.toFixed(6),r.status,r.code,...(r.status==='fully-wetted'?['wetted','',f(r.wetted.CL,5),'']:put(r.solutions[0])),...put(r.solutions[1])].join(','));
+  console.log([naca,alpha,U,sigma.toFixed(6),r.status,r.code,...(r.status==='fully-wetted'?['wetted','',f(r.wetted.CL,5),'']:put(r.solutions[0])),...put(r.solutions[1]),...(/^00/.test(naca)?[]:[r.solutions[0]?.side||'',r.solutions[1]?.side||''])].join(','));
 }
 const [mode='layers',...arg]=process.argv.slice(2);
-if(mode==='layers')layers();else if(mode==='case')oneCase(+arg[0],+(arg[1]??4),arg[2]||'0012');else if(mode==='logic')logic(arg[0]);else if(mode==='list')console.log(read('speeds.json').cases.map(c=>c.U+' '+c.alpha+(c.naca?' '+c.naca:'')).join('\n'));else if(mode==='map')mapRow(arg[0],+arg[1],+arg[2],+(arg[3]??0));else throw Error('Unknown mode '+mode);
+if(mode==='layers')layers();else if(mode==='layers-cambered')layersCambered();else if(mode==='cambered')cambered(arg[0]);else if(mode==='case')oneCase(+arg[0],+(arg[1]??4),arg[2]||'0012');else if(mode==='logic')logic(arg[0]);else if(mode==='list')console.log(read('speeds.json').cases.map(c=>c.U+' '+c.alpha+(c.naca?' '+c.naca:'')).join('\n'));else if(mode==='map')mapRow(arg[0],+arg[1],+arg[2],+(arg[3]??0));else throw Error('Unknown mode '+mode);

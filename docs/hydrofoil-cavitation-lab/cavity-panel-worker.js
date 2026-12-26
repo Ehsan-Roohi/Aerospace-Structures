@@ -1,6 +1,6 @@
 'use strict';
-/* Direct problem for symmetric NACA 00xx hydrofoils: wetted flow, partial cavity or supercavity. */
-importScripts('fluid-state.js?v=0.1.0','cavity-panel.js?v=0.1.0');
+/* Direct problem for NACA four-digit hydrofoils: wetted flow, partial cavity or supercavity. */
+importScripts('fluid-state.js?v=0.1.0','cavity-panel.js?v=0.2.0');
 self.onmessage=function(event){
  try{
   const {geometry,method,flow,foil,settings}=event.data;

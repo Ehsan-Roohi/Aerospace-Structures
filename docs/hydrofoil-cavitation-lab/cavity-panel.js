@@ -10,6 +10,8 @@
  * (rear, upper side, nose, lower side, rear) and gamma is the fluid speed along it, so gamma = -q
  * on the upper and +q on the lower side. s is arclength from the start of the mean line (0,0), positive
  * on the upper side. A cavity on the lower side is computed as an upper-side cavity of the mirror image.
+ * Where the liquid on the lower side then falls below vapour pressure, a second cavity is added there. It is
+ * either part of a supercavity with both sides detached, or a pocket: a partial cavity with its own end.
  *
  * Admission: Cp + sigma >= 0 on every wetted node and a non-negative cavity-to-section gap at every
  * cavity node, with a floating-point roundoff allowance only. Nothing is clipped or shifted.
@@ -21,7 +23,7 @@
   if(typeof module==='object'&&module.exports)module.exports=api;else root.CavityPanel=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  const VERSION='0.2.0',Q=1/(2*Math.PI),RAD=Math.PI/180;
+  const VERSION='0.3.0',Q=1/(2*Math.PI),RAD=Math.PI/180;
   const SCOPE='Steady inviscid 2-D free-streamline solution with an algebraic closure. No viscosity, cloud shedding, re-entrant jet, erosion or experimental accuracy qualification.';
   // Between these length/chord limits experiments show an oscillating cavity (Brennen 1995, section 8.8).
   const UNSTEADY=[.75,4/3];
@@ -240,20 +242,20 @@
    * at cavity and detachment nodes. ampFree: the recovery amplitude A is an unknown (partial cavity).
    * teWet: the coincident first/last node is a wetted trailing edge. */
   class Problem{
-    constructor({x,y,alpha,wet,law,move,ampFree,teWet,A,qc}){
-      const N=x.length;Object.assign(this,{x,y,alpha,N,n:N-1,wet,law,move,ampFree,teWet,A,qc,psi0:0,g:new Float64Array(N),history:[]});
+    constructor({x,y,alpha,wet,law,move,ampFree,teWet,A,qc,second=null}){
+      const N=x.length;Object.assign(this,{x,y,alpha,N,n:N-1,wet,law,move,ampFree,teWet,A,qc,second,psi0:0,g:new Float64Array(N),history:[]});
       this.M=this.n+(teWet?2:0);
-      if(wet.length+move.length+2+(ampFree?1:0)!==this.M)fail('the mesh does not fit the cavity');
+      if(wet.length+move.length+2+(ampFree?1:0)+(second?2:0)!==this.M)fail('the mesh does not fit the cavity');
       this.C=new Float64Array(N*N);this.Dx=new Float64Array(N*N);this.Dy=new Float64Array(N*N);
     }
-    applyLaw(){for(const [i,g0,g1]of this.law)this.g[i]=this.qc*(g0+this.A*g1);}
+    applyLaw(){for(const [i,g0,g1]of this.law)this.g[i]=this.qc*(g0+this.A*g1);const t=this.second;if(t)for(const [i,g0,g1]of t.law)this.g[i]=t.qc*(g0+t.A*g1);}
     /* Wall speeds that best satisfy tangency for the starting shape. */
     initialSpeeds(){
-      this.applyLaw();const {N,n,x,y,g,C,wet}=this,m=n+(this.teWet?1:0),ca=Math.cos(this.alpha),sa=Math.sin(this.alpha);
+      this.applyLaw();const {N,n,x,y,g,C,wet}=this,given=this.second?[...this.law,...this.second.law]:this.law,m=n+(this.teWet?1:0),ca=Math.cos(this.alpha),sa=Math.sin(this.alpha);
       influence(x,y,null,n,C);
       const cols=Array.from(wet,j=>{const c=new Float64Array(m);for(let i=0;i<n;i++)c[i]=C[i*N+j];if(this.teWet&&(j===0||j===n))c[n]=1;return c;}),one=new Float64Array(m),b=new Float64Array(m);
       one.fill(-1,0,n);cols.push(one);
-      for(let i=0;i<n;i++){let v=y[i]*ca-x[i]*sa;for(const [j]of this.law)v+=C[i*N+j]*g[j];b[i]=-v;}
+      for(let i=0;i<n;i++){let v=y[i]*ca-x[i]*sa;for(const [j]of given)v+=C[i*N+j]*g[j];b[i]=-v;}
       const z=leastSquares(cols,b);wet.forEach((j,k)=>{g[j]=z[k];});this.psi0=z[wet.length];
     }
     /* Residual; the influence matrix and its shape derivative are kept for the Jacobian. */
@@ -265,13 +267,14 @@
       return r;
     }
     jacobian(){
-      const {N,n,M,C,Dx,Dy,wet,move,law}=this,J=new Float64Array(M*M),gx=-Math.sin(this.alpha),gy=Math.cos(this.alpha),nw=wet.length,nm=move.length;
+      const {N,n,M,C,Dx,Dy,wet,move,law,second}=this,J=new Float64Array(M*M),gx=-Math.sin(this.alpha),gy=Math.cos(this.alpha),nw=wet.length,nm=move.length;
       for(let i=0;i<n;i++){
         const r=i*M,c=i*N;
         for(let k=0;k<nw;k++)J[r+k]=C[c+wet[k]];
         for(let k=0;k<nm;k++){const {nodes,dx,dy}=move[k];let v=0;for(const j of nodes)v+=Dx[c+j]*dx+Dy[c+j]*dy+(j===i?gx*dx+gy*dy:0);J[r+nw+k]=v;}
         let dq=0,da=0;for(const [j,g0,g1]of law){dq+=C[c+j]*(g0+this.A*g1);da+=C[c+j]*g1;}
         J[r+nw+nm]=dq;J[r+nw+nm+1]=-1;if(this.ampFree)J[r+nw+nm+2]=this.qc*da;
+        if(second){const k=r+nw+nm+2+(this.ampFree?1:0);dq=0;da=0;for(const [j,g0,g1]of second.law){dq+=C[c+j]*(g0+second.A*g1);da+=C[c+j]*g1;}J[k]=dq;J[k+1]=second.qc*da;}
       }
       if(this.teWet){const at=new Map(Array.from(wet,(j,k)=>[j,k]));J[n*M+at.get(0)]=J[n*M+at.get(n)]=1;for(const [j,v]of[[0,1],[1,-2],[2,1],[n,-1],[n-1,2],[n-2,-1]])J[(n+1)*M+at.get(j)]+=v;}
       return J;
@@ -281,6 +284,7 @@
       wet.forEach((j,k)=>{g[j]+=f*z[k];});
       for(let k=0;k<nm;k++)for(const j of move[k].nodes){x[j]+=f*z[nw+k]*move[k].dx;y[j]+=f*z[nw+k]*move[k].dy;}
       this.qc+=f*z[nw+nm];this.psi0+=f*z[nw+nm+1];if(this.ampFree)this.A+=f*z[nw+nm+2];
+      if(this.second){const k=nw+nm+2+(this.ampFree?1:0);this.second.qc+=f*z[k];this.second.A+=f*z[k+1];}
     }
     /* Damped Newton; dmax limits the cavity displacement per iteration. The first steps may raise the
      * residual; later ones must lower it, which stops the two sheets of the closed tail from trading
@@ -293,11 +297,12 @@
         const z=solveLinear(this.jacobian(),r.map(v=>-v),this.M),late=it>=8;let f=1,big=0;
         for(let k=nw;k<nw+nm;k++)big=Math.max(big,Math.abs(z[k]));
         if(big>dmax)f=dmax/big;if(Math.abs(z[nw+nm])*f>.1)f=.1/Math.abs(z[nw+nm]);
+        const pair=this.second,k2=nw+nm+2+(this.ampFree?1:0),keep2=pair&&[pair.qc,pair.A];if(pair&&Math.abs(z[k2])*f>.1)f=.1/Math.abs(z[k2]);
         const keep=[this.x.slice(),this.y.slice(),this.g.slice(),this.qc,this.psi0,this.A],norm0=norm(r);let done=false;
         for(let k=0;k<12&&!done;k++){
           if(++used>allowed)fail('no convergence within the allotted steps','GIVEN_UP');this.step(z,f);r=this.residual();const v=norm(r);
           if(Number.isFinite(v)&&v<(late?1-1e-3*f:1.5)*norm0)done=true;
-          else{this.x.set(keep[0]);this.y.set(keep[1]);this.g.set(keep[2]);[this.qc,this.psi0,this.A]=keep.slice(3);f*=.5;}
+          else{this.x.set(keep[0]);this.y.set(keep[1]);this.g.set(keep[2]);[this.qc,this.psi0,this.A]=keep.slice(3);if(pair)[pair.qc,pair.A]=keep2;f*=.5;}
         }
         if(!done)fail('Newton line search failed at iteration '+it);
         res=size(r);this.history.push(res);
@@ -307,6 +312,26 @@
     }
     release(){this.C=this.Dx=this.Dy=null;return this;}      // converged problems keep only the solution
   }
+
+  // ------------------------------------------------------------------ pocket: a partial cavity on the lower side
+  /* Wall stations from s0 (upper detachment) round the nose to s1, with a pocket from sd to se < sd on the way. */
+  function pocketWall(wall,s0,s1,h0,h1,hN,{sd,se,lam=.15,guess=null,hD=.0003,hE=.004},hw,growth,m,cells=[]){
+    if(!(sd<wall.sTip-.05*wall.nose&&se<sd-.004&&se>wall.smin+.004))fail('the search left the range of the model');
+    const l=sd-se,sT=se+lam*l,hc=Math.min(.015,.08*l);hE=Math.min(hE,.015*l);hD=Math.min(hD,.021*fromTip(wall,sd));
+    const front=spaced(s0,sd,[[s0,h0],[0,hN],[sd,hD]],hw,growth,m,cells[0]),cav=spaced(sd,se,[[sd,hD],[se,hE],[sT,2*hE]],hc,growth,m,cells[1]),rear=spaced(se,s1,[[se,hE],[s1,h1]],hw,growth,m,cells[2]);
+    return {s:[...front,...cav.slice(1),...rear.slice(1)],front,cav,rear,sd,se,sT,lam,guess,cells:[front,cav,rear].map(v=>v.length-1)};
+  }
+  /* Displaces the pocket's nodes (contour index i0 onwards) and returns what the Newton core needs. */
+  function pocketNodes(wall,q,i0,x,y,qc){
+    const {cav,sd,se,sT,guess}=q,l=sd-se,f=s=>s<sT?(sT-s)/(sT-se):0,h0=t=>guess?interp(t,guess.t,guess.h):.01*l*4*t**1.2*(1-t)**1.5,law=[],move=[];q.i0=i0;q.i1=i0+cav.length-1;
+    cav.forEach((s,i)=>{const [bx,by]=wall.pos(s);x[i0+i]=bx;y[i0+i]=by;law.push([i0+i,1,-f(s)]);if(i&&i<cav.length-1){const [nx,ny]=wall.normal(s),h=h0((sd-s)/l);x[i0+i]+=h*nx;y[i0+i]+=h*ny;move.push({nodes:[i0+i],dx:nx,dy:ny});}});
+    return {move,second:{law,qc:guess?guess.qc:qc,A:guess?guess.A:.35}};
+  }
+  function pocketHeights(p){
+    const q=p.pocket,h=new Float64Array(q.cav.length);for(let i=1;i<q.cav.length-1;i++){const [bx,by]=p.wall.pos(q.cav[i]),[nx,ny]=p.wall.normal(q.cav[i]);h[i]=(p.x[q.i0+i]-bx)*nx+(p.y[q.i0+i]-by)*ny;}
+    q.h=h;q.qc=p.second.qc;q.A=p.second.A;return p;
+  }
+  const pocketGuess=p=>({t:Array.from(p.pocket.cav,s=>(p.pocket.sd-s)/(p.pocket.sd-p.pocket.se)),h:Array.from(p.pocket.h),qc:p.second.qc,A:p.second.A});
 
   // ------------------------------------------------------------------ supercavity
   /* Distance along the wall from the forward-most point: the length scale at a detachment point. */
@@ -344,9 +369,9 @@
    * xT = length - lam*(length-xD), with xD the front-most detachment, the surface speed falls linearly,
    * q = qc*(1-amp*xi), and the cavity ends where the two surfaces meet. 'length' is the end of the computed contour; behind the meeting
    * point the two sheets coincide and cancel (see cavityEnd). */
-  function supercavity(wall,alpha,sDu,sDl,length,{m=1,lam=.15,amp=.6,guess=null,sigma0=.5,hD=.0006,hN=noseSize(wall,.003),hw=.03,hc=.06*Math.max(1,length/8),hE=.006,growth=.12,cells=[]}={}){
+  function supercavity(wall,alpha,sDu,sDl,length,{m=1,lam=.15,amp=.6,guess=null,sigma0=.5,hD=.0006,hN=noseSize(wall,.003),hw=.03,hc=.06*Math.max(1,length/8),hE=.006,growth=.12,cells=[],pocket=null}={}){
     if(!(sDu>wall.sTip&&sDu<.95*wall.smax&&sDl>=wall.smin&&sDl<wall.sTip-.05*wall.nose&&length>1.002&&length<400))fail('the search left the range of the model');
-    const hu=Math.min(hD,.03*fromTip(wall,sDu)),hl=Math.min(hD,.03*fromTip(wall,sDl)),pu=wall.pos(sDu),pl=wall.pos(sDl),sw=spaced(sDu,sDl,[[sDu,hu],[0,hN],[sDl,hl]],hw,growth,m,cells[0]),Lu=length-pu[0],Ll=length-pl[0],xT=length-lam*Math.max(Lu,Ll);
+    const hu=Math.min(hD,.03*fromTip(wall,sDu)),hl=Math.min(hD,.03*fromTip(wall,sDl)),pu=wall.pos(sDu),pl=wall.pos(sDl),bag=pocket&&pocketWall(wall,sDu,sDl,hu,hl,Math.min(hN,noseSize(wall,.0015)),pocket,hw,growth,m,cells[4]),sw=bag?bag.s:spaced(sDu,sDl,[[sDu,hu],[0,hN],[sDl,hl]],hw,growth,m,cells[0]),Lu=length-pu[0],Ll=length-pl[0],xT=length-lam*Math.max(Lu,Ll);
     // Both surfaces share their stations behind xc: where they coincide, unequal nodes would make the polylines cross.
     const xc=Math.max(xT,1+.1*(length-1)),aft=spaced(length,xc,[[length,hE],[xT,4*hE]],hc,growth,m,cells[1]),above=spaced(xc,pu[0],[[pu[0],hu],[length,hE],[xT,4*hE]],hc,growth,m,cells[2]),below=spaced(pl[0],xc,[[pl[0],hl],[length,hE],[xT,4*hE]],hc,growth,m,cells[3]);
     const xu=[...aft,...above.slice(1)],xl=[...below.slice(0,-1),...reversed(aft)];
@@ -366,10 +391,11 @@
     const law=[],move=[],wet=[];
     for(let i=0;i<=iDu;i++)law.push([i,-1,f(x[i])]);for(let i=iDl;i<=n;i++)law.push([i,1,-f(x[i])]);
     for(let i=1;i<iDu;i++)move.push({nodes:[i],dx:0,dy:1});for(let i=iDl+1;i<n;i++)move.push({nodes:[i],dx:0,dy:1});move.push({nodes:[0,n],dx:0,dy:1});
-    for(let i=iDu+1;i<iDl;i++)wet.push(i);
-    const p=new Problem({x,y,alpha,wet,law,move,ampFree:false,teWet:false,A:amp,qc});
+    const extra=bag&&pocketNodes(wall,bag,iDu+bag.front.length-1,x,y,qc);if(extra)move.push(...extra.move);
+    for(let i=iDu+1;i<iDl;i++)if(!bag||i<bag.i0||i>bag.i1)wet.push(i);
+    const p=new Problem({x,y,alpha,wet,law,move,ampFree:false,teWet:false,A:amp,qc,second:extra?extra.second:null});
     p.initialSpeeds();p.solve();settleTail(p,iDu,iDl);
-    return Object.assign(p.release(),{kind:'super',iDu,iDl,sw,wall,length,lam,sDu,sDl,xT,m,cells:[sw,aft,above,below].map(v=>v.length-1)});
+    Object.assign(p.release(),{kind:'super',iDu,iDl,sw,wall,length,lam,sDu,sDl,xT,m,pocket:bag,cells:[sw,aft,above,below].map(v=>v.length-1)});if(bag){p.cells[4]=bag.cells;pocketHeights(p);}return p;
   }
   /* Shape of a converged supercavity in normalised form, to start a neighbouring case. */
   function superGuess(p){
@@ -383,10 +409,10 @@
   /* Upper-side cavity from sD to the reattachment point sE. The recovery amplitude is an unknown,
    * fixed by finite velocity at the reattachment point; the trailing edge is wetted. */
   const reach=(wall,s)=>Math.max(fromTip(wall,s),.3*wall.nose);  // length scale at the detachment point; keeps the mesh finite when it passes the nose
-  function partialCavity(wall,alpha,sD,sE,{m=1,lam=.15,guess=null,sigma0=1,hD=.0003,hN=noseSize(wall,.0015),hw=.03,hc=.015,hE=.004,hT=.004,growth=.12,cells=[]}={}){
+  function partialCavity(wall,alpha,sD,sE,{m=1,lam=.15,guess=null,sigma0=1,hD=.0003,hN=noseSize(wall,.0015),hw=.03,hc=.015,hE=.004,hT=.004,growth=.12,cells=[],pocket=null}={}){
     if(!(sD>-.5&&sD<sE-.004&&sE<wall.smax))fail('the search left the range of the model');
     hD=Math.min(hD,.021*reach(wall,sD));
-    const sT=sE-lam*(sE-sD),aft=spaced(wall.smax,sE,[[wall.smax,hT],[sE,hE]],hw,growth,m,cells[0]),cav=spaced(sE,sD,[[sE,hE],[sD,hD],[0,hN],[sT,2*hE]],hc,growth,m,cells[1]),fore=spaced(sD,wall.smin,[[sD,hD],[0,hN],[wall.smin,hT]],hw,growth,m,cells[2]);
+    const sT=sE-lam*(sE-sD),aft=spaced(wall.smax,sE,[[wall.smax,hT],[sE,hE]],hw,growth,m,cells[0]),cav=spaced(sE,sD,[[sE,hE],[sD,hD],[0,hN],[sT,2*hE]],hc,growth,m,cells[1]),bag=pocket&&pocketWall(wall,sD,wall.smin,hD,hT,hN,pocket,hw,growth,m,cells[4]),fore=bag?Float64Array.from(bag.s):spaced(sD,wall.smin,[[sD,hD],[0,hN],[wall.smin,hT]],hw,growth,m,cells[2]);
     const f=s=>s>sT?(s-sT)/(sE-sT):0,iE=aft.length-1,iD=iE+cav.length-1,N=iD+fore.length,n=N-1,x=new Float64Array(N),y=new Float64Array(N),law=[],move=[],wet=[];
     aft.forEach((s,i)=>{[x[i],y[i]]=wall.pos(s);});fore.forEach((s,i)=>{[x[iD+i],y[iD+i]]=wall.pos(s);});
     const h0=t=>guess?interp(t,guess.t,guess.h):.1*(sE-sD)*4*t**1.2*(1-t)**1.5,qc=guess?guess.qc:Math.sqrt(1+sigma0),A=guess?guess.A:.35;
@@ -395,12 +421,13 @@
       x[iE+i]=bx+h*nx;y[iE+i]=by+h*ny;move.push({nodes:[iE+i],dx:nx,dy:ny});
     }
     x[n]=x[0];y[n]=y[0];cav.forEach((s,i)=>law.push([iE+i,-1,f(s)]));
-    for(let i=0;i<iE;i++)wet.push(i);for(let i=iD+1;i<=n;i++)wet.push(i);
-    const p=new Problem({x,y,alpha,wet,law,move,ampFree:true,teWet:true,A,qc});
+    const extra=bag&&pocketNodes(wall,bag,iD+bag.front.length-1,x,y,qc);if(extra)move.push(...extra.move);
+    for(let i=0;i<iE;i++)wet.push(i);for(let i=iD+1;i<=n;i++)if(!bag||i<bag.i0||i>bag.i1)wet.push(i);
+    const p=new Problem({x,y,alpha,wet,law,move,ampFree:true,teWet:true,A,qc,second:extra?extra.second:null});
     p.initialSpeeds();p.solve();
     const h=new Float64Array(cav.length);
     for(let i=1;i<cav.length-1;i++){const [bx,by]=wall.pos(cav[i]),d=move[i-1];h[i]=(x[iE+i]-bx)*d.dx+(y[iE+i]-by)*d.dy;}
-    return Object.assign(p.release(),{kind:'partial',iE,iD,cav,fore,aft,wall,sD,sE,sT,lam,h,m,length:x[iE],cells:[aft,cav,fore].map(v=>v.length-1)});
+    Object.assign(p.release(),{kind:'partial',iE,iD,cav,fore,aft,wall,sD,sE,sT,lam,h,m,pocket:bag,length:x[iE],cells:[aft,cav,fore].map(v=>v.length-1)});if(bag){p.cells[4]=bag.cells;pocketHeights(p);}return p;
   }
   function partialGuess(p){return {t:reversed(p.cav.map(s=>(s-p.sD)/(p.sE-p.sD))),h:reversed(p.h),qc:p.qc,A:p.A};}
 
@@ -411,7 +438,8 @@
    * the nose, at most 3 % of the chord. */
   function detachment(p,side='upper'){
     let r,first,dir,sD,span;
-    if(p.kind==='super'&&side==='upper'){sD=p.sDu;r=p.sw.slice(1,-1).map(s=>sD-s);first=p.iDu+1;dir=1;}
+    if(side==='pocket'){sD=p.pocket.sd;r=reversed(p.pocket.front.slice(1,-1).map(s=>s-sD));first=p.pocket.i0-1;dir=-1;}
+    else if(p.kind==='super'&&side==='upper'){sD=p.sDu;r=p.sw.slice(1,-1).map(s=>sD-s);first=p.iDu+1;dir=1;}
     else if(p.kind==='super'){sD=p.sDl;r=reversed(p.sw.slice(1,-1).map(s=>s-sD));first=p.iDl-1;dir=-1;}
     else{sD=p.sD;r=p.fore.slice(1,-1).map(s=>sD-s);first=p.iD+1;dir=1;span=reach(p.wall,sD);}
     const tip=fromTip(p.wall,sD);let k=0;while(k<r.length&&r[k]<Math.min(.15*(span||tip),.03))k++;k=Math.min(r.length,Math.max(6,k));
@@ -442,10 +470,11 @@
   function surfaceLoads(p){
     const {x,y,g,n,qc,alpha,wall}=p,over=i=>qc*qc-g[i]*g[i];
     if(p.kind==='partial'){
-      const X=Float64Array.from(x),Y=Float64Array.from(y);p.cav.forEach((s,i)=>{[X[p.iE+i],Y[p.iE+i]]=wall.pos(s);});
+      const X=Float64Array.from(x),Y=Float64Array.from(y);p.cav.forEach((s,i)=>{[X[p.iE+i],Y[p.iE+i]]=wall.pos(s);});p.pocket?.cav.forEach((s,i)=>{[X[p.pocket.i0+i],Y[p.pocket.i0+i]]=wall.pos(s);});
       return forces(X,Y,over,0,n,alpha);
     }
-    const out=forces(x,y,over,p.iDu,p.iDl,alpha),q=v=>qc*(1-p.A*(v-p.xT)/(p.length-p.xT));
+    let X0=x,Y0=y;if(p.pocket){X0=Float64Array.from(x);Y0=Float64Array.from(y);p.pocket.cav.forEach((s,i)=>{[X0[p.pocket.i0+i],Y0[p.pocket.i0+i]]=wall.pos(s);});}
+    const out=forces(X0,Y0,over,p.iDu,p.iDl,alpha),q=v=>qc*(1-p.A*(v-p.xT)/(p.length-p.xT));
     for(const [i,upper]of[[p.iDu,true],[p.iDl,false]]){
       const a=Math.max(p.xT,x[i]);if(!(a<1))continue;
       const X=upper?reversed(linspace(a,1,65)):linspace(a,1,65),f=forces(X,X.map(v=>upper?wall.yUpper(v):wall.yLower(v)),k=>qc*qc-q(X[k])**2,0,64,alpha);
@@ -469,15 +498,16 @@
       see(end.minThickness,end.x);
       let area=0;for(let i=0;i<n;i++)area+=.5*(x[i]*y[i+1]-x[i+1]*y[i]);
       out.cavityArea=area-wall.area;
-      for(let i=iDu+1;i<iDl;i++)wet.push(i);
+      for(let i=iDu+1;i<iDl;i++)if(!p.pocket||i<p.pocket.i0||i>p.pocket.i1)wet.push(i);
     }else{
       const {iE,iD}=p,k=p.cav.length-1;
       Object.assign(out,{xDetachUpper:x[iD],xDetachLower:null,detachmentAcrossNose:p.sD<wall.sTip,length:x[iE],yEnd:y[iE],recoveryAmplitude:p.A,maxThickness:p.h.reduce((s,v)=>Math.max(s,v),0)});
       let area=0;const e=i=>p.h[i]+.5*wall.curvature(p.cav[i])*p.h[i]**2;
       for(let i=0;i<k;i++)area+=.5*(e(i)+e(i+1))*(p.cav[i]-p.cav[i+1]);
       out.cavityArea=area;for(let i=1;i<k;i++)see(p.h[i],x[iE+i]);
-      for(let i=0;i<iE;i++)wet.push(i);for(let i=iD+1;i<=n;i++)wet.push(i);
+      for(let i=0;i<iE;i++)wet.push(i);for(let i=iD+1;i<=n;i++)if(!p.pocket||i<p.pocket.i0||i>p.pocket.i1)wet.push(i);
     }
+    if(p.pocket){const q=p.pocket;for(let i=1;i<q.cav.length-1;i++)see(q.h[i],x[q.i0+i]);out.pocket={xDetach:x[q.i0],xEnd:x[q.i1],sigma:q.qc*q.qc-1,recoveryAmplitude:q.A,maxThickness:Math.max(...q.h)};if(p.kind==='partial'){const e=i=>q.h[i]+.5*wall.curvature(q.cav[i])*q.h[i]**2;for(let i=0;i<q.cav.length-1;i++)out.cavityArea+=.5*(e(i)+e(i+1))*(q.cav[i]-q.cav[i+1]);}}
     const margin={upper:null,lower:null};
     for(const i of wet){const side=g[i]<0?'upper':'lower',v=over(i);if(!margin[side]||v<margin[side].value)margin[side]={value:v,x:x[i]};}
     out.margin=margin;out.minimumMargin=Math.min(margin.upper?.value??Infinity,margin.lower?.value??Infinity);out.minimumGap=gap;out.minimumGapX=gapX;
@@ -551,10 +581,10 @@
   // ------------------------------------------------------------------ direct problem: sigma given
   const attempt=f=>{try{return {value:f()};}catch(e){if(!isAttempt(e))throw e;return {error:e.message,code:e.code};}};
   /* Follow the partial cavity from short to long; sigma falls to a minimum and then rises again. */
-  function partialBranch(wall,alpha,sigma,sPeak,tell){
+  function partialBranch(wall,alpha,sigma,sPeak,tell,see=()=>{}){
     let guess=null,sD=wall.sTip+1.1*sPeak,a=null,b=null;
     const x0=wall.pos(sD)[0],first=x0<.02?.05:x0+.05,stations=[first];for(let l=first+.05;l<.93;l+=.04)stations.push(l);
-    const run=(l,m)=>{tell({stage:'Partial cavity',length:l});const p=within(guess?100:250,()=>solvePartial(wall,alpha,wall.sUpper(l),sD,{guess,m,sigma0:Math.max(sigma,.9),hE:Math.min(.004,.015*l),hc:Math.min(.015,.08*l)}));guess=partialGuess(p);sD=p.sD;return [l,p.qc**2-1,p];};
+    const run=(l,m)=>{tell({stage:'Partial cavity',length:l});const p=within(guess?100:250,()=>solvePartial(wall,alpha,wall.sUpper(l),sD,{guess,m,sigma0:Math.max(sigma,.9),hE:Math.min(.004,.015*l),hc:Math.min(.015,.08*l)}));guess=partialGuess(p);sD=p.sD;see(p);return [l,p.qc**2-1,p];};
     for(const l of stations){
       let v;try{v=run(l,1);}catch(e){if(!isAttempt(e)||!a)throw e;return {minimum:a[1],minimumLength:a[0],open:true};}
       if(a&&v[1]>a[1])return {minimum:a[1],minimumLength:a[0]};                    // target below the branch minimum
@@ -576,6 +606,58 @@
       fail('the partial-cavity length did not converge to the target cavitation number');
     };
     const c=root(1,a,b);return {p:c.p,refine:m=>{const l=c.p.length,s=(c.pair[1][1]-c.pair[0][1])/(c.pair[1][0]-c.pair[0][0]),u=run(l,m);if(Math.abs(u[1]-sigma)<2e-6)return u[2];return root(m,u,[l+1e-3,u[1]+1e-3*s]).p;}};
+  }
+  /* Cavity with a pocket, both smoothly detached and at the same pressure. Unknowns: detachment and end of the main
+   * cavity, detachment of the pocket. With the pocket's end se given, the cavitation number is a result; with sigma
+   * given, se is the fourth unknown. 'near' is a neighbouring solution, with or without a pocket. */
+  function solvePocket(wall,alpha,near,{sigma=null,se=null,z,m=1,tol=2e-5,maxit=25}){
+    const partial=near.kind==='partial',size=s=>partial?reach(wall,s):fromTip(wall,s);let guess=partial?partialGuess(near):superGuess(near),bag=near.pocket?pocketGuess(near):null,cells;
+    const end=v=>se??v[3],at=(v,g,b)=>{
+      const pocket={sd:v[1],se:end(v),guess:b};
+      if(!partial)return supercavity(wall,alpha,v[0],wall.smin,v[2],{guess:g,m,cells,pocket});
+      const l=wall.pos(v[2])[0];return partialCavity(wall,alpha,v[0],v[2],{guess:g,m,cells,pocket,hE:Math.min(.004,.015*l),hc:Math.min(.015,.08*l)});
+    };
+    const run=(v,last)=>{
+      if(!partial&&v[0]<wall.sTip+.05*wall.nose)atNose();
+      const from=(g,b)=>{
+        const p=capped(40,()=>at(v,g,b)),f=[detachment(p),detachment(p,'pocket'),p.second.qc**2-p.qc**2];if(sigma!==null)f.push(p.qc**2-1-sigma);
+        guess=partial?partialGuess(p):superGuess(p);bag=pocketGuess(p);cells=cells||p.cells;return {p,f};
+      };
+      try{return from(guess,bag);}catch(e){if(e.code!=='NO_SOLUTION'||!last)throw e;return from(partial?partialGuess(last):superGuess(last),pocketGuess(last));}
+    };
+    const l0=z[1]-end(z),dz=[.03*size(z[0]),.02*l0,partial?.02*(z[2]-z[0]):.02*z[2],-.02*l0],most=v=>{const l=v[1]-end(v);return [.25*size(v[0]),.3*l,partial?.1*(v[2]-v[0]):.05*v[2],.2*l];};
+    return broyden(run,z,dz.slice(0,z.length),tol,most,maxit);
+  }
+  /* 'base' has liquid slightly below vapour pressure on its lower side. A short pocket is started there and made
+   * longer: sigma falls, until it reaches the target. Returns {none: reason} when it does not. */
+  function pocketBranch(wall,alpha,sigma,base,tell){
+    const low=report(base).margin.lower,partial=base.kind==='partial',main=partial?[base.sD,base.sE]:[base.sDu,base.length];
+    const point=(x,p)=>({x,p,s:p.qc**2-1,z:[partial?p.sD:p.sDu,p.pocket.sd,partial?p.sE:p.length]});
+    const at=(near,x,z)=>{tell({stage:'Second cavity on the other side',length:x});return point(x,within(near===base?150:80,()=>solvePocket(wall,alpha,near,{se:wall.sLower(x),z})));};
+    if(low.x>.9)return {none:'the lowest pressure on that side lies close to the trailing edge'};
+    let a=null,b=null,old=null,why='';                       // a: sigma above the target, b: below it
+    for(const d of[.06,.1,.15,.03]){                         // the smooth detachment point lies a little ahead of the pressure minimum
+      if(low.x+d>.95)continue;const r=attempt(()=>at(base,low.x+d,[main[0],wall.sLower(low.x-.15*d),main[1]]));
+      if(r.value){if(r.value.s>sigma)a=r.value;else b=r.value;break;}
+      why=r.error;
+    }
+    if(!a&&!b)fail('the second cavity could not be started: '+why);
+    while(!a){                                               // the target lies between the onset and the first pocket
+      const x=low.x+.6*(b.x-low.x);if(x-low.x<.02)return {none:'the second cavity is shorter than the shortest one this model resolves'};
+      const r=attempt(()=>at(b.p,x,b.z));if(r.error)fail('the second cavity could not be shortened: '+r.error);
+      if(r.value.s>sigma)a=r.value;else b=r.value;
+    }
+    for(let step=.06;!b;){
+      if(a.x>=.97)return {none:'this branch ends at sigma = '+a.s.toFixed(4)+', where the second cavity reaches the trailing edge'};
+      const slope=old?(a.s-old.s)/(a.x-old.x):0,x=Math.min(.97,a.x+(slope<0?Math.min(step,Math.max(.02,1.15*(sigma-a.s)/slope)):step)),h=old?(x-a.x)/(a.x-old.x):0;
+      const r=attempt(()=>at(a.p,x,a.z.map((v,i)=>old?v+h*(v-old.z[i]):v)));
+      if(r.error){step=.5*(x-a.x);if(step<.008)return {none:'this branch could be followed to sigma = '+a.s.toFixed(4)+' only, above the target'};continue;}
+      if(r.value.s<=sigma)b=r.value;else if(r.value.s>=a.s)return {none:'this branch ends at sigma = '+a.s.toFixed(4)+', above the target'};else{old=a;a=r.value;step=Math.min(.12,1.5*step);}
+    }
+    const t=(a.s-sigma)/(a.s-b.s),near=t<.5?a:b,all=q=>[...q.z,q.p.pocket.se],za=all(a),zb=all(b);
+    const solved=(p,z,o={})=>within(150,()=>solvePocket(wall,alpha,p,{sigma,z,...o})),p=solved(near.p,za.map((v,i)=>v+t*(zb[i]-v)));
+    const go=(q,m,tol)=>attempt(()=>solved(q,all(point(0,q)),{m,tol,maxit:8})).value,polish=(q,m)=>go(q,m,2e-7/(m*m))||go(q,m,2e-7)||q;      // the first wetted node moves closer to the detachment on a finer mesh
+    return {p:polish(p,1),refine:m=>polish(solved(p,all(point(0,p)),{m}),m)};
   }
   /* Supercavities for the target cavitation number. The one-sided cavity (lower side wetted) starts at
    * length 1.2 and is continued in sigma. Where the liquid on its lower side falls below vapour pressure
@@ -624,7 +706,7 @@
     }
     const broken=[];                                         // one-sided solutions with a lower-side violation
     const branch=p=>({p,refine:m=>polish(next(wall,alpha,p,{sigma,m}),m)});
-    return {
+    return {broken,
       upper(){tell({stage:stage(false)});return branch(follow(begin(false),false,p=>{if(lowest(p).value<0)broken.push(p);}));},
       both(){
         tell({stage:stage(true)});
@@ -653,7 +735,7 @@
     if(!Number.isFinite(settings.maxSeconds)||settings.maxSeconds<1||settings.maxSeconds>600)throw Error('Use a time budget from 1 to 600 seconds.');
     return {sigma,naca,thickness,camber,position:camber?position:.4,alpha,settings};
   }
-  const REGIME={partial:'Partial cavity',upper:'Supercavity · lower side wetted',both:'Supercavity · both sides detached'};
+  const REGIME={partial:'Partial cavity',pair:'Partial cavities · both sides',upper:'Supercavity · lower side wetted',pocket:'Supercavity · partial cavity on the lower side',both:'Supercavity · both sides detached'};
   /* Curves for display and export, in the caller's orientation (a lower-side cavity is solved as its mirror image). */
   function curves(p,r,mirror){
     const {x,y,g,n,wall}=p,sg=mirror?-1:1,cp=i=>1-g[i]*g[i],pt=i=>[x[i],sg*y[i]],outline=[];
@@ -667,7 +749,8 @@
       const {iE,iD}=p;for(let i=iD;i>=iE;i--)upper.push(pt(i));for(const s of reversed(p.cav)){const [a,b]=wall.pos(s);lower.push([a,sg*b]);}
       nose=iD+p.fore.findIndex(s=>s<=wall.sTip);up=[];for(let i=nose;i>=iD;i--)up.push([x[i],cp(i)]);up.push([x[iE],-r.sigma]);for(let i=iE;i>=0;i--)up.push([x[i],cp(i)]);lo=[];for(let i=nose;i<=n;i++)lo.push([x[i],cp(i)]);
     }
-    return {section:outline,cavity:mirror?{upper:lower,lower:upper}:{upper,lower},pressure:mirror?{upper:lo,lower:up}:{upper:up,lower:lo}};
+    const q=p.pocket,pocket=q&&{surface:Array.from(q.cav,(s,i)=>pt(q.i0+i)),wall:Array.from(q.cav,s=>{const [a,b]=wall.pos(s);return [a,sg*b];})};
+    return {...(q?{pocket:{side:mirror?'upper':'lower',...r.pocket,...pocket}}:{}),section:outline,cavity:mirror?{upper:lower,lower:upper}:{upper,lower},pressure:mirror?{upper:lo,lower:up}:{upper:up,lower:lo}};
   }
   function solve(input={},hooks={}){
     const cfg=configuration(input),{sigma,camber,settings:st}=cfg,start=Date.now(),seconds=()=>(Date.now()-start)/1000;
@@ -683,7 +766,7 @@
     };
     const result=(status,code,reason,extra={})=>({solver:'cavity-panel',version:VERSION,mode:'forward',status,code,reason,acceptedForDisplay:false,cavityPresent:false,scope:SCOPE,
       target:{sigma},geometry:{naca:cfg.naca,thickness:cfg.thickness,camber,camberPosition:cfg.position,alpha:cfg.alpha},settings:st,wetted,partialBranch:partial,solutions,trials,notes,warnings,experimentalValidation:false,elapsedSeconds:seconds(),...extra});
-    const name=regime=>mirror&&regime!=='both'?{upper:'Supercavity · upper side wetted',partial:'Partial cavity · lower side'}[regime]:REGIME[regime];
+    const name=regime=>mirror&&regime!=='both'?{upper:'Supercavity · upper side wetted',partial:'Partial cavity · lower side',pair:REGIME.pair,pocket:'Supercavity · partial cavity on the upper side'}[regime]:REGIME[regime];
     const entry=(regime,p)=>{const r=report(p);return {regime,side:regime==='both'?'both':mirror?'lower':'upper',label:name(regime),...r,...(mirror?{CL:-r.CL,xDetachUpper:r.xDetachLower,xDetachLower:r.xDetachUpper,margin:{upper:r.margin.lower,lower:r.margin.upper}}:{}),unsteadyRange:r.length>UNSTEADY[0]&&r.length<UNSTEADY[1],...curves(p,r,mirror)};};
     /* Solve one branch, refine it, and keep it only when every admission check passes on the mesh shown. */
     function admit(regime,branch){
@@ -714,7 +797,7 @@
       if(sigma+fine.cpMin>=0)return result('unresolved','WET_PREFLIGHT_MARGIN_UNRESOLVED','The lowest wetted pressure equals vapour pressure within the mesh uncertainty: this condition is at the inception limit.',{section:outline,pressure});
       /* Cavities on one side of the section, or starting from it: the partial cavity, then the supercavities. */
       const search=(sPeak,primary)=>{
-        const a=attempt(()=>partialBranch(wall,alpha,sigma,sPeak,tell)),where=primary?'':mirror?' on the lower side':' on the upper side';let found=null;
+        const dry=[],a=attempt(()=>partialBranch(wall,alpha,sigma,sPeak,tell,p=>{if(report(p).margin.lower?.value<0)dry.push(p);})),where=primary?'':mirror?' on the lower side':' on the upper side';let found=null;
         if(a.error)notes.push('Partial cavity'+where+': no converged solution ('+a.error+').');
         else if(a.value.p){found={found:true};admit('partial',a.value);}
         else if(a.value.short){
@@ -724,9 +807,17 @@
         }
         else{found={found:false,minimumSigma:a.value.minimum,atLength:a.value.minimumLength};notes.push(a.value.open?'Partial cavity'+where+': none up to l/c = '+a.value.minimumLength.toFixed(2)+' (sigma there '+a.value.minimum.toFixed(4)+').':'Partial cavity'+where+': none; this branch ends at sigma = '+a.value.minimum.toFixed(4)+' (l/c about '+a.value.minimumLength.toFixed(2)+'), above the target.');}
         if(primary)partial=found;
-        const failures=a.error?[a.code]:[],solved=solutions.length,family=supercavityFamily(wall,alpha,sigma,sPeak,tell);if(solved)limit=steps+SECOND_SEARCH;
-        for(const regime of['upper','both']){
-          try{const b=attempt(()=>family[regime]());if(b.error){failures.push(b.code);notes.push(name(regime)+': no converged solution ('+b.error+').');if(b.code==='AT_NOSE')break;}else if(admit(regime,b.value))break;
+        /* Liquid below vapour pressure on the other side: a second cavity has to form there. */
+        const failures=a.error?[a.code]:[],nearest=list=>list.reduce((a,b)=>report(b).margin.lower.value>report(a).margin.lower.value?b:a),second=(regime,list)=>{
+          const b=attempt(()=>pocketBranch(wall,alpha,sigma,nearest(list),tell));
+          if(b.error){failures.push(b.code);notes.push(name(regime)+': no converged solution ('+b.error+').');}
+          else if(b.value.none)notes.push(name(regime)+': none, because '+b.value.none+'.');else admit(regime,b.value);
+        };
+        if(dry.length&&!solutions.length)second('pair',dry);
+        const solved=solutions.length,family=supercavityFamily(wall,alpha,sigma,sPeak,tell);if(solved)limit=steps+SECOND_SEARCH;
+        for(const regime of['upper','both','pocket']){
+          try{if(regime==='pocket'){if(family.broken.length)second(regime,family.broken);break;}
+            const b=attempt(()=>family[regime]());if(b.error){failures.push(b.code);notes.push(name(regime)+': no converged solution ('+b.error+').');if(b.code==='AT_NOSE'&&(regime==='upper'||!family.broken.length))break;}else if(admit(regime,b.value))break;
             else if(regime==='upper'&&trials[trials.length-1].checks.pressure){notes.push(name('both')+': not searched, because the liquid beside the one-sided cavity stays above vapour pressure.');break;}}
           catch(e){if(!solved||e.code!=='TIME_BUDGET'&&e.code!=='SEARCH_LIMIT')throw e;notes.push('The search for a second steady solution stopped at '+(e.code==='TIME_BUDGET'?'the time budget.':SECOND_SEARCH+' Newton steps.'));break;}
         }
@@ -745,8 +836,9 @@
       if(!solutions.length&&failures.length)return open('SEARCH_NOT_CONVERGED','The search did not converge for every type of cavity, so this condition stays unresolved.');
       if(!solutions.length)return open('NO_ADMISSIBLE_STEADY_SOLUTION','No steady solution of this model passes every check at this condition.');
       if(solutions[0].unsteadyRange)warnings.push('Length/chord between 0.75 and 4/3: experiments report an oscillating cavity here (Brennen 1995, section 8.8). Read this as a steady reference state, not as a prediction.');
-      if(solutions.some(v=>v.regime==='partial'))warnings.push('Partial cavities depend on the closure model. Against published tables with another closure, lift differed by -6 to +3 % and drag by -7 to +7 %. In two water-tunnel experiments the cavity was much shorter than calculated at 6° and more.');
-      if(!camber&&alpha===0&&solutions.some(v=>v.regime!=='both'))warnings.push('At zero incidence the mirror image of this one-sided cavity is an equally valid solution, and cavities on both sides are possible too. The calculation does not decide between them.');
+      if(solutions.some(v=>v.pocket))warnings.push('A second, partial cavity lies on the other side of the section. Its end is modelled in the same way as that of a partial cavity.');
+      if(solutions.some(v=>v.regime==='partial'||v.regime==='pair'))warnings.push('Partial cavities depend on the closure model. Against published tables with another closure, lift differed by -6 to +3 % and drag by -7 to +7 %. In two water-tunnel experiments the cavity was much shorter than calculated at 6° and more.');
+      if(!camber&&alpha===0&&solutions.some(v=>v.regime!=='both'&&v.regime!=='pair'))warnings.push('At zero incidence a cavity that differs between the two sides has an equally valid mirror image. The calculation does not decide between them.');
       if(below&&solutions[0].side===from)warnings.push('In fully wetted flow the '+other+' side also falls below vapour pressure. A cavity that starts there alone was not searched, because this solution already passes every check.');
       if(solutions.length>1)warnings.push('Two steady solutions exist at this condition. The calculation does not decide which one occurs; the first is drawn, the second is listed.');
       return result('cavity-solved','STEADY_SOLUTION_PASSED_CHECKS','A steady solution was found at the target cavitation number and passes every check.',{acceptedForDisplay:true,cavityPresent:true});
@@ -756,5 +848,5 @@
     }finally{guard=()=>{};}
   }
   return {VERSION,SCOPE,REGIME,UNSTEADY,configuration,solve,
-    parts:{naca4,spaced,influence,velocity,streamFunction,settleTail,solveLinear,leastSquares,solveWetted,supercavity,superGuess,partialCavity,partialGuess,detachment,cavityEnd,report,solveSupercavity,solvePartial,Problem}};
+    parts:{naca4,spaced,influence,velocity,streamFunction,settleTail,solveLinear,leastSquares,solveWetted,supercavity,superGuess,partialCavity,partialGuess,detachment,cavityEnd,report,solveSupercavity,solvePartial,Problem,pocketWall,solvePocket,pocketBranch}};
 });

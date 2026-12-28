@@ -7,9 +7,11 @@
     "computed frame selection",
     "true-axis section and revolved mesh SVG",
     "SI time/volume/pressure exports",
-    "invalid pressure rejected before worker"
+    "invalid pressure rejected before worker",
+    "vapour pressure changes time scale, gas ratio and contraction",
+    "gas pressure above twice the driving pressure rejected"
   ],
-  "runtimeSeconds": 0.924,
+  "runtimeSeconds": 1.438,
   "finalEquivalentRadiusRatio": 0.8185889424951985,
   "maximumStageLinearResidual": 8.220177926326945e-16,
   "scope": "Code-level DOM/controller harness, not a browser rendering or experimental validation"

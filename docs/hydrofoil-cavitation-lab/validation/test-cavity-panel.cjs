@@ -4,7 +4,7 @@
  *   node validation/test-cavity-panel.cjs layers            kernel, wall, mesh, Newton system, report
  *   node validation/test-cavity-panel.cjs layers-cambered   the same layers for sections with camber
  *   node validation/test-cavity-panel.cjs cambered [index]  solutions of cambered sections against the Python solver
- *   node validation/test-cavity-panel.cjs case <U> [alpha] [naca]  one case against the Python solver
+ *   node validation/test-cavity-panel.cjs case <U> [alpha] [naca]  one case against the Python solver, which has no second cavity
  *   node validation/test-cavity-panel.cjs logic [part]      input guards, budget, cancellation, symmetry, page text
  *   node validation/test-cavity-panel.cjs list              the reference cases
  *   node validation/test-cavity-panel.cjs map <naca> <alpha> <U> [mesh]  one row of coverage.csv (map alone: its header)
@@ -75,14 +75,14 @@ function cambered(only){
  * also extrapolated from mesh stations. One mesh refinement changes the length by 0.1 to 0.3 percent. */
 function oneCase(U,alpha,naca){
   const c=read('speeds.json').cases.find(v=>v.U===U&&v.alpha===alpha&&(v.naca||'0012')===naca);if(!c)throw Error('No reference case');
-  const r=S.solve({sigma:c.sigma,naca,alpha,settings:{resolution:1,maxSeconds:600}}),got=r.status==='fully-wetted'?[{regime:'wetted',length:0,CL:r.wetted.CL,CD:r.wetted.CD}]:r.solutions,bad=[];
+  const r=S.solve({sigma:c.sigma,naca,alpha,settings:{resolution:1,maxSeconds:600}}),got=r.status==='fully-wetted'?[{regime:'wetted',length:0,CL:r.wetted.CL,CD:r.wetted.CD}]:r.solutions.filter(v=>!v.pocket),extra=r.solutions.filter(v=>v.pocket),bad=[];
   const line='U '+U+' alpha '+alpha+(naca==='0012'?'':' NACA '+naca)+': '+r.status+' in '+r.elapsedSeconds.toFixed(1)+' s';
   if(got.length!==c.solutions.length)bad.push('found '+got.map(v=>v.regime)+', reference '+c.solutions.map(v=>v.regime));
   else got.forEach((v,i)=>{
     const e=c.solutions[i];if(v.regime!==e.regime)bad.push('regime '+v.regime+' instead of '+e.regime);
     for(const [k,tol]of[['length',5e-4*Math.max(1,e.length)],['CL',5e-5],['CD',5e-5],['xDetachUpper',2e-5],['xDetachLower',1e-4]])if(e[k]!==undefined&&!(Math.abs(v[k]-e[k])<=tol))bad.push(v.regime+' '+k+' '+v[k]+' instead of '+e[k]);
   });
-  console.log((bad.length?'FAIL ':'pass ')+line+got.map(v=>' | '+v.regime+' l '+v.length.toFixed(4)+' CL '+v.CL.toFixed(5)+' CD '+v.CD.toFixed(5)+(v.margin?' margin '+v.minimumMargin.toExponential(1)+' gap '+v.minimumGap.toExponential(1)+' un '+v.normalVelocityRms.toExponential(1):'')).join('')+(bad.length?'\n     '+bad.join('\n     '):'')+r.notes.map(v=>'\n     - '+v).join(''));
+  console.log((bad.length?'FAIL ':'pass ')+line+got.map(v=>' | '+v.regime+' l '+v.length.toFixed(4)+' CL '+v.CL.toFixed(5)+' CD '+v.CD.toFixed(5)+(v.margin?' margin '+v.minimumMargin.toExponential(1)+' gap '+v.minimumGap.toExponential(1)+' un '+v.normalVelocityRms.toExponential(1):'')).join('')+extra.map(v=>' | not in the reference: '+v.regime+' l '+v.length.toFixed(4)+' and '+v.pocket.xEnd.toFixed(4)+' CL '+v.CL.toFixed(5)+' CD '+v.CD.toFixed(5)).join('')+(bad.length?'\n     '+bad.join('\n     '):'')+r.notes.map(v=>'\n     - '+v).join(''));
   if(bad.length)process.exitCode=1;
 }
 function logic(only){
@@ -120,8 +120,8 @@ function logic(only){
       check('upper and lower cavity surfaces mirror each other',p.cavity.upper.every((v,i)=>Math.abs(v[1]+p.cavity.lower[i][1])<1e-7));
     },
     gap(){
-      const r=run(25.5);check('no admissible solution stays unresolved',r.status==='unresolved'&&r.code==='NO_ADMISSIBLE_STEADY_SOLUTION'&&!r.acceptedForDisplay&&!r.cavityPresent);
-      check('rejected solutions are kept with their reason',r.trials.length===2&&r.trials.every(v=>!v.accepted)&&r.notes.filter(v=>/rejected/.test(v)).length===2&&text(r,4)&&!V.csv(r,.16).length);
+      const r=run(32,6,{},{},'0009');check('no admissible solution stays unresolved',r.status==='unresolved'&&r.code==='NO_ADMISSIBLE_STEADY_SOLUTION'&&!r.acceptedForDisplay&&!r.cavityPresent);
+      check('rejected solutions are kept with their reason',r.trials.length===2&&r.trials.every(v=>!v.accepted)&&r.notes.filter(v=>/rejected/.test(v)).length===2&&r.notes.some(v=>/partial cavity on the lower side: none/.test(v))&&text(r,6)&&!V.csv(r,.16).length);
     },
     limits(){
       const thin=run(13,8,{},{},'0006'),blunt=run(13,8,{resolution:2}),coarse=run(13,8);
@@ -129,7 +129,16 @@ function logic(only){
       check('too blunt a cavity end is rejected, with its reason',blunt.status==='unresolved'&&blunt.code==='NO_ADMISSIBLE_STEADY_SOLUTION'&&blunt.trials.length===1&&!blunt.trials[0].checks.field&&blunt.notes.some(v=>/ends too bluntly/.test(v))&&text(blunt,8),'normal velocity '+blunt.trials[0]?.normalVelocityRms.toExponential(1));
       check('a finer mesh does not change that, and the standard mesh does not promise it',blunt.trials[0].normalVelocityRms>.9*coarse.trials[0].normalVelocityRms&&coarse.notes.some(v=>/ends too bluntly/.test(v)));
       check('no second search beside a lower side above vapour pressure',blunt.trials[0].checks.pressure&&blunt.notes.some(v=>/not searched/.test(v)));
-      const zero=run(22,0);check('one-sided cavity at zero incidence is marked as one of two',zero.solutions[0]?.regime==='upper'&&zero.warnings.some(v=>/mirror image/.test(v))&&!run(30,0).warnings.some(v=>/mirror image/.test(v)));
+      const zero=run(22,0);check('one-sided cavity at zero incidence is marked as one of two',zero.solutions[1]?.regime==='upper'&&zero.warnings.some(v=>/mirror image/.test(v))&&!run(30,0).warnings.some(v=>/mirror image/.test(v)));
+    },
+    second(){
+      // Between the supercavity on one side and the one on both sides the lower side needs a partial cavity of its own.
+      const at=(sigma,alpha,naca='0012')=>S.solve({sigma,naca,alpha,settings:{resolution:1,maxSeconds:600}}),r=at(.3,4),[p]=r.solutions,same=(a,b)=>a.every((v,i)=>v[0]===b[i][0]&&v[1]===-b[i][1]);
+      check('NACA 0012, 4 degrees, sigma 0.3: supercavity with a partial cavity on the lower side',p?.regime==='pocket'&&p.accepted&&p.pocket.side==='lower'&&/partial cavity on the lower side/.test(p.label)&&p.pocket.xDetach<p.pocket.xEnd&&p.pocket.xEnd<1&&p.length>1,'cavity ends '+p?.length.toFixed(4)+' and '+p?.pocket.xEnd.toFixed(4)+', CL '+p?.CL.toFixed(4));
+      check('both cavities have the target pressure',Math.abs(p.sigma-.3)<1e-5&&Math.abs(p.pocket.sigma-.3)<1e-5,'sigma '+p.sigma.toFixed(7)+' and '+p.pocket.sigma.toFixed(7));
+      const m=at(.3,-4),q=m.solutions[0];check('its mirror image at -4 degrees',q?.regime==='pocket'&&q.length===p.length&&q.CL===-p.CL&&q.CD===p.CD&&q.pocket.side==='upper'&&/partial cavity on the upper side/.test(q.label)&&same(p.pocket.surface,q.pocket.surface)&&text(m,-4)&&csv(m));
+      const g=V.geometry(r,160),lines=V.csv(r,.16);check('the page draws, lists and exports the second cavity',g.fills.length===3&&g.series.at(-1).points.every((v,i)=>v[1]===p.pocket.surface[i][1]*160)&&V.rows(r,.16,fluid).some(v=>v[0]==='Second cavity, lower side')&&lines.some(v=>v.endsWith('cavity-second-lower-m'))&&text(r,4)&&csv(r)&&/and, on the lower side, 0\.7/.test(V.message(r,4)));
+      const z=at(.38,0),[u,o]=z.solutions;check('zero incidence: equal partial cavities on both sides, and the supercavity as second solution',u?.regime==='pair'&&!V.rows(z,.16,fluid).some(v=>/detachment/.test(v[0])&&v[1]==='none')&&Math.abs(u.CL)<1e-5&&Math.abs(u.length-u.pocket.xEnd)<1e-4&&Math.abs(u.maxThickness-u.pocket.maxThickness)<1e-5&&o?.regime==='upper'&&text(z,0)&&csv(z),'cavity ends '+u?.length.toFixed(5)+' and '+u?.pocket.xEnd.toFixed(5));
     },
     tip(){
       const p=run(20,8,{},{},'0004').solutions[0];check('a supercavity that starts close to the tip of a thin nose is found',p?.regime==='upper'&&p.accepted&&p.xDetachUpper<2e-5&&Math.abs(p.length-1.392)<2e-3,'cavity end '+p?.length.toFixed(4)+', upper detachment '+p?.xDetachUpper.toExponential(1));
@@ -159,6 +168,11 @@ function logic(only){
         check('loads of '+name+': pressure on the section\'s own surface',e<1e-4&&Math.max(...z.map(Math.abs))>1e-3,'CL '+r.CL.toFixed(5)+', CD '+r.CD.toFixed(5)+', of which closure zone '+z.map(v=>v.toFixed(5))+', difference '+e.toExponential(1));return r;};
       const p=P.partialCavity(w,al,w.sUpper(.0138),w.sUpper(.5),{hD:.0003,hN:.0015,hE:.004,hc:.015,sigma0:1.1});agree('a partial cavity',p,closure(p,p.sE,p.sT,s=>(s-p.sT)/(p.sE-p.sT)));
       const behind=p=>(s,x)=>(x-p.xT)/(p.length-p.xT),shorter=(a,su,sl,l0,sigma0,l)=>P.supercavity(w,a,su,sl,l,{guess:P.superGuess(P.supercavity(w,a,su,sl,l0,{sigma0}))}),q=shorter(al,w.sUpper(.0138),w.smin,1.2,.3/.7,1.1);agree('a short supercavity',q,closure(q,w.smax,w.sUpper(q.xT),behind(q)));
+      const pocket=(p,q=p.pocket)=>{let X=0,Y=0,a=w.pos(q.sT);for(let k=1;k<=N;k++){const s=q.sT+(q.se-q.sT)*(k-.5)/N,b=w.pos(q.sT+(q.se-q.sT)*k/N),f=p.second.qc**2*(1-(1-p.second.A*(s-q.sT)/(q.se-q.sT))**2);X-=f*(b[1]-a[1]);Y+=f*(b[0]-a[0]);a=b;}return[X,Y];};
+      const two=(name,p,Z,a)=>{const r=P.report(p),i=p.pocket.i0,j=p.pocket.i1,W=p.kind==='super'?sum(wetted(p,p.iDu,i),wetted(p,j,p.iDl)):sum(wetted(p,0,p.iE),wetted(p,p.iD,i),wetted(p,j,p.n)),t=turn(sum(W,Z,pocket(p)),a),e=Math.max(Math.abs(r.CL-t[0]),Math.abs(r.CD-t[1]));
+        check('loads of '+name,e<1e-4,'CL '+r.CL.toFixed(5)+', CD '+r.CD.toFixed(5)+', difference '+e.toExponential(1));};
+      const c=P.pocketBranch(w,al,.3,P.solveSupercavity(w,al,w.sUpper(.0206),null,1.25,{sigma:.306}),()=>{}).p;two('a supercavity with a partial cavity on the lower side',c,c.xT<1?closure(c,w.smax,w.sUpper(c.xT),behind(c)):[0,0],al);
+      const d=P.pocketBranch(w,0,.38,P.solvePartial(w,0,w.sUpper(.2),w.sUpper(.1),{sigma0:.4,hE:.003,hc:.015}),()=>{}).p;two('partial cavities on both sides',d,closure(d,d.sE,d.sT,s=>(s-d.sT)/(d.sE-d.sT)),0);
       const b=shorter(0,w.sUpper(.1),w.sLower(.1),1.3,.4,1.12),r=agree('a short cavity on both sides',b,sum(closure(b,w.smax,w.sUpper(b.xT),behind(b)),closure(b,w.sLower(b.xT),w.smin,behind(b))),0);
       check('and without lift at zero incidence',Math.abs(r.CL)<1e-9,'CL '+r.CL.toExponential(1));
     },

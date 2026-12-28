@@ -42,7 +42,7 @@ async function automaticDiskMesh(input,settings,hooks){
 self.onmessage=async function(event){
  try{
   const {geometry,method,flow,foil,disk,cavitator,settings}=event.data;
-  if(cavitator?.coneEnvelopeModel!==undefined&&!['semenenko-cone-35','garabedian-logvinovich'].includes(cavitator.coneEnvelopeModel))throw Error('Unsupported cone envelope dimension model.');
+  if(cavitator?.coneEnvelopeModel!==undefined&&!['semenenko-cone-35','garabedian-logvinovich','blunt-cone-29-30'].includes(cavitator.coneEnvelopeModel))throw Error('Unsupported cone formulas.');
   const fluid=CavitationFluid.target(flow),hooks={onProgress:row=>self.postMessage({type:'progress',row})};
   let result;
   if(geometry==='hydrofoil'){
@@ -50,7 +50,7 @@ self.onmessage=async function(event){
    result=await ForwardHydrofoilCavitation.solve({...fluid,chord:foil.chord,geometry:{naca:foil.naca},alpha:foil.alpha,settings},hooks);
   }else if(method==='analytical'&&['disk','disk-cylinder','cone','cylinder'].includes(geometry)){
    const input={...fluid,shape:geometry==='disk-cylinder'?'cylinder':geometry,radius:disk.radius,coneAngleDeg:cavitator?.coneAngleDeg??150,cylinderNose:geometry==='disk-cylinder'?'flat':cavitator?.cylinderNose??'flat'};
-   if(input.shape==='cone'||input.shape==='cylinder'&&input.cylinderNose==='cone')input.envelopeModel=cavitator?.coneEnvelopeModel??'garabedian-logvinovich';
+   if(input.shape==='cone'||input.shape==='cylinder'&&input.cylinderNose==='cone'){const formulas=cavitator?.coneEnvelopeModel??'garabedian-logvinovich',blunt=formulas==='blunt-cone-29-30';input.envelopeModel=blunt?'garabedian-logvinovich':formulas;if(blunt)input.dragModel='reichardt-29-30';}
    if(['disk-cylinder','cylinder'].includes(geometry))input.body={radius:disk.bodyRadius,length:disk.bodyLength};
    if(input.mode==='physical')delete input.sigma;
    result=AnalyticalCavitators.solve(input);

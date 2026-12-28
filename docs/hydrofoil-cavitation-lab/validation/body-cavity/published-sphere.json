@@ -1,0 +1,109 @@
+{
+ "source": "C. E. Brennen, Cavitation and Bubble Dynamics, chapter 8, figures 8.5, 8.17 and 8.18 (sphere with a developed cavity)",
+ "url": "https://media.library.caltech.edu/CaltechBOOK:1995.001/chap8.htm",
+ "reading": "Read from the pixels of the figure files on 28 Dec 2026: centre of the line in the pixel column of each cavitation number. One pixel is 0.14 deg, 0.0005 in the drag coefficient, 0.003 in (b/d)^2 and b/l. Lines are 2 to 3 pixels thick; null where two lines or a marker overlap.",
+ "sigma": [
+  0.2,
+  0.25,
+  0.3,
+  0.35,
+  0.4,
+  0.45,
+  0.5,
+  0.55,
+  0.59
+ ],
+ "detachment_angle_deg": {
+  "brennen_1969_unbounded": [
+   59.1,
+   59.8,
+   60.6,
+   61.4,
+   62.2,
+   63.0,
+   64.0,
+   64.9,
+   65.8
+  ],
+  "armstrong_tadman_1954": [
+   61.0,
+   null,
+   63.3,
+   null,
+   null,
+   67.0,
+   68.3,
+   69.5,
+   70.5
+  ],
+  "measured_range": "69 to 88 for cavitation numbers of 0.07 to 0.42 (several tunnels and sphere sizes)"
+ },
+ "drag_coefficient_of_the_figure": {
+  "brennen_1969_unbounded": [
+   0.336,
+   0.3427,
+   0.3501,
+   0.3579,
+   0.3654,
+   0.373,
+   0.3803,
+   0.3875,
+   0.3936
+  ],
+  "armstrong_tadman_1954": [
+   null,
+   null,
+   0.3559,
+   0.3657,
+   null,
+   0.3845,
+   null,
+   null,
+   0.4054
+  ],
+  "measured_mean_line_eisenberg_pond_1948": [
+   0.285,
+   0.2941,
+   0.3033,
+   0.3126,
+   0.3216,
+   null,
+   null,
+   null,
+   null
+  ]
+ },
+ "b_over_d_squared": {
+  "brennen_1969_unbounded": [
+   0.472,
+   0.555,
+   null,
+   0.689,
+   0.74,
+   0.781,
+   0.823,
+   0.852,
+   0.875
+  ],
+  "rouse_mcnown_1948": {
+   "0.2": 0.48,
+   "0.3": 0.62,
+   "0.4": 0.71,
+   "0.5": 0.83
+  }
+ },
+ "b_over_half_length": {
+  "brennen_1969_unbounded": [
+   0.238,
+   0.297,
+   0.3585,
+   0.415,
+   0.476,
+   0.529,
+   0.583,
+   0.635,
+   0.67
+  ]
+ },
+ "note_on_the_drag_coefficient": "The part of the source that we can read does not define the drag coefficient of figure 8.18. Referred to the free-stream speed it would contradict the momentum balance C_D = sigma (d/b)^2 - 2 int (u-1)^2 r dr with the cavity radius of figure 8.17. Referred to the speed on the cavity, that is C_D/(1+sigma), it agrees. The comparison uses the second reading."
+}

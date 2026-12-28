@@ -1,0 +1,29 @@
+{
+ "version": "0.1.0",
+ "part": "disk",
+ "reference": {
+  "sigma": 0.317512859,
+  "maximumRadius": 1.97374561,
+  "dragCoefficient": 1.10064787
+ },
+ "rows": [
+  {
+   "panels": 290,
+   "sigma": 0.317779986,
+   "maximumRadius": 1.97381966,
+   "dragCoefficient": 1.1009423
+  },
+  {
+   "panels": 576,
+   "sigma": 0.317579813,
+   "maximumRadius": 1.97376034,
+   "dragCoefficient": 1.10071564
+  },
+  {
+   "panels": 1150,
+   "sigma": 0.317529335,
+   "maximumRadius": 1.97374733,
+   "dragCoefficient": 1.10066145
+  }
+ ]
+}

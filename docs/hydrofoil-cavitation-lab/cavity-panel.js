@@ -14,7 +14,7 @@
  * either part of a supercavity with both sides detached, or a pocket: a partial cavity with its own end.
  *
  * Admission: Cp + sigma >= 0 on every wetted node and a non-negative cavity-to-section gap at every
- * cavity node, with a floating-point roundoff allowance only. Nothing is clipped or shifted.
+ * cavity node and at the trailing edge, with a floating-point roundoff allowance only. Nothing is clipped or shifted.
  * Scope: inviscid, steady, two-dimensional. No shedding, no re-entrant jet, no experimental
  * accuracy qualification. Reference implementation: validation/cavity-panel/cavpanel.py.
  */
@@ -23,7 +23,7 @@
   if(typeof module==='object'&&module.exports)module.exports=api;else root.CavityPanel=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  const VERSION='0.3.0',Q=1/(2*Math.PI),RAD=Math.PI/180;
+  const VERSION='0.3.1',Q=1/(2*Math.PI),RAD=Math.PI/180;
   const SCOPE='Steady inviscid 2-D free-streamline solution with an algebraic closure. No viscosity, cloud shedding, re-entrant jet, erosion or experimental accuracy qualification.';
   // Between these length/chord limits experiments show an oscillating cavity (Brennen 1995, section 8.8).
   const UNSTEADY=[.75,4/3];
@@ -496,6 +496,8 @@
       for(let i=1;i<iDu;i++)if(x[i]<1)see(y[i]-wall.yUpper(x[i]),x[i]);
       for(let i=iDl+1;i<n;i++)if(x[i]<1)see(wall.yLower(x[i])-y[i],x[i]);
       see(end.minThickness,end.x);
+      // Between two stations the surfaces must not cut the trailing edge (1,0) either.
+      {const at=(i,e)=>{for(;i!==e;i+=Math.sign(e-i)){const j=i+Math.sign(e-i);if((x[i]-1)*(x[j]-1)<0)return y[i]+(y[j]-y[i])*(1-x[i])/(x[j]-x[i]);}return null;},u=at(iDu,0),l=at(iDl,n);if(u!==null)see(u,1);if(l!==null)see(-l,1);}
       let area=0;for(let i=0;i<n;i++)area+=.5*(x[i]*y[i+1]-x[i+1]*y[i]);
       out.cavityArea=area-wall.area;
       for(let i=iDu+1;i<iDl;i++)if(!p.pocket||i<p.pocket.i0||i>p.pocket.i1)wet.push(i);

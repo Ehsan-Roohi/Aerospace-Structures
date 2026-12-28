@@ -1,0 +1,66 @@
+{
+ "version": "0.1.0",
+ "part": "wetted",
+ "rows": [
+  {
+   "ratio": 1,
+   "panels": 40,
+   "largestSpeedError": 0.00153712654
+  },
+  {
+   "ratio": 1,
+   "panels": 80,
+   "largestSpeedError": 0.000384889195
+  },
+  {
+   "ratio": 1,
+   "panels": 160,
+   "largestSpeedError": 0.0000963012984
+  },
+  {
+   "ratio": 1,
+   "panels": 320,
+   "largestSpeedError": 0.0000240853736
+  },
+  {
+   "ratio": 2,
+   "panels": 40,
+   "largestSpeedError": 0.00351070236
+  },
+  {
+   "ratio": 2,
+   "panels": 80,
+   "largestSpeedError": 0.000888026818
+  },
+  {
+   "ratio": 2,
+   "panels": 160,
+   "largestSpeedError": 0.000224161737
+  },
+  {
+   "ratio": 2,
+   "panels": 320,
+   "largestSpeedError": 0.0000562310804
+  },
+  {
+   "ratio": 5,
+   "panels": 40,
+   "largestSpeedError": 0.0178045804
+  },
+  {
+   "ratio": 5,
+   "panels": 80,
+   "largestSpeedError": 0.00495255485
+  },
+  {
+   "ratio": 5,
+   "panels": 160,
+   "largestSpeedError": 0.00126090192
+  },
+  {
+   "ratio": 5,
+   "panels": 320,
+   "largestSpeedError": 0.000319841105
+  }
+ ]
+}

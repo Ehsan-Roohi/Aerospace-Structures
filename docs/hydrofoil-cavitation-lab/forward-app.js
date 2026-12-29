@@ -50,7 +50,7 @@ function controls(){
  $('pressure').disabled=$('inputMode').value==='sigma';$('sigma').disabled=$('inputMode').value!=='sigma';
  const bem=$('method').value==='bem';$('longRow').hidden=hydro||!bem;
  const old=+$('mesh').value,options=hydro?[0,1,2]:[0,32,64,128];
- if([...$('mesh').options].map(o=>+o.value).join(',')!==options.join(','))$('mesh').replaceChildren(...options.map(v=>new Option(hydro?['Automatic','Standard','2× finer'][v]:v===0?'Automatic · 32 → 128':String(v),String(v))));
+ if([...$('mesh').options].map(o=>+o.value).join(',')!==options.join(','))$('mesh').replaceChildren(...options.map(v=>new Option(hydro?['Automatic','Standard','2× finer'][v]:v===0?'Automatic':String(v),String(v))));
  const next=options.includes(old)?old:0;$('mesh').value=String(next);
  if(next!==old&&bem)setupAdjustment=hydro?'Hydrofoil: the mesh is automatic, a standard solution followed by a 2× finer check. Flow inputs are unchanged.':next===0?'Automatic disk mesh starts at 32 cavity bands and may retry 128 if only the field audit fails. The same total time budget and flow inputs are retained.':`Mesh ${next>old?'raised':'adjusted'} from ${old} to ${next} cavity bands for the axisymmetric BEM. Flow inputs are unchanged.`;
  $('mesh').disabled=!bem;$('budget').disabled=!bem;$('numericalSettings').hidden=!bem;

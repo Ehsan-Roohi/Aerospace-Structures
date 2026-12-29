@@ -214,7 +214,7 @@ $('settings').onsubmit=e=>{e.preventDefault();invalidate();let request;try{reque
  started=performance.now();$('solve').disabled=true;$('cancel').disabled=false;for(const id of ids)$(id).disabled=true;
  status('Starting the direct problem. Cavity endpoints are internal unknowns.','running');timer=setInterval(()=>{const elapsed=(performance.now()-started)/1000;$('elapsed').textContent='Running · '+elapsed.toFixed(0)+' s · Cancel remains available';if(elapsed>request.settings.maxSeconds+5)failRun('The solver did not finish within its declared time budget.',request);},1000);
  try{
-  const w=worker=new Worker(request.geometry==='hydrofoil'?'cavity-panel-worker.js?v=0.3.1':'forward-worker.js?v=0.5.6');
+  const w=worker=new Worker(request.geometry==='hydrofoil'?'cavity-panel-worker.js?v=0.4.0':'forward-worker.js?v=0.5.6');
   w.onmessage=e=>{if(worker!==w)return;const m=e.data;
    if(m?.type==='progress'){const q=m.row||{};status((q.stage||q.phase||'Solving')+(q.evaluation?' · evaluation '+q.evaluation:'')+(q.iteration!==undefined?' · iteration '+q.iteration:'')+(q.LOverRn?' · trial L/R = '+number(q.LOverRn):'')+(q.length?' · trial l/c = '+number(q.length):''),'running');return;}
    if(m?.type==='error'){failRun(m.message||'The solver worker reported an error.',request);return;}

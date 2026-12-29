@@ -1,14 +1,15 @@
 """Comparison of the calculated branches with the measurements.  usage: compare_exp.py <dir with sweep_*.json> <kermeen|lengths|mit>
-Only converged points that pass the strict checks are used; between two of them linear interpolation in sigma."""
+Only converged points that pass the strict checks are used; between two of them linear interpolation in sigma, for the
+length of the cavity between the logarithms."""
 import glob, json, sys
 import numpy as np
 D, what = sys.argv[1], sys.argv[2]; here = sys.argv[3] if len(sys.argv) > 3 else '.'
 
 
-def load(section, a, kind, H, lam=.15, amp=.6, m=1, tags=('',)):
+def load(section, a, kind, H, m=1, tags=('',)):
     rows = []; wet = None; bad = 0
     for t in tags:
-        for f in glob.glob('%s/sweep_%s_a%g_%s_H%g_lam%g_A%g_m%g%s.json' % (D, section.replace(':', '_'), a, kind, H, lam, amp, m, t)):
+        for f in glob.glob('%s/sweep_%s_a%g_%s_H%g_round_m%g%s.json' % (D, section.replace(':', '_'), a, kind, H, m, t)):
             d = json.load(open(f)); wet = d['wetted']; rows += [r for r in d['rows'] if r['ok']]; bad += sum(not r['ok'] for r in d['rows'])
     seen = {}
     for r in sorted(rows, key=lambda r: r['l']): seen[r['l']] = r
@@ -19,6 +20,7 @@ def at(rows, s, key):
     """value on the branch at cavitation number s (first crossing from the longest cavity)"""
     for a, b in zip(rows[:-1], rows[1:]):
         if min(a['sigma'], b['sigma']) <= s <= max(a['sigma'], b['sigma']):
+            if key == 'length': t = np.log(s / a['sigma']) / np.log(b['sigma'] / a['sigma']); return float(a[key] ** (1 - t) * b[key] ** t)
             t = (s - a['sigma']) / (b['sigma'] - a['sigma']); return (1 - t) * a[key] + t * b[key]
     return None
 
@@ -67,14 +69,14 @@ if what == 'mit':
     M = json.load(open(here + '/mit1977/values.json')); out = {}
     for a in ('2', '4', '6', '8', '10'):
         for h in (0, 5):
-            for lam in (.05, .10, .15, .25):
-                r, w, bad = load('mit', float(a), 'partial', h, lam=lam)
-                if not r: print('no branch', a, h, lam); continue
-                l, s = np.array([q['l'] for q in r]), np.array([q['sigma'] for q in r]); lT = l * (1 - lam)
+            for m in (1, 2):
+                r, w, bad = load('mit', float(a), 'partial', h, m=m)
+                if not r: print('no branch', a, h, m); continue
+                l, s = np.array([q['l'] for q in r]), np.array([q['sigma'] for q in r]); lT = l - [q['zone'] for q in r]
                 res = {}
                 for kind in ('cavity', 'vapour'):
                     res[kind] = [(p['l'], p['sigma'], float(np.interp(p['l'], l, s, left=np.nan, right=np.nan)), float(np.interp(p['l'], lT, s, left=np.nan, right=np.nan))) for p in M['angles'][a][kind]]
-                out['%s_H%g_lam%g' % (a, h, lam)] = dict(l=l.tolist(), sigma=s.tolist(), CL=[q['CL'] for q in r], CLwet=w['CL'], points=res)
+                out['%s_H%g_m%d' % (a, h, m)] = dict(l=l.tolist(), sigma=s.tolist(), CL=[q['CL'] for q in r], CLwet=w['CL'], points=res)
                 txt = '  '.join('%s: ratio xE %.3f (%.3f..%.3f) xT %.3f' % (k, np.nanmean([q[2] / q[1] for q in v]), np.nanmin([q[2] / q[1] for q in v]), np.nanmax([q[2] / q[1] for q in v]), np.nanmean([q[3] / q[1] for q in v])) for k, v in res.items() if v and np.isfinite([q[2] for q in v]).any())
-                print('alpha %-2s H %g lam %.2f n %2d rejected %d wetted CL %.3f  sigma(calc)/sigma(meas) at the measured length  %s' % (a, h, lam, len(r), bad, w['CL'], txt))
+                print('alpha %-2s H %g mesh %d n %2d rejected %d wetted CL %.3f  sigma(calc)/sigma(meas) at the measured length  %s' % (a, h, m, len(r), bad, w['CL'], txt))
     json.dump(out, open(D + '/../compare_mit.json', 'w'), indent=1)

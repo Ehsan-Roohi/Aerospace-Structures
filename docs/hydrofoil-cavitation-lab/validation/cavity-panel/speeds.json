@@ -1,5 +1,5 @@
 {
- "source": "solve_speed.py <U> <alpha> 1 [thickness] with cavpanel.py 0.2; NACA 0012 unless naca is given, water at 20 C and 1 atm, sigma = 198.33694/U^2, mesh factor 1. startedNearBrowserSolution: not from the search of solve_speed.py. The same solver was started from the detachment points and length of the browser solution, all shifted by one percent, and converged to the values given (from_start.py). For NACA 0004 at 8, 0006 at 4 and 0006 at 7 degrees it also started from the browser cavity shape, made two percent thinner (startguess.cjs).",
+ "source": "solve_speed.py <U> <alpha> 1 [thickness] with cavpanel.py, rounded cavity end (closure of version 0.4.0); NACA 0012 unless naca is given, water at 20 C and 1 atm, sigma = 198.33694/U^2, mesh factor 1. startedNearBrowserSolution: not from the search of solve_speed.py. The same solver was started from the detachment points and the length of the page solution, all shifted by one percent, and from its own rough cavity shape, and converged to the values given (check_solution.py).",
  "cases": [
   {
    "U": 10.0,
@@ -9,8 +9,8 @@
     {
      "regime": "wetted",
      "length": 0.0,
-     "CL": 0.4826031657893503,
-     "CD": -2.266167206638192e-06,
+     "CL": 0.4826031657892891,
+     "CD": -2.2661672065618643e-06,
      "sigma": 1.9833693879643177
     }
    ],
@@ -23,25 +23,27 @@
    "solutions": [
     {
      "regime": "partial",
-     "length": 0.18623212117222177,
-     "CL": 0.48629166871583407,
-     "CD": 0.002038736690850952,
-     "sigma": 1.269356329045035,
-     "nodes": 173,
-     "xDetachUpper": 0.006476216474025636,
-     "marginUpper": 0.0016835947595312817,
-     "marginLower": 1.1880658029615943
+     "length": 0.17306944861380222,
+     "CL": 0.4862515410661519,
+     "CD": 0.0020384388787039465,
+     "sigma": 1.2693563997025143,
+     "nodes": 216,
+     "xDetachUpper": 0.00647583966819892,
+     "zone": 0.0019012094059162137,
+     "marginUpper": 0.001683731131235433,
+     "marginLower": 1.188074030220727
     },
     {
      "regime": "upper",
-     "length": 1.0164167365484256,
-     "CL": 1.3780342918704171,
-     "CD": 0.09948898849051127,
-     "sigma": 1.2693564218112314,
-     "nodes": 167,
-     "xDetachUpper": 0.001582157860151531,
-     "marginUpper": 0.0036471826338231317,
-     "marginLower": 1.3977724599930783
+     "length": 1.0149666015586096,
+     "CL": 1.5024250140738342,
+     "CD": 0.1262189119459627,
+     "sigma": 1.2693566146342765,
+     "nodes": 179,
+     "xDetachUpper": 0.0013965452681815322,
+     "zone": 0.046878305010592154,
+     "marginUpper": 0.0034717326175446317,
+     "marginLower": 1.3202674917896462
     }
    ],
    "notes": []
@@ -53,25 +55,27 @@
    "solutions": [
     {
      "regime": "partial",
-     "length": 0.5993837935810787,
-     "CL": 0.5447188356930334,
-     "CD": 0.018445594955198756,
-     "sigma": 0.9699102009508571,
-     "nodes": 182,
-     "xDetachUpper": 0.005615128803182743,
-     "marginUpper": 0.001981410935425254,
-     "marginLower": 0.8955808446291964
+     "length": 0.5563937463859906,
+     "CL": 0.5441447140700599,
+     "CD": 0.018370689601917886,
+     "sigma": 0.9699101903407552,
+     "nodes": 192,
+     "xDetachUpper": 0.005619310997252964,
+     "zone": 0.01865145966215158,
+     "marginUpper": 0.0019798529663246356,
+     "marginLower": 0.8954550358987616
     },
     {
      "regime": "upper",
-     "length": 1.0778865144558036,
-     "CL": 1.041930051622242,
-     "CD": 0.09586665861386026,
-     "sigma": 0.9699100812493864,
+     "length": 1.0247956113832777,
+     "CL": 1.0813114467206866,
+     "CD": 0.10556334583201643,
+     "sigma": 0.9699103393386395,
      "nodes": 172,
-     "xDetachUpper": 0.003070081673258328,
-     "marginUpper": 0.003700835264797142,
-     "marginLower": 0.9932942125109253
+     "xDetachUpper": 0.002957877734532355,
+     "zone": 0.045360018081451604,
+     "marginUpper": 0.003707178713647785,
+     "marginLower": 0.6777415304785717
     }
    ],
    "notes": []
@@ -83,18 +87,19 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.1377276865475878,
-     "CL": 0.3701203987620197,
-     "CD": 0.05746494225339492,
-     "sigma": 0.4958421076222923,
-     "nodes": 173,
-     "xDetachUpper": 0.012338680780549166,
-     "marginUpper": 0.0016251014250516782,
-     "marginLower": 0.15494722100008151
+     "length": 1.0608083699831152,
+     "CL": 0.3649524841105253,
+     "CD": 0.057721272662678236,
+     "sigma": 0.49584196414769544,
+     "nodes": 179,
+     "xDetachUpper": 0.012428934352220294,
+     "zone": 0.03800516855756089,
+     "marginUpper": 0.0016087548358456605,
+     "marginLower": 0.07204411786000176
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.8376"
+    "no partial cavity: minimum sigma 0.8358"
    ]
   },
   {
@@ -104,18 +109,19 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.1452537383395203,
-     "CL": 0.3644679674847818,
-     "CD": 0.06015897095865464,
-     "sigma": 0.4958420180092633,
-     "nodes": 172,
-     "xDetachUpper": 0.011652473917116705,
-     "marginUpper": 0.001758739515996588,
-     "marginLower": 0.10375344741547532
+     "length": 1.0688129298077185,
+     "CL": 0.36017301457753376,
+     "CD": 0.06028597131148452,
+     "sigma": 0.49584233573940417,
+     "nodes": 180,
+     "xDetachUpper": 0.011716852994680647,
+     "zone": 0.03977550374321572,
+     "marginUpper": 0.001745064033667143,
+     "marginLower": 0.06412493904995564
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.8890"
+    "no partial cavity: minimum sigma 0.8872"
    ]
   },
   {
@@ -125,18 +131,19 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.1503362019049466,
-     "CL": 0.3607047376576384,
-     "CD": 0.06188408849492923,
-     "sigma": 0.4958423477651168,
-     "nodes": 172,
-     "xDetachUpper": 0.011220108745432472,
-     "marginUpper": 0.0018501944538544812,
-     "marginLower": 0.07515004728108376
+     "length": 1.0745091871124193,
+     "CL": 0.3572099398758713,
+     "CD": 0.061964286378955076,
+     "sigma": 0.495842331344845,
+     "nodes": 182,
+     "xDetachUpper": 0.011267929875377638,
+     "zone": 0.04093389188222979,
+     "marginUpper": 0.001840124974515689,
+     "marginLower": 0.059524072230657366
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.9239"
+    "no partial cavity: minimum sigma 0.9221"
    ]
   },
   {
@@ -146,18 +153,19 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.1560236296245483,
-     "CL": 0.35739507120402414,
-     "CD": 0.06356568916816106,
-     "sigma": 0.4958422842508623,
-     "nodes": 174,
-     "xDetachUpper": 0.010800537064481272,
-     "marginUpper": 0.0019470702738262347,
-     "marginLower": 0.06513399582441348
+     "length": 1.080500282238519,
+     "CL": 0.3544263785626087,
+     "CD": 0.06361981302865342,
+     "sigma": 0.4958423442147386,
+     "nodes": 183,
+     "xDetachUpper": 0.010838314042795564,
+     "zone": 0.04207656938034176,
+     "marginUpper": 0.0019381061214007733,
+     "marginLower": 0.0553914007923515
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.9594"
+    "no partial cavity: minimum sigma 0.9576"
    ]
   },
   {
@@ -167,18 +175,19 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.1656441130873672,
-     "CL": 0.353041602839444,
-     "CD": 0.06603471728024811,
-     "sigma": 0.49584207833886573,
-     "nodes": 174,
-     "xDetachUpper": 0.010198624954588509,
-     "marginUpper": 0.002127711916580788,
-     "marginLower": 0.056173544130943
+     "length": 1.0900517981704536,
+     "CL": 0.35057800375011555,
+     "CD": 0.06605779553733702,
+     "sigma": 0.49584260306590977,
+     "nodes": 183,
+     "xDetachUpper": 0.010229991163827173,
+     "zone": 0.04376511064078175,
+     "marginUpper": 0.0021168530662036833,
+     "marginLower": 0.05024275207372764
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 1.0135"
+    "no partial cavity: minimum sigma 1.0117"
    ]
   },
   {
@@ -188,18 +197,19 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.2270800751409519,
-     "CL": 0.33864826821568644,
-     "CD": 0.07789712880010678,
-     "sigma": 0.49584234338649424,
-     "nodes": 185,
-     "xDetachUpper": 0.007654359207801567,
-     "marginUpper": 0.002584223885884196,
-     "marginLower": 0.03330679460339736
+     "length": 1.1484443393116694,
+     "CL": 0.3373547263032585,
+     "CD": 0.07785394211936913,
+     "sigma": 0.4958423430581813,
+     "nodes": 184,
+     "xDetachUpper": 0.007670147334684654,
+     "zone": 0.051914336736062695,
+     "marginUpper": 0.0025816137221887914,
+     "marginLower": 0.03222290005648887
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 1.2995"
+    "no partial cavity: minimum sigma 1.2978"
    ]
   },
   {
@@ -209,18 +219,19 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.242733076185325,
-     "CL": 0.07952315880210548,
-     "CD": 0.04068720238805972,
-     "sigma": 0.31733758491517583,
-     "nodes": 193,
-     "xDetachUpper": 0.020179116112032595,
-     "marginUpper": 0.0007682556883275016,
-     "marginLower": 0.012013598581607443
+     "length": 1.1736019767845103,
+     "CL": 0.07894283253757098,
+     "CD": 0.040678042118661904,
+     "sigma": 0.31733910626349604,
+     "nodes": 196,
+     "xDetachUpper": 0.02020205412238861,
+     "zone": 0.0314449709940065,
+     "marginUpper": 0.0007674211892516603,
+     "marginLower": 0.011651213712556396
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.9239"
+    "no partial cavity: minimum sigma 0.9221"
    ]
   },
   {
@@ -230,18 +241,19 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.2480641038952927,
-     "CL": 0.0718596672206587,
-     "CD": 0.04003803450027251,
-     "sigma": 0.31231433425428845,
-     "nodes": 193,
-     "xDetachUpper": 0.02051330430717628,
-     "marginUpper": 0.0007506282352343074,
-     "marginLower": 0.0038893624380136327
+     "length": 1.1789220860933103,
+     "CL": 0.07132332142989589,
+     "CD": 0.040029564524683384,
+     "sigma": 0.3123218626718687,
+     "nodes": 196,
+     "xDetachUpper": 0.02053491490695611,
+     "zone": 0.03108312690050073,
+     "marginUpper": 0.0007500713963137784,
+     "marginLower": 0.003554314754667942
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.9239"
+    "no partial cavity: minimum sigma 0.9221"
    ]
   },
   {
@@ -250,9 +262,9 @@
    "sigma": 0.3050164379799028,
    "solutions": [],
    "notes": [
-    "no partial cavity: minimum sigma 0.9239",
-    "super, upper rejected: margins +7.3e-04 -7.9e-03, clearance +0.0e+00",
-    "super, both rejected: margins +6.7e-04 +1.5e-05, clearance -6.7e-03"
+    "no partial cavity: minimum sigma 0.9221",
+    "super, upper rejected: margins +7.2e-04 -8.2e-03, clearance +0.0e+00",
+    "super, both rejected: margins +6.7e-04 +1.5e-05, clearance -6.3e-03"
    ]
   },
   {
@@ -262,20 +274,23 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 1.2645935114596185,
-     "CL": 0.020706388617210136,
-     "CD": 0.03923321308473158,
-     "sigma": 0.2911539233586591,
-     "nodes": 185,
-     "xDetachUpper": 0.021979883289853046,
-     "xDetachLower": 0.1692099680923395,
-     "marginUpper": 0.0006705805835958145,
-     "marginLower": 1.9104465410979543e-05
+     "length": 1.1968359063192653,
+     "CL": 0.02070171109618545,
+     "CD": 0.03923189731270395,
+     "sigma": 0.2911538839008465,
+     "nodes": 200,
+     "xDetachUpper": 0.021981133395961694,
+     "xDetachLower": 0.16915482708242485,
+     "zone": 0.031034744262321362,
+     "marginUpper": 0.000670470817911939,
+     "marginLower": 1.922010993626877e-05,
+     "startedNearBrowserSolution": true
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.9239",
-    "super, upper rejected: margins +6.8e-04 -3.0e-02, clearance +0.0e+00"
+    "no partial cavity: minimum sigma 0.9221",
+    "super, upper rejected: margins +6.8e-04 -3.1e-02, clearance +0.0e+00",
+    "super, both: the length of the closure zone did not converge"
    ]
   },
   {
@@ -285,19 +300,20 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 1.9895796449642138,
-     "CL": 0.016247634712538813,
-     "CD": 0.035772617302683454,
-     "sigma": 0.22037464176618848,
-     "nodes": 213,
-     "xDetachUpper": 0.021431466307186512,
-     "xDetachLower": 0.13117764271796328,
-     "marginUpper": 0.0006835253612196279,
-     "marginLower": 3.345473334337434e-05
+     "length": 1.8958209783600266,
+     "CL": 0.0162456020694816,
+     "CD": 0.035771950608032975,
+     "sigma": 0.2203717007484809,
+     "nodes": 223,
+     "xDetachUpper": 0.02143208981775664,
+     "xDetachLower": 0.13115253273765307,
+     "zone": 0.030086846522800807,
+     "marginUpper": 0.0006838290582928952,
+     "marginLower": 3.4422887696727855e-05
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.9239",
+    "no partial cavity: minimum sigma 0.9221",
     "super, upper rejected: margins +4.8e-04 -1.4e-01, clearance +0.0e+00"
    ]
   },
@@ -308,19 +324,20 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 5.4358420947565795,
-     "CL": 0.010983131048977976,
-     "CD": 0.03139210921904784,
-     "sigma": 0.12395999908270672,
-     "nodes": 343,
-     "xDetachUpper": 0.022930573380895672,
-     "xDetachLower": 0.09823413858445428,
-     "marginUpper": 0.0005920410794173492,
-     "marginLower": 5.5596022985326954e-05
+     "length": 5.246586745295012,
+     "CL": 0.010982770790115014,
+     "CD": 0.031392143391047206,
+     "sigma": 0.12396396985532454,
+     "nodes": 332,
+     "xDetachUpper": 0.022930415159719813,
+     "xDetachLower": 0.09823189354633881,
+     "zone": 0.0287908594869596,
+     "marginUpper": 0.0005930723422644668,
+     "marginLower": 5.5643618940726114e-05
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.8376",
+    "no partial cavity: minimum sigma 0.8358",
     "super, upper rejected: margins +2.5e-04 -3.1e-01, clearance +0.0e+00"
    ]
   },
@@ -331,19 +348,20 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 5.4899859625658465,
-     "CL": 0.012075813607436857,
-     "CD": 0.031715805361765756,
-     "sigma": 0.12396109804358857,
-     "nodes": 344,
-     "xDetachUpper": 0.02159831980583646,
-     "xDetachLower": 0.1043214708622427,
-     "marginUpper": 0.0006556197714779888,
-     "marginLower": 5.2117261175377294e-05
+     "length": 5.298843032255691,
+     "CL": 0.012075389197647593,
+     "CD": 0.03171580025167734,
+     "sigma": 0.12396466331377831,
+     "nodes": 334,
+     "xDetachUpper": 0.02159827778644061,
+     "xDetachLower": 0.10431848370417256,
+     "zone": 0.02910472029346061,
+     "marginUpper": 0.0006564809049578457,
+     "marginLower": 5.219351888752222e-05
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.8890",
+    "no partial cavity: minimum sigma 0.8872",
     "super, upper rejected: margins +3.0e-04 -3.0e-01, clearance +0.0e+00"
    ]
   },
@@ -354,19 +372,20 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 5.52908895434853,
-     "CL": 0.012824636486163749,
-     "CD": 0.031947185980118704,
-     "sigma": 0.12395747840284543,
-     "nodes": 345,
-     "xDetachUpper": 0.020757837446001685,
-     "xDetachLower": 0.10858005144377628,
-     "marginUpper": 0.000701099491085877,
-     "marginLower": 4.68069517969294e-05
+     "length": 5.3362687127898445,
+     "CL": 0.012824294066713905,
+     "CD": 0.03194733539585521,
+     "sigma": 0.12396540846793913,
+     "nodes": 335,
+     "xDetachUpper": 0.020757860578938307,
+     "xDetachLower": 0.10856914305828076,
+     "zone": 0.029329657967369832,
+     "marginUpper": 0.000701925157185368,
+     "marginLower": 4.798667500272025e-05
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.9239",
+    "no partial cavity: minimum sigma 0.9221",
     "super, upper rejected: margins +3.3e-04 -2.9e-01, clearance +0.0e+00"
    ]
   },
@@ -377,19 +396,20 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 5.57013137117865,
-     "CL": 0.01359085678821094,
-     "CD": 0.032191691386074604,
-     "sigma": 0.1239561144946153,
-     "nodes": 346,
-     "xDetachUpper": 0.019953259825483276,
-     "xDetachLower": 0.11296586131732707,
-     "marginUpper": 0.0007493870320163243,
-     "marginLower": 4.434214252779789e-05
+     "length": 5.375798693650732,
+     "CL": 0.013590528753311753,
+     "CD": 0.03219188992031374,
+     "sigma": 0.12396550772360859,
+     "nodes": 336,
+     "xDetachUpper": 0.0199533825304323,
+     "xDetachLower": 0.11294927415263407,
+     "zone": 0.02956713425358639,
+     "marginUpper": 0.0007500495852303946,
+     "marginLower": 4.617473834933605e-05
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 0.9594",
+    "no partial cavity: minimum sigma 0.9576",
     "super, upper rejected: margins +3.6e-04 -2.8e-01, clearance +0.0e+00"
    ]
   },
@@ -400,19 +420,20 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 5.635141864157664,
-     "CL": 0.014777069649429007,
-     "CD": 0.032594051700559984,
-     "sigma": 0.12396056669173294,
-     "nodes": 349,
-     "xDetachUpper": 0.018809626617806913,
-     "xDetachLower": 0.11981607721746187,
-     "marginUpper": 0.000804099096710198,
-     "marginLower": 4.1333884381877795e-05
+     "length": 5.438752609565084,
+     "CL": 0.014776645809037668,
+     "CD": 0.032594161409172796,
+     "sigma": 0.1239681397789314,
+     "nodes": 339,
+     "xDetachUpper": 0.018809696758104115,
+     "xDetachLower": 0.1198048796547624,
+     "zone": 0.02994727153934529,
+     "marginUpper": 0.0008049382576131858,
+     "marginLower": 4.232024830419512e-05
     }
    ],
    "notes": [
-    "no partial cavity: minimum sigma 1.0135",
+    "no partial cavity: minimum sigma 1.0117",
     "super, upper rejected: margins +4.0e-04 -2.7e-01, clearance +0.0e+00"
    ]
   },
@@ -424,17 +445,20 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.115500477765994,
-     "CL": 0.565552389443025,
-     "CD": 0.037830527599658645,
-     "sigma": 0.49584234690369944,
-     "nodes": 226,
-     "xDetachUpper": 0.00012267298611042717,
-     "marginUpper": 0.0019642428287487412,
-     "marginLower": 0.23320813203082635
+     "length": 1.0439267983401366,
+     "CL": 0.5619434519009365,
+     "CD": 0.03788521916807025,
+     "sigma": 0.4958423471249791,
+     "nodes": 236,
+     "xDetachUpper": 0.00012370992570998775,
+     "zone": 0.024785622251457647,
+     "marginUpper": 0.0019704347442897063,
+     "marginLower": 0.0946408608657443
     }
    ],
-   "notes": []
+   "notes": [
+    "no partial cavity: minimum sigma 0.6306"
+   ]
   },
   {
    "naca": "0006",
@@ -444,19 +468,24 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 3.3959868910228073,
-     "CL": 0.05479635416111803,
-     "CD": 0.019388893497856552,
-     "sigma": 0.12396064679331786,
-     "nodes": 307,
-     "xDetachUpper": 0.0022954724635467464,
-     "xDetachLower": 0.9340556950848891,
-     "marginUpper": 0.0016455961629229243,
-     "marginLower": 2.40626907932473e-06,
+     "length": 3.2756243334700863,
+     "CL": 0.05478605394741831,
+     "CD": 0.019387590472528794,
+     "sigma": 0.12396058680628519,
+     "nodes": 315,
+     "xDetachUpper": 0.002295685253009996,
+     "xDetachLower": 0.9339690509931621,
+     "zone": 0.01780168749527632,
+     "marginUpper": 0.0016456016074495317,
+     "marginLower": 2.397193076930648e-06,
      "startedNearBrowserSolution": true
     }
    ],
-   "notes": []
+   "notes": [
+    "no partial cavity: minimum sigma 1.2677",
+    "super, upper rejected: margins +1.6e-03 -2.0e-03, clearance +0.0e+00",
+    "super, both: cold start failed"
+   ]
   },
   {
    "naca": "0009",
@@ -466,14 +495,27 @@
    "solutions": [
     {
      "regime": "partial",
-     "length": 0.06867927899164235,
-     "CL": 0.23595911512796278,
-     "CD": 4.216622047354193e-06,
-     "sigma": 0.7747536048636077,
-     "nodes": 180,
-     "xDetachUpper": 0.009309675946149815,
-     "marginUpper": 0.0006082759100949353,
-     "marginLower": 0.6484259061423796
+     "length": 0.06455857586494257,
+     "CL": 0.23595736548424842,
+     "CD": 5.207498066057276e-06,
+     "sigma": 0.774753574442288,
+     "nodes": 265,
+     "xDetachUpper": 0.009309412178350554,
+     "zone": 5.834948032082431e-05,
+     "marginUpper": 0.0006081802686270787,
+     "marginLower": 0.6484345459788254
+    },
+    {
+     "regime": "upper",
+     "length": 1.0120099054062672,
+     "CL": 0.9061537723388523,
+     "CD": 0.048685239818486395,
+     "sigma": 0.7747537009941359,
+     "nodes": 185,
+     "xDetachUpper": 0.0019398616334806002,
+     "zone": 0.02385617699242179,
+     "marginUpper": 0.0031682691804082452,
+     "marginLower": 0.7361087541779421
     }
    ],
    "notes": []
@@ -486,19 +528,24 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 7.890903870450687,
-     "CL": 0.04853986796451602,
-     "CD": 0.04633350189732379,
-     "sigma": 0.12396061855942087,
-     "nodes": 442,
-     "xDetachUpper": 0.006533250336562773,
-     "xDetachLower": 0.35022860984647963,
-     "marginUpper": 0.002295789104353352,
-     "marginLower": 6.595438860612646e-06,
+     "length": 7.621966419012236,
+     "CL": 0.04853724980797648,
+     "CD": 0.04633270610281934,
+     "sigma": 0.12396057506271085,
+     "nodes": 417,
+     "xDetachUpper": 0.006533547163415739,
+     "xDetachLower": 0.3502047151960346,
+     "zone": 0.04339455975616847,
+     "marginUpper": 0.0022954932710663734,
+     "marginLower": 6.599259825712522e-06,
      "startedNearBrowserSolution": true
     }
    ],
-   "notes": []
+   "notes": [
+    "no partial cavity: minimum sigma 2.1613",
+    "super, upper rejected: margins +2.3e-03 -6.2e-02, clearance +0.0e+00",
+    "super, both rejected: margins +2.3e-03 +6.5e-06, clearance -1.7e-08"
+   ]
   },
   {
    "naca": "0015",
@@ -508,18 +555,22 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 2.9242599537555884,
-     "CL": 0.023846727414072028,
-     "CD": 0.05299049495769785,
-     "sigma": 0.2203745558082646,
-     "nodes": 252,
-     "xDetachUpper": 0.02140769060533857,
-     "xDetachLower": 0.15286801241109144,
-     "marginUpper": 0.0008441799368696934,
-     "marginLower": 3.812747653797466e-05
+     "length": 2.786961498142615,
+     "CL": 0.023844294500078612,
+     "CD": 0.05298973323288264,
+     "sigma": 0.22037440579205425,
+     "nodes": 248,
+     "xDetachUpper": 0.02140871362097952,
+     "xDetachLower": 0.15285321163855276,
+     "zone": 0.04467877596860597,
+     "marginUpper": 0.0008441745540599399,
+     "marginLower": 3.837772788051197e-05
     }
    ],
-   "notes": []
+   "notes": [
+    "no partial cavity: minimum sigma 1.3327",
+    "super, upper rejected: margins +5.5e-04 -2.3e-01, clearance +0.0e+00"
+   ]
   },
   {
    "naca": "0018",
@@ -529,17 +580,20 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.140667018079301,
-     "CL": 0.9416262370782715,
-     "CD": 0.20448076934843776,
-     "sigma": 1.0119231697679618,
-     "nodes": 172,
-     "xDetachUpper": 0.008716699953934664,
-     "marginUpper": 0.002989084235743622,
-     "marginLower": 0.5003957245460358
+     "length": 1.0718202276275421,
+     "CL": 0.9365548950075853,
+     "CD": 0.20668621728191156,
+     "sigma": 1.0119194706160646,
+     "nodes": 160,
+     "xDetachUpper": 0.00875746448241025,
+     "zone": 0.0895071629884351,
+     "marginUpper": 0.0029786171730252775,
+     "marginLower": 0.26798118788949843
     }
    ],
-   "notes": []
+   "notes": [
+    "no partial cavity: minimum sigma 1.7572"
+   ]
   },
   {
    "naca": "0020",
@@ -549,29 +603,33 @@
    "solutions": [
     {
      "regime": "partial",
-     "length": 0.30376089669047945,
-     "CL": 0.5162336842049746,
-     "CD": 0.0014532982869544797,
-     "sigma": 1.3158023535535932,
-     "nodes": 187,
-     "xDetachUpper": 0.03883718696766057,
-     "marginUpper": 0.00013073871050117702,
-     "marginLower": 1.0213478925500459,
+     "length": 0.2845895373409009,
+     "CL": 0.5161882333990492,
+     "CD": 0.0014429150702886667,
+     "sigma": 1.3158008367285698,
+     "nodes": 242,
+     "xDetachUpper": 0.03883574659091948,
+     "zone": 0.0013700712592987043,
+     "marginUpper": 0.00012983311802683417,
+     "marginLower": 1.0213943764669753,
      "startedNearBrowserSolution": true
     },
     {
      "regime": "upper",
-     "length": 1.0194986633341847,
-     "CL": 1.302276490517684,
-     "CD": 0.12113930658787331,
-     "sigma": 1.3158008343294911,
-     "nodes": 156,
-     "xDetachUpper": 0.015306055535253221,
-     "marginUpper": 0.001805987366627182,
-     "marginLower": 1.2475331175297422
+     "length": 1.015391772159032,
+     "CL": 1.4226320322511565,
+     "CD": 0.15610570127615878,
+     "sigma": 1.3158060166125374,
+     "nodes": 165,
+     "xDetachUpper": 0.014067324209381754,
+     "zone": 0.056439038373612326,
+     "marginUpper": 0.0019614397277738504,
+     "marginLower": 1.268661629074734
     }
    ],
-   "notes": []
+   "notes": [
+    "partial: Newton line search failed at iteration 16"
+   ]
   },
   {
    "naca": "0020",
@@ -581,18 +639,22 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 2.59364319840263,
-     "CL": 0.04553244165381348,
-     "CD": 0.09739055641376357,
-     "sigma": 0.3173391533215637,
-     "nodes": 243,
-     "xDetachUpper": 0.02081917978466136,
-     "xDetachLower": 0.22231979259804224,
-     "marginUpper": 0.0009704047617549172,
-     "marginLower": 3.250067261406642e-05
+     "length": 2.451769842051876,
+     "CL": 0.04552377092566626,
+     "CD": 0.09738741186146208,
+     "sigma": 0.3173393626611891,
+     "nodes": 235,
+     "xDetachUpper": 0.020821256554548338,
+     "xDetachLower": 0.22228667205649136,
+     "zone": 0.07678195098368135,
+     "marginUpper": 0.0009702110660669838,
+     "marginLower": 3.214063057721539e-05
     }
    ],
-   "notes": []
+   "notes": [
+    "no partial cavity: minimum sigma 2.1826",
+    "super, upper rejected: margins +8.3e-04 -2.0e-01, clearance +0.0e+00"
+   ]
   },
   {
    "naca": "0004",
@@ -602,18 +664,21 @@
    "solutions": [
     {
      "regime": "upper",
-     "length": 1.8155984408533057,
-     "CL": 0.31328744017737864,
-     "CD": 0.05576591890574069,
-     "sigma": 0.3173388414832552,
-     "nodes": 282,
-     "xDetachUpper": 6.775890952911395e-05,
-     "marginUpper": 0.0013091509361797815,
-     "marginLower": 0.011392239425522588,
+     "length": 1.7181499612305884,
+     "CL": 0.3131813304323748,
+     "CD": 0.05575191490616485,
+     "sigma": 0.3173391020727141,
+     "nodes": 288,
+     "xDetachUpper": 6.78234176021386e-05,
+     "zone": 0.043318601296967615,
+     "marginUpper": 0.0013097768784038344,
+     "marginLower": 0.0113772700428445,
      "startedNearBrowserSolution": true
     }
    ],
-   "notes": []
+   "notes": [
+    "solve_speed.py found no solution"
+   ]
   },
   {
    "naca": "0006",
@@ -623,19 +688,24 @@
    "solutions": [
     {
      "regime": "both",
-     "length": 3.30759867137543,
-     "CL": 0.015898177102511957,
-     "CD": 0.011948087650255991,
-     "sigma": 0.09794415544536972,
-     "nodes": 285,
-     "xDetachUpper": 0.005231654337545437,
-     "xDetachLower": 0.22808458028300638,
-     "marginUpper": 0.0009442735316735895,
-     "marginLower": 5.707567866330976e-06,
+     "length": 3.2036018744697086,
+     "CL": 0.015897140556014083,
+     "CD": 0.011947887175845872,
+     "sigma": 0.09794416590546007,
+     "nodes": 301,
+     "xDetachUpper": 0.005231894063984167,
+     "xDetachLower": 0.2280667108639313,
+     "zone": 0.011201119393999186,
+     "marginUpper": 0.000944029976142291,
+     "marginLower": 5.700216352488852e-06,
      "startedNearBrowserSolution": true
     }
    ],
-   "notes": []
+   "notes": [
+    "no partial cavity: minimum sigma 0.8475",
+    "super, upper rejected: margins +8.6e-04 -3.8e-02, clearance +0.0e+00",
+    "super, both: cold start failed"
+   ]
   },
   {
    "naca": "0006",
@@ -645,18 +715,21 @@
    "solutions": [
     {
      "regime": "partial",
-     "length": 0.5260584626756591,
-     "CL": 0.9480309105666759,
-     "CD": 0.07994282328833607,
-     "sigma": 1.6391482537778876,
-     "nodes": 217,
-     "xDetachUpper": 7.65758076835652e-06,
-     "marginUpper": 0.00217735772212313,
-     "marginLower": 1.7577899146287486,
+     "length": 0.4964998972111693,
+     "CL": 0.9476016826920485,
+     "CD": 0.079886872611653,
+     "sigma": 1.6391482539362152,
+     "nodes": 216,
+     "xDetachUpper": 7.636808623815147e-06,
+     "zone": 0.056981561152500984,
+     "marginUpper": 0.002177198496419397,
+     "marginLower": 1.757714603882547,
      "startedNearBrowserSolution": true
     }
    ],
-   "notes": []
+   "notes": [
+    "solve_speed.py found no solution"
+   ]
   }
  ]
 }

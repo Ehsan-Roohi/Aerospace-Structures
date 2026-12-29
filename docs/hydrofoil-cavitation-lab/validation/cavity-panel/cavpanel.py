@@ -443,8 +443,8 @@ class CavityProblem:
     def _law(self):
         self.gam[self.li] = self.qc * (self.G0 + self.A * self.G1)
 
-    def init_gamma(self):
-        """Wall speeds that best satisfy tangency for the starting shape."""
+    def init_gamma(self, edge=False):
+        """Wall speeds that best satisfy tangency for the starting shape; 'edge' adds the condition for the speed close to a wetted trailing edge."""
         self._law()
         C = influence(self.X, tunnel=self.tunnel)
         n = len(self.X) - 1
@@ -456,6 +456,11 @@ class CavityProblem:
             w = list(self.wet)
             k[0, w.index(0)] = k[0, w.index(n)] = 1
             A, b = np.vstack([A, k]), np.r_[b, 0.0]
+            if edge:
+                k = np.zeros((1, A.shape[1]))
+                for i, c in ((0, 1), (1, -2), (2, 1), (n, -1), (n - 1, 2), (n - 2, -1)):
+                    k[0, w.index(i)] = c
+                A, b = np.vstack([A, k]), np.r_[b, 0.0]
         z = np.linalg.lstsq(A, b, rcond=None)[0]
         self.gam[self.wet] = z[:-1]
         self.psi0 = z[-1]
@@ -516,8 +521,9 @@ class CavityProblem:
     def restore(self, st):
         self.X, self.gam, self.qc, self.psi0, self.A = st[0].copy(), st[1].copy(), st[2], st[3], st[4]
 
-    def solve(self, tol=1e-11, maxit=60, dmax=0.03, verbose=False):
-        """Damped Newton; dmax limits the cavity displacement per iteration."""
+    def solve(self, tol=1e-11, maxit=60, dmax=0.03, verbose=False, floor=0.0):
+        """Damped Newton; dmax limits the cavity displacement per iteration.  A residual below 'floor' is accepted
+        when it does not fall any more: long cavities and small closure zones reach rounding error above 1e-11."""
         r = self.residual()
         res = float(np.max(np.abs(r)))
         self.history = [res]
@@ -526,6 +532,8 @@ class CavityProblem:
             if res < tol:
                 break
             if it >= 20 and res > 0.3 * min(self.history[:-8]):
+                if res < floor:
+                    break
                 raise RuntimeError('Newton stopped making progress: residual %.3e' % res)
             dz = np.linalg.solve(self.jacobian(), -r)
             f, grow = 1.0, 1.5 if it < 8 else None             # late steps must lower the residual
@@ -544,6 +552,8 @@ class CavityProblem:
                 self.restore(st)
                 f *= 0.5
             else:
+                if res < floor:
+                    break
                 raise RuntimeError('Newton line search failed at iteration %d' % it)
             res = float(np.max(np.abs(r)))
             self.history.append(res)
@@ -553,6 +563,69 @@ class CavityProblem:
         if not self.converged:
             raise RuntimeError('Newton did not converge: residual %.3e' % res)
         return self
+
+
+# ----------------------------------------------------------------------------- closure with a rounded end
+CELLS = 10                                                     # cells in the closure zone on the standard mesh
+POINT, POINT_CELL = 1e-5, 3e-5                                 # a zone on the wall shorter than POINT is left out; cell at such an end
+
+
+def slow(xi):
+    """Speed in the closure zone of a rounded end, relative to the cavity speed: the rear of a round body."""
+    return np.sqrt(np.maximum(0.0, 1 - np.clip(xi, 0.0, 1.0) ** 2))
+
+
+def zone_stations(zone, m, reach=None):
+    """Distances from the end, 0 to zone (or to the shorter reach), equally spaced in angle."""
+    k = max(3, int(round(CELLS * m)))
+    a = 0.5 * np.pi if reach is None or reach >= zone else np.arccos(1 - reach / zone)
+    return zone * (1 - np.cos(a * np.arange(k + 1) / k))
+
+
+def fit_zone(solve, zone, tol=1e-8, maxit=25):
+    """solve(zone) -> problem with a closure zone of that length; p.fit is the length that suits its thickness.
+    Finds the zone with p.fit = zone by the secant method in ln(zone).  A zone too short to matter is left out (p.zone = 0).
+    Newton's method can fail when the zone is far too short for the cavity, not when it is too long: longer ones are tried then."""
+    old, fails = None, 0
+    for _ in range(maxit):
+        try:
+            p = solve(zone)
+        except (RuntimeError, np.linalg.LinAlgError):
+            fails += 1
+            if fails > 5:
+                raise
+            zone, old = max(1.7 * zone, 2 * POINT), None
+            continue
+        if not p.fit > 0:
+            raise RuntimeError('the cavity has no thickness at the closure zone')
+        if p.zone == 0:
+            if p.fit < 1.5 * POINT:
+                return p
+            zone, old = p.fit, None
+            continue
+        f = np.log(p.fit / zone)
+        if abs(f) < max(tol, 1e-10 / zone):                    # Newton's method leaves about 1e-11 in the thickness
+            return p
+        slope = -0.8 if old is None or old[0] == zone else (f - old[1]) / np.log(zone / old[0])
+        old = zone, f
+        zone = zone * np.exp(np.clip(-f / min(slope, -0.1), -0.4, 0.4))
+    raise RuntimeError('the length of the closure zone did not converge')
+
+
+def along(t):
+    """Abscissa for shapes with a round end, whose thickness goes like the root of the distance from the end."""
+    return 1 - np.sqrt(np.maximum(0.0, 1 - np.asarray(t, float)))
+
+
+def smooth(x, xp, fp):
+    """np.interp with cubics: the slope at a point is that of the parabola through it and its neighbours."""
+    x, xp, fp = np.clip(np.asarray(x, float), xp[0], xp[-1]), np.asarray(xp, float), np.asarray(fp, float)
+    d = np.diff(xp)
+    s = np.diff(fp) / d
+    g = np.r_[s[0], s[:-1] + np.diff(s) * d[:-1] / (d[:-1] + d[1:]), s[-1]]
+    k = np.clip(np.searchsorted(xp, x, side='right') - 1, 0, len(d) - 1)
+    h, t = d[k], (x - xp[k]) / d[k]
+    return fp[k] + h * t * (g[k] + t * ((3 * s[k] - 2 * g[k] - g[k + 1]) + t * (g[k] + g[k + 1] - 2 * s[k])))
 
 
 # ----------------------------------------------------------------------------- supercavity
@@ -607,7 +680,7 @@ def settle_tail(p, seen=1e-5, **kw):
 
 def supercavity(wall, alpha, sDu, sDl, length, m=1.0, lam=0.15, amp=0.6, nu=1.0, guess=None,
                 hD=0.0006, hN=0.003, hw=0.03, hc=0.06, hE=0.006, growth=0.12, sigma0=None,
-                hrel=None, tunnel=None, verbose=False, **kw):
+                hrel=None, tunnel=None, verbose=False, closure='linear', zone=None, **kw):
     """Cavity that detaches at sDu (upper) and sDl (lower) and closes behind the section.
 
     Closure: from x = xT = length - lam*(length - xD), xD being the front-most detachment, the surface speed falls linearly
@@ -615,25 +688,52 @@ def supercavity(wall, alpha, sDu, sDl, length, m=1.0, lam=0.15, amp=0.6, nu=1.0,
     hrel limits the cell at a detachment point to that fraction of its distance from the forward-most point.
     'length' is the end of the computational contour; when the surfaces meet earlier, the
     remainder is a zero-thickness tail whose two sheets cancel exactly, so the solution up to
-    the meeting point is the solution of the problem without tail (see cavity_end)."""
+    the meeting point is the solution of the problem without tail (see cavity_end).
+
+    closure='round' (version 0.4.0): the speed is constant up to a zone at the end and falls there as
+    q = qc*sqrt(1 - xi**2) to a stagnation point; the zone is half as long as the cavity is thick where it
+    starts.  lam, amp and nu are not used then.  'zone' prescribes the length of the zone instead."""
+    if closure == 'round' and zone is None:
+        o = dict(m=m, hD=hD, hN=hN, hw=hw, hc=hc, hE=hE, growth=growth, hrel=hrel, tunnel=tunnel, verbose=verbose, **kw)
+        mem = dict(g=guess)
+        if guess is None or 'zone' not in guess:               # start from the linear law
+            mem['g'] = rounded_guess(supercavity(wall, alpha, sDu, sDl, length, guess=guess, sigma0=sigma0, **o))
+
+        def run(z):
+            p = supercavity(wall, alpha, sDu, sDl, length, guess=mem['g'], closure='round', zone=z, **o)
+            mem['g'] = super_guess(p)
+            return p
+        return fit_zone(run, mem['g']['zone'])
     pu, pl = wall.pos(sDu), wall.pos(sDl)
     hu, hl = (min(hD, hrel * abs(sDu - wall.sTip)), min(hD, hrel * abs(sDl - wall.sTip))) if hrel else (hD, hD)
     sw = spaced(sDu, sDl, [(sDu, hu), (0.0, hN), (sDl, hl)], hw, growth, m)
     Lu, Ll = length - pu[0], length - pl[0]
-    xT = length - lam * max(Lu, Ll)                          # front-most detachment: the mirrored section gives the mirrored cavity
+    xT = length - (lam * max(Lu, Ll) if zone is None else zone)      # front-most detachment: the mirrored section gives the mirrored cavity
     # Both surfaces share their stations behind xc: where they coincide (zero-thickness tail),
     # unequal nodes would make the two polylines cross and Newton's method stall.
     x1 = max(1.0, pu[0], pl[0])
     xc = max(xT, x1 + 0.1 * (length - x1))
-    aft = spaced(length, xc, [(length, hE), (xT, 4 * hE)], hc, growth, m)
-    xu = np.r_[aft, spaced(xc, pu[0], [(pu[0], hu), (length, hE), (xT, 4 * hE)], hc, growth, m)[1:]]
-    xl = np.r_[spaced(pl[0], xc, [(pl[0], hl), (length, hE), (xT, 4 * hE)], hc, growth, m)[:-1], aft[::-1]]
+    if zone is None:
+        ends = [(length, hE), (xT, 4 * hE)]
+        aft = spaced(length, xc, ends, hc, growth, m)
+    else:                                                      # common stations in the zone, and ahead of it as far as x1 allows
+        cap = length - zone_stations(zone, m)
+        ends = [(xT, (cap[-2] - cap[-1]) * m)]
+        xc = max(x1 + 0.1 * (length - x1), xT - 6 * zone)
+        aft = np.r_[cap, spaced(xT, xc, ends, hc, growth, m)[1:]] if xc < xT - zone else cap
+        xc = float(aft[-1])
+    xu = np.r_[aft, spaced(xc, pu[0], [(pu[0], hu)] + ends, hc, growth, m)[1:]]
+    if zone is None or xT - pl[0] > 0.3 * zone:
+        xl = np.r_[spaced(pl[0], xc, [(pl[0], hl)] + ends, hc, growth, m)[:-1], aft[::-1]]
+    else:                                                      # the lower surface starts inside the zone, or close ahead of it
+        xl = length - zone_stations(max(zone, Ll), m, Ll)[::-1]
     f = lambda x: np.where(x > xT, (np.maximum(x - xT, 0) / (length - xT)) ** nu, 0.0)
     tu, tl = (xu - pu[0]) / Lu, (xl - pl[0]) / Ll
     if guess is not None:
         yE, qc = guess['yE'], guess['qc']
-        yu = np.interp(tu, guess['tu'], guess['du']) + pu[1] + (yE - pu[1]) * tu
-        yl = np.interp(tl, guess['tl'], guess['dl']) + pl[1] + (yE - pl[1]) * tl
+        shape = (lambda v, a, b: smooth(along(v), along(a), b)) if 'zone' in guess else np.interp
+        yu = shape(tu, guess['tu'], guess['du']) + pu[1] + (yE - pu[1]) * tu
+        yl = shape(tl, guess['tl'], guess['dl']) + pl[1] + (yE - pl[1]) * tl
     else:
         s0 = 0.5 if sigma0 is None else sigma0
         yE, qc = pl[1] + 0.6 * np.tan(alpha) * Ll, np.sqrt(1 + s0)
@@ -647,16 +747,27 @@ def supercavity(wall, alpha, sDu, sDl, length, m=1.0, lam=0.15, amp=0.6, nu=1.0,
     n = len(X) - 1
     iDu = len(U) - 1
     iDl = iDu + len(W) - 1
-    law = {i: (-1.0, float(f(X[i, 0]))) for i in range(0, iDu + 1)}
-    law.update({i: (1.0, -float(f(X[i, 0]))) for i in range(iDl, n + 1)})
+    if zone is None:
+        law = {i: (-1.0, float(f(X[i, 0]))) for i in range(0, iDu + 1)}
+        law.update({i: (1.0, -float(f(X[i, 0]))) for i in range(iDl, n + 1)})
+    else:
+        q = slow((X[:, 0] - xT) / zone)
+        law = {i: (-float(q[i]) if i <= iDu else float(q[i]), 0.0) for i in [*range(0, iDu + 1), *range(iDl, n + 1)]}
     move = [((i,), (0.0, 1.0)) for i in range(1, iDu)] + [((i,), (0.0, 1.0)) for i in range(iDl + 1, n)]
     move.append(((0, n), (0.0, 1.0)))
     p = CavityProblem(X, alpha, np.arange(iDu + 1, iDl), law, move, False, False, A=amp, qc=qc, tunnel=tunnel)
-    p.init_gamma()
-    p.solve(verbose=verbose, **kw)
+    p.init_gamma(edge=zone is not None)
+    p.solve(verbose=verbose, **(kw if zone is None else {'floor': 1e-9, **kw}))
     p.kind, p.iDu, p.iDl, p.sw, p.wall = 'super', iDu, iDl, sw, wall
-    settle_tail(p, verbose=verbose, **kw)
-    p.length, p.lam, p.nu, p.sDu, p.sDl, p.xT = length, lam, nu, sDu, sDl, xT
+    p.length, p.lam, p.nu, p.sDu, p.sDl, p.xT, p.closure, p.zone = length, lam, nu, sDu, sDl, xT, closure, zone
+    if zone is None:
+        settle_tail(p, verbose=verbose, **kw)
+    else:
+        x = cap[1:]                                            # thickness in the zone; ahead of its first node the lower surface has the height of that node
+        t = p.X[1:len(cap), 1] - np.interp(x, p.X[iDl:, 0], p.X[iDl:, 1])
+        if not np.all(t > 0):
+            raise RuntimeError('the surfaces cross at the rounded end')
+        p.fit, p.A = 0.5 * float(t[-1]), 0.0
     return p
 
 
@@ -669,26 +780,78 @@ def super_guess(p):
     tl = (B[:, 0] - B[0, 0]) / (B[-1, 0] - B[0, 0])
     du = U[:, 1] - (U[-1, 1] + (yE - U[-1, 1]) * tu)
     dl = B[:, 1] - (B[0, 1] + (yE - B[0, 1]) * tl)
-    return dict(tu=tu[::-1], du=du[::-1], tl=tl, dl=dl, yE=yE, qc=p.qc)
+    return dict(tu=tu[::-1], du=du[::-1], tl=tl, dl=dl, yE=yE, qc=p.qc, **({} if p.zone is None else dict(zone=p.zone)))
+
+
+def rounded_guess(p):
+    """The shape of a supercavity with the linear law, given a round end at the same place: behind the start of the
+    recovery zone the thickness goes like the root of the distance from the end."""
+    g, xu, yu, xl, yl, L = super_guess(p), p.X[:p.iDu + 1, 0][::-1], p.X[:p.iDu + 1, 1][::-1], p.X[p.iDl:, 0], p.X[p.iDl:, 1], p.length
+    x0 = max(p.xT, 1.0 + 0.2 * (L - 1.0), xl[0])
+    up, lo = (lambda v: np.interp(v, xu, yu)), (lambda v: np.interp(v, xl, yl))
+    half = 0.5 * float(up(x0) - lo(x0))
+    zone = min(0.6 * half, 0.5 * (L - x0))
+    a = L - (L - x0) * (1 - np.linspace(0, 1, 60)) ** 2          # stations behind x0, closer together at the end
+    h, mean = half * np.sqrt((L - a) / (L - x0)), 0.5 * (up(a) + lo(a))
+    Xu, Yu = np.r_[xu[xu < x0], a], np.r_[yu[xu < x0], mean + h]
+    Xl, Yl = np.r_[xl[xl < x0], a], np.r_[yl[xl < x0], mean - h]
+    if xl[0] >= x0:
+        Yl[0] = yl[0]
+    yE = float(mean[-1])
+    tu, tl = (Xu - Xu[0]) / (L - Xu[0]), (Xl - Xl[0]) / (L - Xl[0])
+    g.update(tu=tu, du=Yu - (Yu[0] + (yE - Yu[0]) * tu), tl=tl, dl=Yl - (Yl[0] + (yE - Yl[0]) * tl), yE=yE, zone=float(zone))
+    return g
 
 
 # ----------------------------------------------------------------------------- partial cavity
 def partial_cavity(wall, alpha, sD, sE, m=1.0, lam=0.15, nu=1.0, guess=None,
                    hD=0.0008, hN=0.004, hw=0.03, hc=0.015, hE=0.004, hT=0.004, growth=0.12,
-                   sigma0=1.0, hrel=None, tunnel=None, verbose=False, **kw):
+                   sigma0=1.0, hrel=None, tunnel=None, verbose=False, closure='linear', zone=None, **kw):
     """Upper-side cavity from sD to the reattachment point sE; the recovery amplitude is an
-    unknown, fixed by finite velocity at the reattachment point."""
+    unknown, fixed by finite velocity at the reattachment point.
+
+    closure='round' (version 0.4.0): the speed is constant up to a zone at the end and falls there as
+    q = qc*sqrt(1 - xi**2); the zone is as long as the cavity is thick where it starts.  The end lies in a
+    corner of the flow, and its speed is an unknown that comes out as zero.  lam and nu are not used then.
+    For a thin cavity the zone would be shorter than POINT chords; it is left out (zone=0), and p.fit is an estimate
+    of its length from the thickness c*sqrt(distance), 1.6*c**2."""
     S, s1 = wall.smax, wall.smin
+    if closure == 'round' and zone is None:
+        o = dict(m=m, hN=hN, hw=hw, hc=hc, hE=hE, hT=hT, growth=growth, hD=hD, hrel=hrel, tunnel=tunnel, verbose=verbose, **kw)
+        mem = dict(g=guess)
+        if guess is None or 'zone' not in guess:               # start from the linear law
+            mem['g'] = partial_guess(partial_cavity(wall, alpha, sD, sE, guess=guess, sigma0=sigma0, **o))
+            H = float(np.max(mem['g']['h']))
+            mem['g']['zone'], mem['g']['l'] = H * min(0.8, 22 * H / (sE - sD + 25 * H)), sE - sD
+
+        def run(z):
+            if z < (1.5 if mem['g'].get('point') else 1.0) * POINT:
+                z = 0.0                                        # thin cavity: the speed is constant up to the end itself
+            p = partial_cavity(wall, alpha, sD, sE, guess=mem['g'], closure='round', zone=z, **o)
+            mem['g'] = partial_guess(p)
+            return p
+        r = (sE - sD) / mem['g']['l']                          # the zone grows with a high power of the length
+        return fit_zone(run, min(mem['g']['zone'] * r ** (4 if r > 1 else 2), 0.4 * (sE - sD)))
     hD = min(hD, hrel * wall.reach(sD)) if hrel else hD
-    sT = sE - lam * (sE - sD)
-    aft = spaced(S, sE, [(S, hT), (sE, hE)], hw, growth, m)
-    cav = spaced(sE, sD, [(sE, hE), (sD, hD), (0.0, hN), (sT, 2 * hE)], hc, growth, m)
+    sT = sE - (lam * (sE - sD) if zone is None else zone)
+    if zone is None:
+        aft = spaced(S, sE, [(S, hT), (sE, hE)], hw, growth, m)
+        cav = spaced(sE, sD, [(sE, hE), (sD, hD), (0.0, hN), (sT, 2 * hE)], hc, growth, m)
+    elif zone == 0:
+        hz = min(hE, POINT_CELL)
+        aft = spaced(S, sE, [(S, hT), (sE, hz)], hw, growth, m)
+        cav = spaced(sE, sD, [(sE, hz), (sD, hD), (0.0, hN)], hc, growth, m)
+    else:
+        cap = sE - zone_stations(zone, m)
+        hz = (cap[-2] - cap[-1]) * m
+        aft = spaced(S, sE, [(S, hT), (sE, min(hE, hz))], hw, growth, m)
+        cav = np.r_[cap, spaced(sT, sD, [(sT, hz), (sD, hD), (0.0, hN)], hc, growth, m)[1:]]
     fore = spaced(sD, s1, [(sD, hD), (0.0, hN), (s1, hT)], hw, growth, m)
     f = lambda s: np.where(s > sT, (np.maximum(s - sT, 0) / (sE - sT)) ** nu, 0.0)
     nrm = wall.normal(cav[1:-1])
     t = (cav[1:-1] - sD) / (sE - sD)
     if guess is not None:
-        h = np.interp(t, guess['t'], guess['h'])
+        h = smooth(along(t), along(guess['t']), guess['h']) if 'zone' in guess else np.interp(t, guess['t'], guess['h'])
         qc, A = guess['qc'], guess['A']
     else:
         h = 0.10 * (sE - sD) * 4 * t ** 1.2 * (1 - t) ** 1.5
@@ -697,15 +860,25 @@ def partial_cavity(wall, alpha, sD, sE, m=1.0, lam=0.15, nu=1.0, guess=None,
     n = len(X) - 1
     iE = len(aft) - 1
     iD = iE + len(cav) - 1
-    law = {i: (-1.0, float(f(s))) for i, s in zip(range(iE, iD + 1), cav)}
+    if zone is None:
+        law = {i: (-1.0, float(f(s))) for i, s in zip(range(iE, iD + 1), cav)}
+    else:
+        law = {i: (-float(slow((s - sT) / zone)) if zone else -1.0, 0.0) for i, s in zip(range(iE + 1, iD + 1), cav[1:])}
     move = [((i,), tuple(d)) for i, d in zip(range(iE + 1, iD), nrm)]
-    wet = np.r_[np.arange(0, iE), np.arange(iD + 1, n + 1)]
-    p = CavityProblem(X, alpha, wet, law, move, True, True, A=A, qc=qc, tunnel=tunnel)
-    p.init_gamma()
-    p.solve(verbose=verbose, **kw)
+    wet = np.r_[np.arange(0, iE + (zone is not None)), np.arange(iD + 1, n + 1)]
+    p = CavityProblem(X, alpha, wet, law, move, zone is None, True, A=A, qc=qc, tunnel=tunnel)
+    p.init_gamma(edge=zone is not None)
+    p.solve(verbose=verbose, **(kw if zone is None else {'floor': 1e-9, **kw}))
     p.kind, p.iE, p.iD, p.cav, p.fore, p.aft, p.wall = 'partial', iE, iD, cav, fore, aft, wall
-    p.sD, p.sE, p.lam, p.nu, p.sT = sD, sE, lam, nu, sT
+    p.sD, p.sE, p.lam, p.nu, p.sT, p.closure, p.zone = sD, sE, lam, nu, sT, closure, zone
     p.h = np.r_[0.0, np.sum((X_free(p) - wall.pos(cav[1:-1])) * nrm, axis=1), 0.0]
+    if zone == 0:
+        e = (sE - cav) / hz
+        k = (e > 3) & (e < 40)
+        c = float(np.sum(p.h[k] * np.sqrt(sE - cav[k])) / np.sum(sE - cav[k]))
+        p.fit, p.A = max(1e-3 * POINT, 1.6 * c * c if c > 0 else 0.0), 0.0
+    elif zone is not None:
+        p.fit, p.A = float(p.h[len(cap) - 1]), 0.0
     return p
 
 
@@ -715,7 +888,7 @@ def X_free(p):
 
 def partial_guess(p):
     t = (p.cav - p.sD) / (p.sE - p.sD)
-    return dict(t=t[::-1], h=p.h[::-1], qc=p.qc, A=p.A)
+    return dict(t=t[::-1], h=p.h[::-1], qc=p.qc, A=p.A, **({} if p.zone is None else dict(zone=p.zone or p.fit, l=p.sE - p.sD, point=p.zone == 0)))
 
 
 # ----------------------------------------------------------------------------- diagnostics
@@ -787,7 +960,10 @@ def loaded_surface(p):
         X[p.iE:p.iD + 1] = p.wall.pos(p.cav)
         return [(X, over)]
     S = [(p.X[p.iDu:p.iDl + 1], over[p.iDu:p.iDl + 1])]
-    q = lambda x: p.qc * (1 - p.A * ((x - p.xT) / (p.length - p.xT)) ** getattr(p, 'nu', 1.0))
+    if p.zone is None:
+        q = lambda x: p.qc * (1 - p.A * ((x - p.xT) / (p.length - p.xT)) ** getattr(p, 'nu', 1.0))
+    else:
+        q = lambda x: p.qc * slow((x - p.xT) / p.zone)
     for i, y, way in ((p.iDu, 'y_upper', -1), (p.iDl, 'y_lower', 1)):
         a = max(p.xT, float(p.X[i, 0]))
         if a < 1:
@@ -822,9 +998,12 @@ def report(p):
         out['contour_end'], out['yE'] = float(p.length), float(X[0, 1])
         out['length'], out['min_wake_thickness'], out['max_cavity_thickness'] = cavity_end(X, p.iDu, p.iDl)
         out['x_constant_pressure_end'] = float(p.xT)
-        xe, x0 = out['length'], min(X[p.iDu, 0], X[p.iDl, 0])  # closure parameters without the tail
-        out['effective_lam'] = float((xe - p.xT) / (xe - x0))
-        out['effective_amp'] = float(p.A * (xe - p.xT) / (p.length - p.xT))
+        if p.zone is None:
+            xe, x0 = out['length'], min(X[p.iDu, 0], X[p.iDl, 0])  # closure parameters without the tail
+            out['effective_lam'] = float((xe - p.xT) / (xe - x0))
+            out['effective_amp'] = float(p.A * (xe - p.xT) / (p.length - p.xT))
+        else:
+            out['length'], out['zone'] = float(p.length), float(p.zone)
         xs = np.linspace(X[p.iDu, 0], min(1.0, p.length), 400)
         yc = np.interp(xs, X[:p.iDu + 1, 0][::-1], X[:p.iDu + 1, 1][::-1])
         if p.wall.name != 'circle':
@@ -846,6 +1025,8 @@ def report(p):
         kap = p.wall.curvature(ss)
         out['cavity_area'] = float(np.trapezoid(hh + 0.5 * kap * hh ** 2, ss))
         out['max_thickness'] = float(np.max(hh))
+        if p.zone is not None:
+            out['zone'], out['end_speed'] = float(p.zone or p.fit), float(g[p.iE])
         out['min_h'] = float(np.min(hh[1:-1]))
         wi = np.r_[np.arange(0, p.iE), np.arange(p.iD + 1, n + 1)]
     for side, sel in (('upper', wi[g[wi] < 0]), ('lower', wi[g[wi] > 0])):
@@ -904,7 +1085,7 @@ def start_supercavity(wall, alpha, sDu, sDl, length, verbose=False, m=1.0, **kw)
     """Cold start: solve an easy length on a coarse mesh, then continue in length."""
     one = sDl <= wall.smin + 1e-12
     l, g, p = (1.2 if one else 2.0), None, None
-    kw = {k: v for k, v in kw.items() if k not in ('guess', 'sigma0')}
+    kw = {k: v for k, v in kw.items() if k not in ('guess', 'sigma0')}   # with closure='round' the first solution has the linear law
     for s0 in (0.3 / (l - 0.5), 0.2, 0.5, 0.8):
         try:
             p = supercavity(wall, alpha, sDu, sDl, l, m=min(m, 1.0), sigma0=s0, **kw)

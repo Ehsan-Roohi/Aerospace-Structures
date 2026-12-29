@@ -9,7 +9,7 @@ D = sys.argv[1]; K, M = json.load(open(sys.argv[2])), json.load(open(sys.argv[3]
 def branch(section, H):
     """incidence -> (length, sigma, CL) of the accepted solutions"""
     b = {}
-    for f in glob.glob('%s/sweep_%s_a*_partial_H%g_lam0.15_A0.6_m1.json' % (D, section, H)):
+    for f in glob.glob('%s/sweep_%s_a*_partial_H%g_round_m1.json' % (D, section, H)):
         d = json.load(open(f)); r = [q for q in d['rows'] if q['ok']]
         if len(r) >= 9: b[d['alpha']] = tuple(np.array([q[k] for q in r]) for k in ('length', 'sigma', 'CL')) + (d['wetted']['CL'],)
     return dict(sorted(b.items()))

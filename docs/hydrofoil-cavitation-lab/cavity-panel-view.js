@@ -38,7 +38,8 @@
   }
   function pressure(r){
     const s=r.acceptedForDisplay&&r.solutions[0],p=s?s.pressure:r.pressure;if(!p)return null;
-    return {title:s?'Computed pressure coefficient':'Pressure coefficient of the fully wetted section',series:[{name:'Upper surface',color:BLUE,points:p.upper},{name:'Lower surface',color:ORANGE,points:p.lower},{name:'Cavity pressure −σ',color:'#333',dash:true,points:[[0,-r.target.sigma],[1,-r.target.sigma]]}]};
+    const peak=s&&(s.pocket||s.regime==='partial'||s.regime==='pair');           // the rounded end of a cavity on the wall lies in the plot
+    return {title:s?'Computed pressure coefficient'+(peak?' · the peak at the cavity end is modelled':''):'Pressure coefficient of the fully wetted section',series:[{name:'Upper surface',color:BLUE,points:p.upper},{name:'Lower surface',color:ORANGE,points:p.lower},{name:'Cavity pressure −σ',color:'#333',dash:true,points:[[0,-r.target.sigma],[1,-r.target.sigma]]}]};
   }
   /* chord in metres, fluid with rho and U. */
   function rows(r,chord,fluid){
@@ -54,6 +55,7 @@
     out.push(['Regime',s.label],['Cavity end x/c (length from the leading edge)',fixed(s.length,3)],['Upper detachment x/c',at(from('upper',s.xDetachUpper))+across[0]],['Lower detachment x/c',at(from('lower',s.xDetachLower))+across[1]]);
     if(s.pocket)out.push(['Second cavity, '+s.pocket.side+' side','x/c '+fixed(s.pocket.xDetach,4)+' to '+fixed(s.pocket.xEnd,3)+', largest thickness t/c '+fixed(s.pocket.maxThickness,4)]);
     out.push([s.regime==='partial'||s.regime==='pair'?'Largest cavity thickness t/c':'Largest cavity thickness behind the section t/c',fixed(s.maxThickness,4)],['Cavity area per unit span (mm²)',fixed(s.cavityArea*chord*chord*1e6,0)],...loads(s));
+    if(s.zone>0)out.push(['Rounded cavity end, length of the closure zone/c',[s.zone,s.pocket?.zone].filter(v=>v>0).map(v=>v<5e-5?'below 0.0001':fixed(v,4)).join(' and ')]);
     r.solutions.slice(1).forEach(v=>out.push(['Second steady solution',brief(v)]));
     out.push(['Lowest Cp + σ on the wetted wall',small(low[1].value)+' ('+low[0]+' side, x/c '+fixed(low[1].x,3)+')'],['Smallest gap between cavity and section, gap/c',small(s.minimumGap)],['Normal velocity between nodes, rms un/U',small(s.normalVelocityRms)]);
     out.push(['Panels',String(s.nodes)],['Change from the standard mesh',change?'x/c '+signed(change.length,4)+', CL '+signed(change.CL,4)+', CD '+signed(change.CD,4):'not checked']);
@@ -63,7 +65,7 @@
   function caption(r){
     if(r.status==='fully-wetted')return 'Fully wetted on both checked meshes: no cavity is required by this potential-flow calculation.';
     if(!r.acceptedForDisplay)return 'No accepted cavity. The pressure curve is that of the fully wetted section and lies partly below cavity pressure.';
-    return 'Steady inviscid 2-D solution. Cavity length, shape and detachment are results. The last part of the cavity follows a prescribed pressure recovery, so its end is modelled. Viscosity, cloud shedding and the re-entrant jet are not included.';
+    return 'Steady inviscid 2-D solution. Cavity length, shape and detachment are results. The cavity end is modelled: it is rounded and has a stagnation point, so Cp rises to 1 there. Measured pressures at a cavity end are lower. Viscosity, cloud shedding and the re-entrant jet are not included.';
   }
   function csv(r,chord){
     const lines=[],put=(a,kind)=>a.forEach(p=>lines.push([p[0]*chord,p[1]*chord,kind].join(',')));

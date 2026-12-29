@@ -8,7 +8,7 @@ body{font:17px/1.55 Georgia,'Times New Roman',serif;color:#172536;background:#ff
 <p><strong>Measured</strong> means a value from the report of an experiment. <strong>Calculated</strong> means a result of the solver of this site. No parameter of a solver was adjusted to measurements. A numerical check compares a solver with an exact solution, a finer mesh or another numerical method. It shows that the equations are solved, not that they describe the real flow.</p>
 <h2 id="current">Current solvers</h2>
 <div style="overflow-x:auto"><table><thead><tr><th>Page</th><th>Method</th><th>Numerical checks</th><th>Comparison with measurements</th></tr></thead><tbody>
-<tr><td><a href="../">Hydrofoil</a></td><td>Cavity panel method 0.3.1, two-dimensional</td><td><a href="cavity-panel.html">Regimes, exact solutions, mesh, closure and limits</a></td><td><a href="cavity-panel-experiments.html">NACA 4412 and a plano-convex section</a><br><a href="cavity-panel-parkin.html">Flat plate and circular arc</a></td></tr>
+<tr><td><a href="../">Hydrofoil</a></td><td>Cavity panel method 0.4.0, two-dimensional</td><td><a href="cavity-panel.html">Regimes, exact solutions, mesh, closure and limits</a></td><td><a href="cavity-panel-experiments.html">NACA 4412 and a plano-convex section</a><br><a href="cavity-panel-parkin.html">Flat plate and circular arc</a></td></tr>
 <tr><td><a href="../axisymmetric.html">Sphere &amp; spheroid</a>, developed cavity</td><td>Ring-vortex panels with a free surface 0.1.0</td><td><a href="body-cavity.html">Method, checks, mesh and limits</a></td><td><a href="body-cavity.html">Drag of a sphere and start of the cavity</a></td></tr>
 <tr><td><a href="../axisymmetric.html">Sphere &amp; spheroid</a>, fully wetted</td><td>Source rings 0.1.0</td><td><a href="#wetted-bodies">Exact pressure, 61 checks</a></td><td>None</td></tr>
 <tr><td><a href="../axisymmetric-cavity.html">Disk</a></td><td>C1 curved panels 0.3.0 with a direct search 0.1.2</td><td><a href="c1-cavity.html">Mesh, exact solutions, published pressure</a><br><a href="disk-speed-range-012.html">Speeds from 10 to 80 m/s</a></td><td><a href="c1-waid-experiment.html">Size of the cavity at four σ</a></td></tr>
@@ -18,11 +18,11 @@ body{font:17px/1.55 Georgia,'Times New Roman',serif;color:#172536;background:#ff
 <p>Also: <a href="forward-problems.html">solutions for a given pressure and unresolved cases</a> · <a href="experimental-review.html">review of experimental sources</a>. Shedding of cavitation clouds is not calculated by any of these solvers.</p>
 <h2 id="differences">Calculated against measured</h2>
 <div style="overflow-x:auto"><table><thead><tr><th>Quantity</th><th>Test</th><th>Calculated against measured</th></tr></thead><tbody>
-<tr><td>Lift and drag of a hydrofoil, long supercavity</td><td>NACA 4412 at 10° and 12°, σ ≤ 0.8</td><td>C<sub>L</sub> 0 to +9 %, C<sub>D</sub> +9 to +17 %</td></tr>
+<tr><td>Lift and drag of a hydrofoil, long supercavity</td><td>NACA 4412 at 10° and 12°, σ ≤ 0.8</td><td>C<sub>L</sub> −1 to +9 %, C<sub>D</sub> +9 to +17 %</td></tr>
 <tr><td>The same, cavity on both sides</td><td>NACA 4412 at −8° to 0°, σ ≤ 0.32</td><td>C<sub>L</sub> too low by 0.02 to 0.06, C<sub>D</sub> +13 to +36 %</td></tr>
 <tr><td>Lift and drag, cavity from a sharp edge</td><td>Circular arc, and flat plate with a long cavity</td><td>C<sub>L</sub> and C<sub>D</sub> 3 to 5 % (rms)</td></tr>
 <tr><td>The same, shorter cavity</td><td>Flat plate, cavity end before 2.5 chords</td><td>C<sub>L</sub> −8 % and C<sub>D</sub> +7 % on average, single tests up to −22 % and +44 %</td></tr>
-<tr><td>σ at which a partial cavity has the measured length</td><td>Plano-convex section at 2° to 10°, NACA 4412 at 8° and 10°</td><td>−6 % at 2° to +86 % at 10°. At 6° and more the calculated cavity is much too long</td></tr>
+<tr><td>σ at which a partial cavity has the measured length</td><td>Plano-convex section at 2° to 10°, NACA 4412 at 8° and 10°</td><td>−8 % at 2° to +82 % at 10°. At 6° and more the calculated cavity is much too long</td></tr>
 <tr><td>Size of the cavity behind a disk</td><td>Waid (1957), four values of σ</td><td>Increase of the radius +1 to +3 %, distance to the widest place −9 to +13 %</td></tr>
 <tr><td>Drag of a sphere with a cavity</td><td>Mean line of Eisenberg and Pond (1948), σ 0.2 to 0.4</td><td>+11 to +16 %</td></tr>
 <tr><td>Start of the cavity on a sphere</td><td>Several tunnels, σ 0.07 to 0.42</td><td>Calculated 58° to 63° from the front, measured 69° to 88°</td></tr>

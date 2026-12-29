@@ -1,10 +1,11 @@
 """Branches of steady cavities on one section at one incidence, as functions of the cavity length.
 
-usage: sweep.py <section> <alpha deg> <partial|one|two> <lengths, comma separated> [H=<height/chord>] [lam=.15] [amp=.6] [m=1] [tag=...] [start=x_u[,x_l]] [pivot=.25] [save=<folder for the solutions>]
+usage: sweep.py <section> <alpha deg> <partial|one|two> <lengths, comma separated> [H=<height/chord>] [end=round] [zone=1] [lam=.15] [amp=.6] [m=1] [tag=...] [start=x_u[,x_l]] [pivot=.25] [save=<folder for the solutions>]
 section: a NACA code (4412), -4412 for its mirror image, or mit / mit:<nose radius> for the plano-convex section
 partial  upper-side cavity closed on the section (length = reattachment point x/c)
 one      cavity from the upper side that closes behind the section, lower side wetted (length = contour end)
 two      both sides detached
+end=round takes the rounded cavity end of version 0.4.0, and zone=2 makes its closure zone twice as long as the cavity asks for; without it the speed falls linearly over the last part of the cavity (lam, amp).
 A lower-side cavity is the upper-side cavity of the mirror image at -alpha.
 Every converged point is written with its margins; 'ok' marks the points that pass the strict checks."""
 import json, sys, time
@@ -14,6 +15,8 @@ ERR = (RuntimeError, np.linalg.LinAlgError)
 name, adeg, kind, Ls = sys.argv[1], float(sys.argv[2]), sys.argv[3], [float(v) for v in sys.argv[4].split(',')]
 opt = dict(v.split('=') for v in sys.argv[5:]); H, lam, amp, m = (float(opt.get(k, d)) for k, d in (('H', 0), ('lam', .15), ('amp', .6), ('m', 1)))
 al, t0 = np.radians(adeg), time.time()
+END = {'closure': 'round'} if opt.get('end') == 'round' else {}
+ZONE = float(opt.get('zone', 1))                               # factor on the length of the closure zone, to test how much depends on it
 
 
 tc = float(opt.get('t', .06))
@@ -51,14 +54,17 @@ def point(l):
     if kind == 'partial' and g is None and name.startswith('mit:'):
         q = cp.partial_cavity(cp.plano_convex(tc), al, 0., w.s_upper(l), m=m, lam=lam, tunnel=T, hD=.0003, hN=.0015, sigma0=1 + .2 * adeg); g, su = cp.partial_guess(q), 0.
     if kind == 'partial':
-        o = dict(m=m, lam=lam, tunnel=T, sigma0=1. if g is not None else 1 + .2 * adeg if fixed else max(.5, -.7 * wet['cpmin_upper']), hD=.0003, hN=hn(.0015), hrel=.021 if w.nose else None, hE=min(.004, .015 * l), hc=min(.015, .08 * l))
+        o = dict(m=m, lam=lam, tunnel=T, sigma0=1. if g is not None else 1 + .2 * adeg if fixed else max(.5, -.7 * wet['cpmin_upper']), hD=.0003, hN=hn(.0015), hrel=.021 if w.nose else None, hE=min(.004, .015 * l), hc=min(.015, .08 * l), **END)
         p = sharp(l, o) if fixed else cp.solve_partial(w, al, w.s_upper(l), su, guess=g, **o)
         g, su = cp.partial_guess(p), p.sD
+        if ZONE != 1 and p.zone:
+            o['zone'] = ZONE * p.zone; p = sharp(l, o) if fixed else cp.solve_partial(w, al, w.s_upper(l), su, guess=g, **o)
     else:
         if kind == 'two' and g is None: first_two(l)
-        o = dict(m=m, lam=lam, amp=amp, tunnel=T, hN=hn(.003), hrel=.03, hc=.06 * max(1, l / 8)); s0 = dict(sigma0=.3 / max(l - .5, .3)) if g is None else {}
+        o = dict(m=m, lam=lam, amp=amp, tunnel=T, hN=hn(.003), hrel=.03, hc=.06 * max(1, l / 8), **END); s0 = dict(sigma0=.3 / max(l - .5, .3)) if g is None else {}
         p = cp.solve_supercavity(w, al, su, sl if kind == 'two' else None, length=l, two_sided=kind == 'two', guess=g, **o, **s0)
         g, su, sl = cp.super_guess(p), p.sDu, (p.sDl if kind == 'two' else sl)
+        if ZONE != 1: p = cp.solve_supercavity(w, al, su, sl if kind == 'two' else None, length=l, two_sided=kind == 'two', guess=g, **{**o, 'zone': ZONE * p.zone})
     fr = p.fore if kind == 'partial' else p.sw; gf = p.gam[p.iD:] if kind == 'partial' else p.gam[p.iDu:p.iDl + 1]; k = np.where(gf[:-1] * gf[1:] <= 0)[0]
     r = cp.report(p); r.update(s_stagnation=[float(fr[i]) for i in k], sTip=w.sTip, l=l, ok=ok(r), sD_upper=float(p.sD if kind == 'partial' else p.sDu), CM=moment(p))
     if 'save' in opt: np.savez_compressed('%s/%s_a%g_%s_l%g.npz' % (opt['save'], name.replace(':', '_'), adeg, kind, l), X=p.X, gam=p.gam, qc=p.qc, alpha=al, xT=getattr(p, 'xT', 0.), **{k: getattr(p, k) for k in ('iDu', 'iDl', 'iE', 'iD') if hasattr(p, k)}, **(dict(sT=p.sT, cav=p.cav) if kind == 'partial' else {}))
@@ -94,8 +100,13 @@ def lower_start(p, part):
 def first_two(l):
     """First two-sided cavity: from the one-sided cavity of the same length."""
     global g, su, sl
-    o = dict(m=m, lam=lam, amp=amp, tunnel=T, hN=hn(.003), hrel=.03, hc=.06 * max(1, l / 8)); s1 = w.sTip + 1.24 * (wet['s_upper'] - w.sTip)
-    q = cp.solve_supercavity(w, al, w.s_upper(st[0]) if st else s1, None, length=l, sigma0=.3 / max(l - .5, .3), **o); a = cp.report(q)
+    o = dict(m=m, lam=lam, amp=amp, tunnel=T, hN=hn(.003), hrel=.03, hc=.06 * max(1, l / 8), **END); s1 = w.sTip + 1.24 * (wet['s_upper'] - w.sTip)
+    one = lambda **c: cp.solve_supercavity(w, al, w.s_upper(st[0]) if st else s1, None, length=l, sigma0=.3 / max(l - .5, .3), **{**o, **c})
+    try: q = one()
+    except ERR:
+        if not END: raise
+        q = one(closure='linear')                             # only a start; at this length it may be too thin for a rounded end
+    a = cp.report(q)
     print('one-sided start: l %.3f sigma %.5f xDu %.4f lower margin %+.3f at %.4f' % (l, a['sigma'], a['xD_upper'], a['min_margin_lower'], a['min_margin_x_lower']), flush=True)
     for part in (.6, 1., .8, .4):
         try:
@@ -121,4 +132,5 @@ for l in Ls:
               r['min_margin_lower'], r['min_margin_x_lower'], r.get('min_gap_upper', r.get('min_h', 0)), r.get('min_gap_lower', 0), r['rms_vn_mid'], r['A'], r['nodes'], r['iterations'], time.time() - t0, 'ok' if r['ok'] else 'REJECTED'), flush=True)
     except ERR as e:
         print(kind, 'l', l, 'FAILED', repr(e)[:150], flush=True)
-json.dump(dict(section=name, alpha=adeg, kind=kind, H=H, lam=lam, amp=amp, m=m, wetted=wet, rows=rows), open('results/sweep_%s_a%g_%s_H%g_lam%g_A%g_m%g%s.json' % (name.replace(':', '_'), adeg, kind, H, lam, amp, m, opt.get('tag', '')), 'w'), indent=1)
+law = 'round' if END else 'lam%g_A%g' % (lam, amp)
+json.dump(dict(section=name, alpha=adeg, kind=kind, H=H, **(dict(end='round') if END else dict(lam=lam, amp=amp)), m=m, wetted=wet, rows=rows), open('results/sweep_%s_a%g_%s_H%g_%s_m%g%s.json' % (name.replace(':', '_'), adeg, kind, H, law, m, opt.get('tag', '')), 'w'), indent=1)

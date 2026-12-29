@@ -1,6 +1,7 @@
 """Steady inviscid solution of a symmetric NACA four-digit section at a given speed.
 
-usage: solve_speed.py <speed m/s> [alpha deg = 4] [mesh factor = 1] [thickness = 0.12]
+usage: solve_speed.py <speed m/s> [alpha deg = 4] [mesh factor = 1] [thickness = 0.12] [linear]
+The cavity end is rounded, as in version 0.4.0 of the page; 'linear' takes the pressure recovery of the earlier versions.
 Water at 20 C and 1 atm: sigma = 198.337/U^2.  The regime is found, not prescribed:
   wetted             sigma above the suction peak of the wetted section
   partial            cavity closed on the section (exists only above a minimum sigma)
@@ -18,14 +19,15 @@ import numpy as np
 import cavpanel as cp
 
 K = 0.4958423469910795 * 400
-arg = [float(v) for v in sys.argv[1:]] + [None] * 4
-if arg[0] is None or not arg[0] > 0: sys.exit('usage: solve_speed.py <speed m/s> [alpha deg = 4] [mesh factor = 1] [thickness = 0.12]')
+law = 'linear' if sys.argv[-1] == 'linear' else 'round'
+arg = [float(v) for v in sys.argv[1:] if v != 'linear'] + [None] * 4
+if arg[0] is None or not arg[0] > 0: sys.exit('usage: solve_speed.py <speed m/s> [alpha deg = 4] [mesh factor = 1] [thickness = 0.12] [linear]')
 if arg[1] is not None and not 0 < arg[1] <= 10: sys.exit('This driver covers incidences above 0 and up to 10 degrees. The browser version also covers 0 and negative incidence.')
 U, adeg, m, t = arg[0], arg[1] or 4.0, arg[2] or 1.0, arg[3] or 0.12
 sig, al, w, t0 = K / U ** 2, np.radians(adeg), cp.naca4(t), time.time()
 ERR = (RuntimeError, np.linalg.LinAlgError)
 hn = lambda h: min(h, h / .01578 * 1.1019 * t * t)                 # cell at the nose, reduced for thin noses
-HS = dict(hN=hn(.003), hrel=.03)
+HS = dict(hN=hn(.003), hrel=.03, closure=law)
 
 
 def ok(r):
@@ -44,7 +46,7 @@ def wetted():
 def partial(sD):
     """Follow the cavity from short to long; sigma falls to a minimum and then rises again."""
     g, a = None, None
-    run = lambda l, m: cp.solve_partial(w, al, w.s_upper(l), sD, guess=g, m=m, sigma0=max(sig, .9), hD=.0003, hN=hn(.0015), hrel=.021, hE=min(.004, .015 * l), hc=min(.015, .08 * l))
+    run = lambda l, m: cp.solve_partial(w, al, w.s_upper(l), sD, guess=g, m=m, sigma0=max(sig, .9), hD=.0003, hN=hn(.0015), hrel=.021, hE=min(.004, .015 * l), hc=min(.015, .08 * l), closure=law)
     for l in np.r_[.05, np.arange(.10, .93, .04)]:
         p = run(l, 1.0); g, sD, s = cp.partial_guess(p), p.sD, p.qc ** 2 - 1
         if a and s > a[1]:
@@ -102,4 +104,4 @@ for r in out: print('  %-13s l/c %.4f  CL %.5f  CD %.5f  sigma %.6f' % (r['regim
 for s in notes: print('   -', s)
 if not out: print('   UNRESOLVED')
 os.makedirs('results', exist_ok=True)
-json.dump(dict(U=U, alpha=adeg, m=m, sigma=sig, solutions=out, notes=notes), open('results/speed_U%g_a%g_m%g.json' % (U, adeg, m), 'w'), indent=1)
+json.dump(dict(U=U, alpha=adeg, m=m, sigma=sig, closure=law, solutions=out, notes=notes), open('results/speed_U%g_a%g_m%g.json' % (U, adeg, m), 'w'), indent=1)

@@ -2,24 +2,28 @@
 calculated lift to equal the measured lift, and what is the drag then?  The drag is not used in the search.
 usage: aftmatch.py two <alpha> <sigma> <H> <measured CL> <measured CD> <measured CM>   both sides detached
        aftmatch.py one <alpha> <sigma> <H> <shifts, comma separated>          lower side wetted, table only
+A last argument 'linear' takes the closure of the versions before 0.4.0 instead of the rounded end.
+To be run where sweep.py and cavpanel.py are, with a folder logmatch for the results.
 Ahead of the shifted point the liquid is below vapour pressure over a short distance, as upstream of a laminar separation."""
 import json, sys
+law = 'linear' if sys.argv[-1] == 'linear' else 'round'; sys.argv = [v for v in sys.argv if v != 'linear']
 kind, alpha, target, H = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), float(sys.argv[4]); rest = sys.argv[5:]
 flip = kind == 'two' and alpha < -1.5; sec, a = ('-4412', -alpha) if flip else ('4412', alpha); sgn = -1 if flip else 1
-sys.argv = ['sweep.py', sec, repr(a), kind, '2'] + (['start=.2'] if kind == 'two' and not flip and a <= 1 else []) + (['H=%.7f' % H] if H else []) + ['tag=aftmatch%s_%g' % (kind, target)]
+sys.argv = ['sweep.py', sec, repr(a), kind, '2'] + (['start=.2'] if kind == 'two' and not flip and a <= 1 else []) + (['H=%.7f' % H] if H else []) + ['end=' + law, 'tag=aftmatch%s_%g' % (kind, target)]
 exec(compile(open('sweep.py').read(), 'sweep.py', 'exec'))
-o = dict(tunnel=T, hN=hn(.003), hrel=.03)
+o = dict(tunnel=T, hN=hn(.003), hrel=.03, closure=law)
 
 
 def at_sigma(smooth, g, su, sl, l):
-    """cavity of the given cavitation number (secant in ln l against ln sigma)"""
+    """cavity of the given cavitation number (secant in ln l against ln sigma). The mesh changes with the length, which can move sigma
+    by 1e-5 between two neighbouring lengths; after 15 steps 2e-5 is accepted."""
     b = None
-    for _ in range(16):
+    for n in range(60):
         q = dict(o, hc=.06 * max(1, l / 8))
         p = cp.solve_supercavity(w, al, su, sl if kind == 'two' else None, length=l, two_sided=kind == 'two', guess=g, **q) if smooth else cp.supercavity(w, al, su, sl if kind == 'two' else w.smin, l, guess=g, **q)
         s = p.qc ** 2 - 1; g = cp.super_guess(p)
         if smooth: su, sl = p.sDu, p.sDl
-        if abs(s - target) < 2e-6: return p, g, su, sl, l
+        if abs(s - target) < (2e-6 if n < 15 else 2e-5): return p, g, su, sl, l
         k = -1.2 if b is None else (np.log(l) - np.log(b[0])) / (np.log(s) - np.log(b[1])); b = (l, s); l = float(np.exp(np.log(l) + np.clip(np.clip(k, -4, -.3) * np.log(target / s), -.35, .35)))
         if l > 60: raise RuntimeError('the tunnel chokes above this cavitation number')
     raise RuntimeError('length not found')

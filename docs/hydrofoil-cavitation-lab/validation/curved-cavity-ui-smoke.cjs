@@ -9,7 +9,7 @@ const html=fs.readFileSync(path.join(root,'axisymmetric-inverse.html'),'utf8');
 const dom=new JSDOM(html,{url:'https://example.test/axisymmetric-cavity.html',runScripts:'outside-only'});
 const w=dom.window,$=id=>w.document.getElementById(id),checks=[],downloads=[],blobs=new Map(),workers=[];
 function check(name,fn){try{fn();checks.push({name,passed:true});}catch(e){checks.push({name,passed:false,error:e.message});}}
-w.CurvedVortexCavity=C;w.Blob=Blob;
+w.CurvedVortexCavity=C;w.MeasuredError=require('../measured-error.js');w.Blob=Blob;
 let blobIndex=0,holdNext=false;
 w.URL.createObjectURL=blob=>{const key='blob:nodal-test-'+blobIndex++;blobs.set(key,blob);return key;};
 w.URL.revokeObjectURL=()=>{};
@@ -39,7 +39,7 @@ async function main(){
  await running.done;
  const failure=running.messages.find(m=>m.type==='error');if(failure)throw Error('Actual Nc64 worker failed: '+failure.message);
  const r=running.messages.find(m=>m.type==='result')?.result;if(!r)throw Error('Actual Nc64 worker returned no result');
- check('actual Nc64 result stays research/field-unqualified',()=>{assert.equal(r.Nc,64);assert.equal(r.Nf,32);assert.equal(r.nodalConverged,true);assert.equal(r.accuracyQualified,false);assert.equal(r.status,'nodal-converged-field-within-thresholds');assert.equal(r.fieldAudit.fieldsFinite,true);assert.match($('status').textContent,/UNQUALIFIED/);assert.match($('status').textContent,/No experimental validation/);assert.match($('experimentalGate').textContent,/NOT PERFORMED/);assert.equal($('results').hidden,false);});
+ check('actual Nc64 result stays research/field-unqualified',()=>{assert.equal(r.Nc,64);assert.equal(r.Nf,32);assert.equal(r.nodalConverged,true);assert.equal(r.accuracyQualified,false);assert.equal(r.status,'nodal-converged-field-within-thresholds');assert.equal(r.fieldAudit.fieldsFinite,true);assert.match($('status').textContent,/UNQUALIFIED/);assert.match($('status').textContent,/No experimental validation/);assert.match($('experimentalGate').textContent,/of this case: NOT PERFORMED/);assert.equal($('measuredError').hidden,false);assert.match($('measuredError').textContent,/drag of the disk is 2 to 3 % above/);assert.equal($('results').hidden,false);});
  check('actual profile contract retains nine samples on every panel',()=>{assert.deepEqual(Array.from(r.fieldAudit.fractions),[.02,.05,.1,.25,.5,.75,.9,.95,.98]);assert.equal(r.fieldAudit.profiles.points.length,r.N*9);assert.equal(r.fieldAudit.profiles.panel.length,r.N*9);assert.equal(new Set(r.fieldAudit.profiles.panel).size,r.N);assert.equal($('residual').querySelectorAll('circle').length,r.N*9+r.Nc*9);});
  check('plots include true SI meridian, reconstruction/direct pressure and signed boundary residuals',()=>{assert.match($('geometry').textContent,/L = 0.4 m/);assert.match($('geometry').textContent,/Physical front disk/);assert.match($('geometry').textContent,/Artificial image disk/);assert.match($('pressure').textContent,/Nodal trace reconstruction/);assert.match($('pressure').textContent,/Direct field/);assert.match($('residual').textContent,/Cp \+ σ/);assert.equal($('pressure').querySelectorAll('svg').length,2);assert.equal($('residual').querySelectorAll('svg').length,2);});
  $('save').click();const saved=JSON.parse(await downloads.at(-1).blob.text());

@@ -14,7 +14,7 @@
     if(r.status==='budget-exhausted')return 'The calculation at '+angle+' reached its time budget. No cavity is shown. Your inputs are unchanged.';
     if(!r.acceptedForDisplay)return 'No cavity is shown at '+angle+'. '+r.reason;
     const s=r.solutions[0];
-    return 'Cavity solved at '+angle+'. '+s.label+(s.pocket?', cavity ends at x/c = '+fixed(s.length,3)+' and, on the '+s.pocket.side+' side, '+fixed(s.pocket.xEnd,3):', cavity end at x/c = '+fixed(s.length,3))+'.'+(r.solutions.length>1?' A second steady solution exists; it is listed in the table.':'')+' Experimental accuracy is not established.';
+    return 'Cavity solved at '+angle+'. '+s.label+(s.pocket?', cavity ends at x/c = '+fixed(s.length,3)+' and, on the '+s.pocket.side+' side, '+fixed(s.pocket.xEnd,3):', cavity end at x/c = '+fixed(s.length,3))+'.'+(r.solutions.length>1?' A second steady solution exists; it is listed in the table.':'');
   }
   function guidance(r){
     if(r.status==='fully-wetted')return 'This is a computed no-cavity classification from potential flow, not an experimental inception test.';

@@ -30,7 +30,7 @@ function status(message,state='ready'){$('status').textContent=message;$('status
 function error(message){status(message,'error');$('errorMessage').textContent=message;if(!$('errorDialog').open)$('errorDialog').showModal();}
 function shapeControl(){const sphere=$('geometry').value==='sphere',cavity=$('cavityMode').value==='developed';if(sphere)$('length').value=2*Number($('radius').value);$('length').disabled=sphere||$('solve').disabled;$('panelsRow').hidden=cavity;$('cavityNote').hidden=!cavity;$('wetNote').hidden=cavity;}
 function busy(value){$('solve').disabled=$('sweepRun').disabled=value;$('cancel').disabled=!value;for(const k of [...controls,'open'])$(k).disabled=value;shapeControl();}
-function invalidate(){result=null;for(const k of ['metrics','body3d','profile','diagnostics','shape'])$(k).replaceChildren();$('shapeFigure').hidden=$('comparison').hidden=true;$('probe').textContent='Solve, then click a surface band to read its values.';for(const k of ['csv','svg','keep','shapeCsv'])$(k).disabled=true;shapeControl();showSigma();if(curves&&Math.abs(curves.ratio-Number($('length').value)/(2*Number($('radius').value)))>1e-9)curves=null;drawSweep();status('Inputs changed. Solve again.');}
+function invalidate(){result=null;MeasuredError.show($('measuredError'),null);for(const k of ['metrics','body3d','profile','diagnostics','shape'])$(k).replaceChildren();$('shapeFigure').hidden=$('comparison').hidden=true;$('probe').textContent='Solve, then click a surface band to read its values.';for(const k of ['csv','svg','keep','shapeCsv'])$(k).disabled=true;shapeControl();showSigma();if(curves&&Math.abs(curves.ratio-Number($('length').value)/(2*Number($('radius').value)))>1e-9)curves=null;drawSweep();status('Inputs changed. Solve again.');}
 /* The cavitation number of the present inputs, before anything is solved. */
 function showSigma(){const v=Object.fromEntries(['speed','density','ambientPressure','vapourPressure'].map(k=>[k,Number($(k).value)])),s=2*(v.ambientPressure-v.vapourPressure)/(v.density*v.speed**2);$('sigmaNow').textContent=Number.isFinite(s)&&s>0?'Cavitation number σ = '+num(s):'';}
 function validate(o){
@@ -168,6 +168,7 @@ function display(r,note=''){
   status((note?note+' The fully wetted flow is shown. ':'')+(r.inception.pressureBelowVapour?`The wet-flow pressure is below vapour pressure on ${low.percent.toFixed(1)} % of the surface. This is a sign that a cavity can form. It is not the size of the cavity, because a cavity changes the pressure around it. Choose “Developed cavity” above to calculate the cavity.`+CP_NOTE:'Three-dimensional fully wetted potential flow solved. No sampled pressure is below vapour pressure; this is not a guarantee against inception from unmodelled nuclei or viscous effects.'+CP_NOTE),r.inception.pressureBelowVapour?'warning':'ready');
  }
  $('metrics').innerHTML=rows.map(([a,b])=>`<div class="metric"><span>${esc(a)}</span><strong>${esc(b)}</strong></div>`).join('');$('diagnostics').innerHTML='<tr><th>Numerical check</th><th>Value</th></tr>'+d.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${Number.isInteger(b)?b:num(b)}</td></tr>`).join('');
+ MeasuredError.show($('measuredError'),MeasuredError.axisymmetric(ratioOf(r),Boolean(r.cavity),sigmaOf(r)));
  if($('range').value==='fixed'&&$('rangeMin').value==='')fillRange();redraw();
 }
 function unresolved(r){

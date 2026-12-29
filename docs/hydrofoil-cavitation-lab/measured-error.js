@@ -8,8 +8,29 @@
   'use strict';
   const FOIL='validation/cavity-panel-experiments.html',DRAG='validation/drag-measurements.html',NONE=DRAG+'#not-compared';
   const note=(text,href)=>({text,href}),SIZE=' The size of the cavity was not compared with measurements.';
-  /* Range of sigma of the tests behind a note. */
-  const beyond=(sigma,from,to)=>sigma<from||sigma>to?' No test at the present σ: the tests cover '+from+' to '+to+'.':'';
+  /* Measured drag of a sphere and of a spheroid two diameters long with a cavity: lines C_D = a + b sigma through the tests, a from the lowest to the highest of them.
+     sigma and re: range of the tests, null when it is not reported. The numbers are those of validation/drag-measurements.json (May 1975). */
+  const SPHERE=[{tests:'Hsu and Perry 1954',sigma:[.03,.14],a:[.2553,.269],b:.357,re:[1.2e5,3.3e5],reynolds:'1.2 to 3.3 × 10⁵'},{tests:'Eisenberg and Pond 1948',sigma:[.17,.38],a:[.241,.241],b:.488,re:[3e5,3e5],reynolds:'about 3 × 10⁵'}],
+   SPHEROID=[{tests:'Eisenberg and Pond 1948',sigma:null,a:[.126,.126],b:.367,re:null,reynolds:null}];
+  const isSphere=ratio=>Math.abs(ratio-1)<1e-6,dragTests=ratio=>isSphere(ratio)?SPHERE:Math.abs(ratio-2)<.01?SPHEROID:[];
+  const testAt=(ratio,sigma)=>dragTests(ratio).find(t=>!t.sigma||sigma>=t.sigma[0]&&sigma<=t.sigma[1]),ends=(t,sigma)=>t.a.map(a=>a+t.b*sigma),drags=(t,sigma)=>[...new Set(ends(t,sigma).map(v=>v.toFixed(3)))].join(' to ');
+  /* Measured drag coefficient at sigma. No value outside the tests; null when no test of this body is known. */
+  function dragAt(ratio,sigma){
+    if(!dragTests(ratio).length)return null;const t=testAt(ratio,sigma);if(!t)return {value:'no test at this σ',label:'No test at this σ'};
+    const [low,high]=ends(t,sigma),value=drags(t,sigma);return {low,high,value,label:(t.sigma?'Measured at this σ: ':'Line through the tests at this σ: ')+value+' (Re '+(t.reynolds||'not known')+')'};
+  }
+  const power=x=>{const [m,e]=x.toExponential(1).split('e');return +m+' × 10'+[...String(+e)].map(c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');};
+  /* The tests at sigma against the calculated drag. */
+  function dragSentence(ratio,sigma,drag,reynolds){
+    const t=testAt(ratio,sigma);
+    if(!t){const all=dragTests(ratio),below=all.filter(q=>q.sigma[1]<sigma).pop(),above=all.find(q=>q.sigma[0]>sigma),near=[below&&[below,below.sigma[1]],above&&[above,above.sigma[0]]].filter(Boolean);
+      return 'No test at this σ. The nearest tests gave C_D '+near.map(([q,s])=>drags(q,s)+' at σ '+s).join(' and ')+'. Where tests exist, the calculated C_D is 15 to 21 % higher.';}
+    const [low,high]=ends(t,sigma),more='The calculated C_D is '+[...new Set([high,low].map(m=>Math.round(100*(drag/m-1))))].join(' to ')+' % higher.';
+    const lines=(low===high?'The line through the tests gives':'The lines through the tests give')+' C_D '+drags(t,sigma)+' at this σ ('+t.tests+(t.reynolds?', Reynolds number '+t.reynolds:'')+'). ';
+    if(!t.sigma)return lines+'The range of σ and the Reynolds number of these tests are not known. '+more;
+    const other=reynolds<t.re[0]/1.2||reynolds>t.re[1]*1.2;
+    return lines+more+' Here the Reynolds number is about '+power(reynolds)+' (water at 20 °C)'+(other?', where the measured drag can be different.':'.');
+  }
   /* A result of cavity-panel.js. */
   function hydrofoil(r){
     if(!r?.acceptedForDisplay)return null;
@@ -30,11 +51,10 @@
     return text?note(text+SIZE,DRAG):null;
   }
   const reference=()=>note('This envelope is a published semiempirical formula. It was not compared with measurements here.',NONE);
-  /* Sphere and spheroid: ratio = length / diameter, cavity = a developed cavity was solved. */
-  function axisymmetric(ratio,cavity,sigma){
+  /* Sphere and spheroid: ratio = length / diameter, cavity = a developed cavity was solved, drag = its drag coefficient, reynolds = with the diameter, for water. */
+  function axisymmetric(ratio,cavity,sigma,drag,reynolds){
     if(!cavity)return note('Flow without a cavity was not compared with measurements. In a real flow the liquid separates from the rear of the body, which is not in this calculation.',NONE);
-    if(Math.abs(ratio-1)<1e-6)return note('The calculated drag is 15 to 21 % higher than measured (two test series).'+beyond(sigma,.03,.38)+' The cavity starts at 58° to 63° from the front here and at 69° to 88° in experiments.'+SIZE,DRAG);
-    if(Math.abs(ratio-2)<.01)return note('The calculated drag is 24 to 26 % higher than measured at σ 0.14 to 0.31, and 34 % higher at σ 0.03 (line through one test series).'+SIZE,DRAG);
+    if(dragTests(ratio).length)return note(dragSentence(ratio,sigma,drag,reynolds)+(isSphere(ratio)?' The cavity starts at 58° to 63° from the front here and at 69° to 88° in experiments.':'')+SIZE,DRAG);
     return note('We know no measurement for this body. The calculated drag is 15 to 21 % too high for a sphere and 24 to 34 % too high for a spheroid two diameters long.',DRAG);
   }
   const bubble=()=>note('This calculation was not compared with measurements.',NONE);
@@ -44,5 +64,5 @@
     element.hidden=!v;
     element.innerHTML=v?'<strong>Against measurements.</strong> '+escape(v.text)+' <a href="'+escape(typeof document==='undefined'?v.href:new URL(v.href,document.baseURI).href)+'">Comparison</a>':'';
   }
-  return {VERSION:'0.1.0',hydrofoil,disk,analytical,reference,axisymmetric,bubble,show};
+  return {VERSION:'0.2.0',hydrofoil,disk,analytical,reference,axisymmetric,dragTests,dragAt,bubble,show};
 });

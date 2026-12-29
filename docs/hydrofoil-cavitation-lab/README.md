@@ -39,7 +39,7 @@ node validation/body-cavity/verify.cjs
 node validation/test-measured-error.cjs
 ```
 
-Below each result the pages state how far such results are from measurements. All these statements are in `measured-error.js`; the last test calculates their numbers again from the stored data.
+Below each result the pages state how far such results are from measurements. The sphere and spheroid page also shows the measured drag at the same sigma next to the calculated one, where a test exists. All these statements are in `measured-error.js`; the last test calculates their numbers again from the stored data.
 
 The earlier hydrofoil path, core 0.3.4 and forward driver 0.1.6, is no longer used by the page. Its files and records stay. In that path a closed numerical probe is retained for detachment evaluation even when its geometry is rejected; an unresolved endpoint probe never contributes to the detachment bracket. Stricter detachment defaults reduce initialization dependence, while any stricter caller tolerance is preserved. The driver includes a two-mesh fully wetted check and automatic partial-sheet endpoint search. Geometry-matched initialization continuation and a separately recorded neutral retry reduce numerical branch losses; every candidate is solved afresh and physical failures are not retried into acceptance. Some NACA 0020 research configurations pass the declared discrete and sampled screens, but with this driver the NACA 0012 case at 4 degrees, 20 m/s and atmospheric pressure remained unresolved/rejected. The finer-mesh attempt also retains an unresolved target-pressure margin. These are research results, not mesh or experimental accuracy qualifications. Cloud shedding is not predicted.
 

@@ -21,7 +21,7 @@ const SWEEP={
  diameter:{title:'Largest cavity diameter / body diameter',of:v=>v.maximumRadius},
  volume:{title:'Cavity volume / body volume',of:(v,a)=>v.volume/(4*Math.PI*a/3)},
  drag:{title:'Drag coefficient C_D',of:v=>v.dragCoefficient},
- detachment:{title:'Start of the cavity: distance from the front / body length',of:(v,a)=>(v.detachmentX+a)/(2*a)},
+ detachment:{title:'Start of the cavity: distance from the front / body length',axis:'Distance from the front / body length',of:(v,a)=>(v.detachmentX+a)/(2*a)},
  pressure:{title:'Pressure coefficient Cp along the body for several σ'}
 };
 const quantity=()=>QUANTITIES[$('quantity').value],withUnit=(v,q)=>short(v)+(q.unit?' '+q.unit:''),shown=()=>kept&&result?[result,kept]:result?[result]:[];
@@ -131,7 +131,7 @@ function drawShape(){
 /* Curves against the cavitation number for the present body. */
 function drawSweep(){
  $('sweep').replaceChildren();$('sweepCsv').disabled=$('sweepQuantity').disabled=!curves;if(!curves)return;
- const key=$('sweepQuantity').value,q=SWEEP[key],a=curves.ratio,W=900,H=410,m={l:90,r:25,t:62,b:58},rows=curves.rows;let points,xLabel='Cavitation number σ',yLabel=q.title,flip=false,legend='';
+ const key=$('sweepQuantity').value,q=SWEEP[key],a=curves.ratio,W=900,H=410,m={l:90,r:25,t:62,b:58},rows=curves.rows;let points,xLabel='Cavitation number σ',yLabel=q.axis||q.title,flip=false,legend='';
  if(key==='pressure'){                                        // five cavitation numbers, dark is low
   const top=rows[0].sigma,low=rows[rows.length-1].sigma,want=Array.from({length:5},(_,k)=>low+(top-low)*k/4),pick=[...new Set(want.map(s=>rows.reduce((b,v,i)=>Math.abs(v.sigma-s)<Math.abs(rows[b].sigma-s)?i:b,0)))],blues=['#08306b','#1f5fa8','#4a90cf','#86b7e0','#b5d3ec'];
   points=pick.map((i,k)=>({c:blues[k],name:'σ = '+short(rows[i].sigma),p:[...rows[i].wall.x.map((x,j)=>[x/(2*a),rows[i].wall.cp[j]]),[.5,-rows[i].sigma]]}));xLabel='Axial position / body length';yLabel='Cp · negative upward';flip=true;
@@ -144,7 +144,14 @@ function drawSweep(){
  for(const t of tests){const [s0,s1]=t.sigma||[Math.min(...rows.map(v=>v.sigma)),xmax],at=(x,i)=>X(x).toFixed(2)+' '+Y(t.a[i]+t.b*x).toFixed(2);lines+=`<path class="measured" d="M${at(s0,0)}L${at(s1,0)}${t.a[0]===t.a[1]?'':`L${at(s1,1)}L${at(s0,1)}Z`}" fill="${t.a[0]===t.a[1]?'none':'#172536'}" fill-opacity=".25" stroke="#172536" stroke-width="1.6" stroke-dasharray="${t.sigma?'':'7 4'}"/>`;}
  if(tests.length)legend+=`<path d="M285 45h28" stroke="#075eb7" stroke-width="2.4"/><text x="320" y="50" font-size="14">calculated</text><path d="M405 45h28" stroke="#172536" stroke-width="1.6" stroke-dasharray="${tests[0].sigma?'':'7 4'}"/><text x="440" y="50" font-size="14">measured: ${tests.map(t=>t.tests).join(', ')}</text>`;
  s+=legend+axes(W,H,m,ticks(xmin,xmax),ticks(ylo,yhi,5),X,Y,xLabel,yLabel)+lines+points.map(l=>`<path class="sweep" d="${l.p.map((v,i)=>(i?'L':'M')+X(v[0]).toFixed(2)+' '+Y(v[1]).toFixed(2)).join('')}" fill="none" stroke="${l.c}" stroke-width="2.4"/>`).join('');
- if(result?.cavity&&key!=='pressure'&&Math.abs(ratioOf(result)-a)<1e-9){const c=result.cavity,R=result.inputs.radius,v={length:c.length/R,maximumRadius:c.maximumRadius/R,volume:c.volume/R**3,dragCoefficient:c.dragCoefficient,detachmentX:c.detachmentX/R},x=sigmaOf(result),y=q.of(v,a);const turn=key==='drag'&&X(x)>W-m.r-150,up=key==='drag'&&!turn?Math.min(...points[0].p.filter(v=>X(v[0])<X(x)+180).map(v=>Y(v[1])-7)):Y(y)-9;if(x<=xmax&&y<=yhi)s+=`<circle class="present" cx="${X(x)}" cy="${Y(y)}" r="5.5" fill="#075eb7" stroke="white" stroke-width="1.6"/><text x="${X(x)+(turn?-10:10)}" y="${up}" ${turn?'text-anchor="end" ':''}font-size="14">solved case, ${short(y)}</text>`;}
+ if(result?.cavity&&key!=='pressure'&&Math.abs(ratioOf(result)-a)<1e-9){const c=result.cavity,R=result.inputs.radius,v={length:c.length/R,maximumRadius:c.maximumRadius/R,volume:c.volume/R**3,dragCoefficient:c.dragCoefficient,detachmentX:c.detachmentX/R},x=sigmaOf(result),y=q.of(v,a);
+  /* The text stands at the nearest free place: above the curve on the right or on the left of the point, or below it on the right where no measured line runs. */
+  const text='solved case, '+short(y),long=10+7.6*text.length,px=X(x),py=Y(y),line=points[0].p.map(v=>[X(v[0]),Y(v[1])]),places=[];
+  const heights=(a,b)=>[py,...line.slice(1).flatMap((q,i)=>{const p=line[i],l=Math.min(p[0],q[0]),r=Math.max(p[0],q[0]),at=z=>p[1]+(q[1]-p[1])*(Math.min(r,Math.max(l,z))-p[0])/(q[0]-p[0]);return r<a||l>b?[]:[at(a),at(b)];})];
+  if(px+long<W){const u=heights(px,px+long),low=Math.max(...u),below=Math.min(low+17,H-m.b-4);places.push([Math.min(...u)-9,1]);if(!tests.length&&below>=low+11)places.push([below,1]);}
+  if(px-long>m.l)places.push([Math.min(...heights(px-long,px))-9,-1]);
+  const [ty,side]=places.sort((u,v)=>Math.abs(u[0]-py)-Math.abs(v[0]-py))[0];
+  if(x<=xmax&&y<=yhi)s+=`<circle class="present" cx="${px}" cy="${py}" r="5.5" fill="#075eb7" stroke="white" stroke-width="1.6"/><text x="${px+10*side}" y="${ty}" ${side<0?'text-anchor="end" ':''}font-size="14">${text}</text>`;}
  $('sweep').innerHTML=s+'</g></svg>';
 }
 /* Part of the wet surface with Cp < -sigma. Cp is linear between the band centres along the meridian. */

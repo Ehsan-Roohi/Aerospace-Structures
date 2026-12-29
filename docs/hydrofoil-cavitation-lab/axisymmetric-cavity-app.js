@@ -23,20 +23,26 @@ function download(name,body,type){const a=document.createElement('a'),u=URL.crea
   function chart(title, xlabel, ylabel, series, opts = {}) {
     const all = series.flatMap(s => s.points).filter(p => p.every(Number.isFinite));
     if (!all.length) return '<p>No finite profile samples are available.</p>';
-    const W=920,m={l:100,r:25,t:68,b:55};
-    let legendX=m.l,legendY=43;const legends=[];
-    for(const s of series){if(!s.name)continue;const width=s.legendWidth||Math.max(210,s.name.length*7.2+44);if(legendX+width>W-m.r&&legendX>m.l){legendX=m.l;legendY+=25;}legends.push({s,x:legendX,y:legendY});legendX+=width;}
-    m.t=legendY+25;const H=(opts.height || 330)+(legendY-43),w=W-m.l-m.r,h=H-m.t-m.b;
+    const W=920,m={l:135,r:45,t:68,b:55};
     let xmin=Math.min(...all.map(p=>p[0])),xmax=Math.max(...all.map(p=>p[0]));
     let ymin=Math.min(...all.map(p=>p[1])),ymax=Math.max(...all.map(p=>p[1]));
     if(opts.yRange){ymin=opts.yRange[0];ymax=opts.yRange[1];}
     if(xmax===xmin){xmin-=.5;xmax+=.5;} if(ymax===ymin){ymin-=.01;ymax+=.01;}
     let dy=(ymax-ymin)*.12; ymin-=dy;ymax+=dy;
+    /* The margins hold the longest numbers of the axes, 10.3 units for a digit of a wide font. At equal scales the numbers depend on the margins, so the layout is repeated until they fit. */
+    const range=[xmin,xmax,ymin,ymax],numbers=(a,b)=>[0,1,2,3,4].map(i=>{const v=a+(b-a)*i/4;return number(Math.abs(v)<1e-9*(b-a)?0:v);});let legends,H,w,h,xs,ys;
+    for(let pass=0;;pass++){
+    [xmin,xmax,ymin,ymax]=range;let legendX=m.l,legendY=43;legends=[];
+    for(const s of series){if(!s.name)continue;const width=s.legendWidth||Math.max(210,s.name.length*8.6+54);if(legendX+width>W-m.r&&legendX>m.l){legendX=m.l;legendY+=25;}legends.push({s,x:legendX,y:legendY});legendX+=width;}
+    m.t=legendY+25;H=(opts.height || 330)+(legendY-43);w=W-m.l-m.r;h=H-m.t-m.b;
     if(opts.equalScale){const xm=(xmin+xmax)/2,ym=(ymin+ymax)/2,yr=Math.max(ymax-ymin,(xmax-xmin)*h/w),xr=yr*w/h;xmin=xm-xr/2;xmax=xm+xr/2;ymin=ym-yr/2;ymax=ym+yr/2;}
+    xs=numbers(xmin,xmax);ys=numbers(ymin,ymax);
+    const l=38+10.3*Math.max(...ys.map(t=>t.length)),r=2+5.2*xs[4].length;if(pass>5||!(l>m.l||r>m.r))break;m.l=Math.max(m.l,l);m.r=Math.max(m.r,r);
+    }
     const X=x=>m.l+(x-xmin)*w/(xmax-xmin),Y=y=>m.t+h-(y-ymin)*h/(ymax-ymin);
     let svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}"><rect width="100%" height="100%" fill="white"/><text x="${m.l}" y="21" font-size="20" font-weight="bold">${esc(title)}</text>`;
     for(const {s,x,y} of legends)svg+=`<line x1="${x}" y1="${y}" x2="${x+23}" y2="${y}" stroke="${s.color}" stroke-width="2.5" ${s.dash?'stroke-dasharray="6 4"':''}/><text x="${x+30}" y="${y+5}">${esc(s.name)}</text>`;
-    for(let i=0;i<=4;i++){const x=xmin+(xmax-xmin)*i/4,y=ymin+(ymax-ymin)*i/4;svg+=`<path d="M${X(x)},${m.t}V${m.t+h} M${m.l},${Y(y)}H${m.l+w}" fill="none" stroke="#dce4ec"/><text x="${X(x)}" y="${m.t+h+23}" text-anchor="middle">${esc(number(x))}</text><text x="${m.l-9}" y="${Y(y)+5}" text-anchor="end">${esc(number(y))}</text>`;}
+    for(let i=0;i<=4;i++){const x=xmin+(xmax-xmin)*i/4,y=ymin+(ymax-ymin)*i/4;svg+=`<path d="M${X(x)},${m.t}V${m.t+h} M${m.l},${Y(y)}H${m.l+w}" fill="none" stroke="#dce4ec"/><text x="${X(x)}" y="${m.t+h+23}" text-anchor="middle">${esc(xs[i])}</text><text x="${m.l-9}" y="${Y(y)+5}" text-anchor="end">${esc(ys[i])}</text>`;}
     if(ymin<=0&&ymax>=0)svg+=`<line x1="${m.l}" y1="${Y(0)}" x2="${m.l+w}" y2="${Y(0)}" stroke="#8b98a7"/>`;
     for(const s of series){const points=s.points.filter(p=>p.every(Number.isFinite));if(s.connect!==false)svg+=`<polyline points="${points.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="${s.color}" stroke-width="2" ${s.dash?'stroke-dasharray="6 4"':''}/>`;if(s.dots)for(const p of points)svg+=`<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.5" fill="${s.color}"/>`;}
     svg+=`<rect x="${m.l}" y="${m.t}" width="${w}" height="${h}" fill="none" stroke="#8b98a7"/><text x="${m.l+w/2}" y="${H-8}" text-anchor="middle">${esc(xlabel)}</text><text transform="translate(18 ${m.t+h/2}) rotate(-90)" text-anchor="middle">${esc(ylabel)}</text></svg>`;

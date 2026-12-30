@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design a wing: an online project with Wing Lab</title>
+<meta name="description" content="Shape half a wing in the browser so that it carries 5 newtons of lift on at most 300 grams of printed plastic. A 45-minute project for grades 6 to 12.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2310273d'/%3E%3Cpath d='M3 19c2-6 7-8 12-7 6 1 10 4 14 7-8 2-19 3-26 0z' fill='%23f2a03d'/%3E%3C/svg%3E">
+<meta property="og:title" content="Design a wing"><meta property="og:description" content="Shape half a wing in the browser: 5 newtons of lift, at most 300 grams of printed plastic. A 45-minute project."><meta property="og:image" content="https://ehsan-roohi.github.io/Aerospace-Structures/my-wing/img/film.jpg">
+<style>
+@font-face{font-family:Commissioner;src:url(fonts/commissioner-latin-full-normal-G1uXpuxg.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--navy:#10273d;--ink:#122033;--soft:#46566a;--line:#c9d6e2;--hair:#e2e9f0;--orange:#f2a03d;--rust:#a8520a;--pale:#f1f5f9;--blue:#1f6aa5;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font:400 18px/1.55 Commissioner,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:#fff;font-feature-settings:"kern","liga"}
+h1,h2,h3{font-weight:640;text-wrap:balance}h2{font-size:40px;line-height:1.1;letter-spacing:-.018em}h3{font-size:20px;line-height:1.3;letter-spacing:-.004em}
+b,strong{font-weight:640}p{text-wrap:pretty}p+p{margin-top:.7em}a{color:var(--blue);text-underline-offset:.18em}img,video,svg{display:block;max-width:100%}img{height:auto}
+.wrap{width:min(1160px,100% - 48px);margin-inline:auto}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:4px}
+/* front */
+.front{position:relative;background:var(--navy);color:#fff;overflow:hidden;min-height:min(760px,88vh);display:flex;flex-direction:column}
+.front>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:100% 100%}
+.front .wrap{position:relative;flex:1;display:flex;flex-direction:column;padding:64px 0 48px}
+h1{font-size:clamp(56px,8.6vw,118px);line-height:.96;letter-spacing:-.032em}
+.front .deck{margin-top:26px;width:min(480px,100%);font-size:21px;line-height:1.48;color:#e2ebf4}
+.front .facts{margin-top:auto;padding-top:48px;font-weight:560;font-size:18px;line-height:1.55}
+/* steps */
+.step{padding:84px 0 0}
+h2 span{color:var(--rust);margin-right:.42em;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px 72px;align-items:start}
+.lead{margin-top:18px;max-width:64ch}
+.dark{background:var(--navy);color:#fff;padding:84px 0;margin-top:0}.dark h2 span{color:var(--orange)}.dark .lead{color:#d3dfea}
+.vid{position:relative}video{width:100%;aspect-ratio:16/9;background:#0b1c2c;border-radius:10px}
+.play{position:absolute;inset:0;width:100%;border:0;background:none;cursor:pointer;display:grid;place-items:center;border-radius:10px}
+.play span{width:92px;height:92px;border-radius:50%;background:var(--orange);display:grid;place-items:center;box-shadow:0 6px 30px rgba(4,12,22,.5);transition:background .15s}.play:hover span{background:#f9bd70}.play svg{width:46px;height:46px;fill:var(--ink)}
+.btn{display:inline-block;font:640 18px/1.2 Commissioner,"Segoe UI",sans-serif;padding:15px 24px 16px;border:0;border-radius:8px;cursor:pointer;text-decoration:none;background:var(--orange);color:var(--ink)}
+.btn:hover{background:#f7b35c}.btn.quiet{background:none;color:var(--blue);padding-inline:6px;margin-left:-6px;text-decoration:underline;font-weight:520}.btn.quiet:hover{color:var(--ink)}
+/* guess */
+.guess{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;border:0}
+.guess label{display:block;border:2px solid var(--line);border-radius:10px;padding:18px 18px 16px;cursor:pointer;position:relative}
+.guess label:hover{border-color:#8fa9c0}.guess label:has(:checked){border-color:var(--ink);background:var(--pale)}.guess label:has(:focus-visible){outline:3px solid var(--orange);outline-offset:3px}
+.guess input{accent-color:var(--ink);width:19px;height:19px;vertical-align:-3px;margin-right:8px}
+.guess svg{width:100%;height:auto;margin-bottom:14px}.guess b{font-size:19px}.guess small{display:block;font-size:15.5px;line-height:1.4;color:var(--soft);margin-top:4px}
+.small{font-size:15.5px;line-height:1.5;color:var(--soft)}
+/* reading */
+.read{position:relative;overflow:hidden;border-radius:10px;background:var(--navy);box-shadow:0 0 0 1px var(--line)}.clip .vid{box-shadow:0 0 0 1px var(--line);border-radius:10px}.read img{width:100%}
+.read i{position:absolute;border:3px solid var(--orange);border-radius:7px;box-shadow:0 0 0 1.5px rgba(9,24,40,.55),inset 0 0 0 1.5px rgba(9,24,40,.35)}
+.read em{position:absolute;font-style:normal;font-weight:640;font-size:16px;line-height:1;background:var(--orange);color:var(--ink);padding:7px 10px 8px;border-radius:6px;white-space:nowrap}
+.nums{display:flex;flex-wrap:wrap;gap:14px 30px;margin-top:22px}
+.nums label{font-weight:560;font-size:16.5px}
+.nums span{display:flex;align-items:center;gap:8px;margin-top:5px;font-weight:420}
+input[type=text],select,textarea{font:460 18px/1.4 Commissioner,"Segoe UI",sans-serif;color:var(--ink);background:#fff;border:1.5px solid #7f93a6;border-radius:7px;padding:9px 11px}
+input.n{width:92px;text-align:right;font-variant-numeric:tabular-nums}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--orange);outline-offset:1px;border-color:var(--ink)}
+.say{min-height:1.6em;margin-top:14px;font-weight:520;max-width:62ch}
+/* tables */
+.scroll{overflow-x:auto;margin-top:30px}
+table{border-collapse:collapse;width:100%;font-size:17px;line-height:1.45}
+th{font-weight:560;font-size:15px;line-height:1.3;color:var(--soft);text-align:left;vertical-align:bottom;padding:0 14px 10px 0;border-bottom:1.5px solid var(--ink)}
+td{padding:14px 14px 14px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+th.r,td.r{text-align:right}.nw{white-space:nowrap}td.r{font-variant-numeric:tabular-nums}
+td.k{font-weight:640;color:var(--rust);width:34px}td.w{min-width:290px}td.w b{display:block}td.w span{display:block;font-size:15.5px;line-height:1.42;color:var(--soft)}td.w span b{display:inline;color:var(--ink);font-weight:600}
+.hint{display:block;font-size:15px;line-height:1.4;color:var(--rust);margin-top:4px}
+.with{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:26px 64px;align-items:start;margin-top:40px}.with>div{padding-top:22px}.with>div .say{margin-top:0}.calc{display:none}
+figure.plot figcaption{font-size:15.5px;line-height:1.45;color:var(--soft);margin-top:8px}
+.plot svg{width:100%;height:auto;overflow:visible}.plot text{font-family:Commissioner,"Segoe UI",sans-serif;fill:var(--soft)}.plot .pt:focus{outline:none}.plot .pt:focus circle.d,.plot .pt:hover circle.d{r:8.5px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:14.5px;line-height:1.35;padding:7px 10px;border-radius:6px;white-space:nowrap;transform:translate(-50%,calc(-100% - 14px))}
+.plot .in{position:relative}
+/* challenge */
+.goal{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:40px;border-top:1px solid #3b5670;padding-top:26px}
+.goal b{display:block;font-size:clamp(44px,6.2vw,76px);line-height:1;letter-spacing:-.026em;font-weight:620}.goal span{display:block;margin-top:10px;color:#d3dfea;font-size:17px;line-height:1.4}
+.rules{padding-top:40px;display:grid;grid-template-columns:1fr 1fr;gap:18px 64px}
+.chal td{padding-block:9px}.chal input.n{width:84px}.chal input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);display:block}
+.chal td.res{min-width:220px;font-size:16px}.ok{font-weight:640}
+/* decide */
+.ask{display:grid;gap:22px;margin-top:4px}.ask label{display:block;font-weight:560}.ask textarea{display:block;width:100%;margin-top:7px;min-height:84px;resize:vertical;font-weight:420}.ask select,.ask input[type=text]{display:block;margin-top:7px;width:min(420px,100%)}
+.act{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;margin-top:30px}
+.more{margin-top:88px;border-top:1px solid var(--line);padding:44px 0 56px;display:grid;grid-template-columns:1fr 1fr;gap:34px 72px}
+.more p{margin-top:8px}.more dl{margin-top:8px}.more dt{font-weight:600;margin-top:12px}.more dd{color:#28384c}
+footer{background:var(--pale);padding:28px 0 34px;font-size:16px;line-height:1.5;color:var(--soft)}
+.paper{display:none}
+@media (max-width:980px){.two,.with,.more,.rules{grid-template-columns:minmax(0,1fr);gap:26px}.with>div{padding-top:0}.step{padding-top:64px}.dark{padding:64px 0}td,th{padding-right:10px}td.w{min-width:200px}.chal input.n{width:72px;padding-inline:8px}.chal td.res{min-width:150px}}
+@media (max-width:700px){
+ body{font-size:17px}h2{font-size:33px}.wrap{width:calc(100% - 36px)}
+ .front{min-height:0}.front>img{position:static;height:auto;order:2;object-position:100% 100%;aspect-ratio:16/10}.play span{width:72px;height:72px}.front .wrap{padding:44px 0 26px;flex:none}.front .facts{padding-top:24px}
+ .guess{grid-template-columns:1fr}.goal{grid-template-columns:1fr;gap:20px}
+ .read em{font-size:12.5px;padding:5px 7px 6px}.read em.b{left:auto!important;right:5px}.read i{border-width:2px}
+ table.stack,table.stack tbody,table.stack tr{display:block}table.stack thead{display:none}
+ table.stack tr{border-bottom:1.5px solid var(--line);padding:16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+ table.stack td{display:block;border:0;padding:0;width:auto;min-width:0;text-align:left}table.stack td.w,table.stack td.k,table.stack td.res{grid-column:1/-1}table.stack td.k{font-size:20px}
+ table.stack td[data-t]::before{content:attr(data-t);display:block;font-size:14px;line-height:1.3;color:var(--soft);margin-bottom:4px}
+ .scroll{overflow:visible;margin-top:18px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* on paper: the worksheet, two Letter pages */
+.ans,.only{display:none}
+@page{size:8.5in 11in;margin:.5in .6in}
+@media print{
+ body{font-size:10.4pt;line-height:1.35}.wrap{width:100%}.front,.film,.clip,.act,.more,footer,.screen,.say:empty,.say.idle,.hint,.plot .none{display:none!important}
+ .paper{display:flex;justify-content:space-between;gap:24pt;align-items:flex-start;border-bottom:1.2pt solid var(--ink);padding-bottom:8pt}
+ .paper h1{font-size:25pt;line-height:1;letter-spacing:-.02em}.paper p{margin-top:5pt;max-width:5in}.paper svg{width:.92in;height:.92in;flex:none}
+ .paper .who{display:flex;gap:9pt;margin-top:7pt;max-width:none}.paper .who span{border-bottom:.8pt solid var(--soft);width:2.3in;height:15pt;margin-right:10pt;white-space:nowrap;overflow:hidden}
+ .step{padding-top:8pt}h2{font-size:14.5pt}.lead{margin-top:2pt;max-width:none}.two{display:block}.two>*+*{margin-top:6pt}.small{font-size:8.7pt;line-height:1.3}
+ .guess{gap:7pt}.guess label{display:flex;align-items:center;gap:7pt;padding:4pt 6pt;border-width:.8pt;border-radius:5pt;break-inside:avoid}.guess svg{width:62pt;flex:none;margin:0}.guess b{font-size:10pt}.guess small{font-size:8.4pt;margin-top:1pt;line-height:1.2}.guess input{width:9pt;height:9pt;margin-right:3pt;vertical-align:-1pt}.guess+.small{margin-top:4pt!important}
+ .r3{display:grid;grid-template-columns:1fr auto;gap:0 20pt}.r3 h2{grid-column:1/-1}.r3 p{grid-column:1;margin-top:2pt}.r3 .nums{grid-column:2;grid-row:2/4;margin:0;align-self:center}.r3 .say{display:none}
+ .nums{margin-top:6pt}.nums label{font-size:9.6pt}.nums span{margin-top:2pt}input[type=text]{font-size:10.4pt;border-width:.8pt;border-radius:3pt;padding:2.5pt 5pt}input.n{width:52pt}
+ .scroll{overflow:visible;margin-top:6pt}table{font-size:9.4pt;line-height:1.28}th{font-size:8.2pt;line-height:1.18;padding:0 6pt 3pt 0}td{padding:3pt 6pt 3pt 0}td.w{min-width:0}td.w span{font-size:8.7pt;line-height:1.28}td.k{width:15pt}
+ .with{display:grid;grid-template-columns:1fr 3.4in;gap:0 18pt;margin-top:6pt;align-items:start}.with>div{padding-top:8pt}.with .say{margin:0 0 5pt}figure.plot{break-inside:avoid}figure.plot figcaption{font-size:8.5pt;margin-top:1pt}
+ .only,.calc{display:block}.done .calc{display:none}.calc i{display:inline-block;width:1.5in;height:13pt;border-bottom:.8pt solid var(--soft)}
+ .dark{background:none;color:var(--ink);padding:0;margin-top:0!important;break-before:page}.dark h2 span{color:var(--rust)}.dark .lead{color:var(--ink)}
+ .goal{margin-top:6pt;padding-top:6pt;border-top:.6pt solid var(--line);gap:12pt}.goal b{font-size:18pt}.goal span{color:var(--soft);font-size:9.4pt;margin-top:1pt}
+ .rules{padding-top:6pt;display:block}.rules p+p{margin-top:2pt}.chal td{padding-block:3pt}.chal input.n{width:50pt}.chal td.res{min-width:1.5in;font-size:9.2pt}.chal input[type=checkbox]{width:12pt;height:12pt}
+ .ask{gap:6pt;grid-template-columns:1fr 1fr}.ask label{font-size:9.8pt;break-inside:avoid}.ask .full{grid-column:1/-1}.ask textarea,.ask select{display:none}
+ .ans{display:block;border:.8pt solid #7f93a6;border-radius:3pt;min-height:54pt;margin-top:3pt;padding:4pt 6pt;font-weight:420;white-space:pre-wrap;overflow-wrap:anywhere}.ans.one{min-height:19pt}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<header class="front">
+ <img src="img/hero.jpg" width="2000" height="1125" alt="Drawing of a see-through half wing with ribs and an orange spar inside">
+ <div class="wrap">
+  <h1>Design a wing</h1>
+  <p class="deck">Half a wing has to carry 5 newtons of lift, about the weight of a half-liter of water, on at most 300 grams of plastic. You shape it in Wing Lab, a wing simulator that runs in the browser.</p>
+  <p class="facts">About 45 minutes<br>A laptop or desktop computer<br>Nothing to install, no account</p>
+ </div>
+</header>
+<section class="dark film">
+ <div class="wrap two">
+  <div><h2><span>1</span>Watch</h2><p class="lead">How a wing goes from numbers on a screen to plastic on a table. 52 seconds, no sound.</p></div>
+  <video controls preload="none" playsinline poster="img/film.jpg" src="video/wing-lab-film.mp4" aria-label="Film, 52 seconds, without sound: a wing is designed in Wing Lab, loaded, printed in three sections and joined"></video>
+ </div>
+</section>
+<main>
+<div class="wrap paper"><div><h1>Design a wing</h1><p>Half a wing has to carry 5 newtons of lift on at most 300 grams of plastic. You shape it in Wing Lab, in the browser. Scan the code to open the project page.</p><p class="who">Name <span id="pname"></span> Date <span></span></p></div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 33 33" shape-rendering="crispEdges"><path d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM17 0h1v1h-1zM18 0h1v1h-1zM19 0h1v1h-1zM20 0h1v1h-1zM21 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM29 0h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM15 1h1v1h-1zM16 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM24 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM23 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM12 3h1v1h-1zM17 3h1v1h-1zM18 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM23 3h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM29 3h1v1h-1zM30 3h1v1h-1zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM13 4h1v1h-1zM14 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM30 4h1v1h-1zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM18 5h1v1h-1zM20 5h1v1h-1zM21 5h1v1h-1zM22 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM20 7h1v1h-1zM21 7h1v1h-1zM22 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM17 8h1v1h-1zM19 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM0 9h1v1h-1zM1 9h1v1h-1zM7 9h1v1h-1zM9 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM23 9h1v1h-1zM26 9h1v1h-1zM27 9h1v1h-1zM29 9h1v1h-1zM30 9h1v1h-1zM32 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM21 10h1v1h-1zM22 10h1v1h-1zM25 10h1v1h-1zM28 10h1v1h-1zM30 10h1v1h-1zM31 10h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM28 11h1v1h-1zM29 11h1v1h-1zM30 11h1v1h-1zM32 11h1v1h-1zM1 12h1v1h-1zM2 12h1v1h-1zM3 12h1v1h-1zM4 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM11 12h1v1h-1zM14 12h1v1h-1zM17 12h1v1h-1zM19 12h1v1h-1zM22 12h1v1h-1zM27 12h1v1h-1zM28 12h1v1h-1zM29 12h1v1h-1zM2 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM9 13h1v1h-1zM15 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM26 13h1v1h-1zM29 13h1v1h-1zM31 13h1v1h-1zM32 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1zM14 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM20 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM28 14h1v1h-1zM29 14h1v1h-1zM31 14h1v1h-1zM2 15h1v1h-1zM3 15h1v1h-1zM7 15h1v1h-1zM11 15h1v1h-1zM14 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM23 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM26 15h1v1h-1zM27 15h1v1h-1zM29 15h1v1h-1zM30 15h1v1h-1zM1 16h1v1h-1zM2 16h1v1h-1zM5 16h1v1h-1zM6 16h1v1h-1zM7 16h1v1h-1zM8 16h1v1h-1zM9 16h1v1h-1zM12 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM25 16h1v1h-1zM27 16h1v1h-1zM28 16h1v1h-1zM29 16h1v1h-1zM32 16h1v1h-1zM1 17h1v1h-1zM5 17h1v1h-1zM7 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM11 17h1v1h-1zM12 17h1v1h-1zM13 17h1v1h-1zM14 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM21 17h1v1h-1zM23 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM29 17h1v1h-1zM30 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM0 18h1v1h-1zM2 18h1v1h-1zM3 18h1v1h-1zM6 18h1v1h-1zM8 18h1v1h-1zM10 18h1v1h-1zM15 18h1v1h-1zM17 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM25 18h1v1h-1zM26 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM0 19h1v1h-1zM2 19h1v1h-1zM4 19h1v1h-1zM8 19h1v1h-1zM10 19h1v1h-1zM14 19h1v1h-1zM16 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM25 19h1v1h-1zM27 19h1v1h-1zM28 19h1v1h-1zM29 19h1v1h-1zM30 19h1v1h-1zM31 19h1v1h-1zM0 20h1v1h-1zM1 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM17 20h1v1h-1zM19 20h1v1h-1zM22 20h1v1h-1zM25 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM31 20h1v1h-1zM0 21h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM5 21h1v1h-1zM7 21h1v1h-1zM8 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM19 21h1v1h-1zM22 21h1v1h-1zM23 21h1v1h-1zM25 21h1v1h-1zM30 21h1v1h-1zM32 21h1v1h-1zM0 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM9 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM18 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM29 22h1v1h-1zM31 22h1v1h-1zM0 23h1v1h-1zM5 23h1v1h-1zM7 23h1v1h-1zM10 23h1v1h-1zM11 23h1v1h-1zM12 23h1v1h-1zM16 23h1v1h-1zM18 23h1v1h-1zM19 23h1v1h-1zM21 23h1v1h-1zM22 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM29 23h1v1h-1zM30 23h1v1h-1zM31 23h1v1h-1zM32 23h1v1h-1zM0 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM7 24h1v1h-1zM9 24h1v1h-1zM12 24h1v1h-1zM14 24h1v1h-1zM15 24h1v1h-1zM17 24h1v1h-1zM22 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM27 24h1v1h-1zM28 24h1v1h-1zM29 24h1v1h-1zM32 24h1v1h-1zM8 25h1v1h-1zM9 25h1v1h-1zM11 25h1v1h-1zM17 25h1v1h-1zM19 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM23 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h1v1h-1zM1 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM10 26h1v1h-1zM13 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM18 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h1v1h-1zM31 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h1v1h-1zM11 27h1v1h-1zM21 27h1v1h-1zM23 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM29 27h1v1h-1zM30 27h1v1h-1zM31 27h1v1h-1zM0 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM12 28h1v1h-1zM14 28h1v1h-1zM15 28h1v1h-1zM17 28h1v1h-1zM19 28h1v1h-1zM20 28h1v1h-1zM22 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM27 28h1v1h-1zM28 28h1v1h-1zM29 28h1v1h-1zM0 29h1v1h-1zM2 29h1v1h-1zM3 29h1v1h-1zM4 29h1v1h-1zM6 29h1v1h-1zM8 29h1v1h-1zM9 29h1v1h-1zM10 29h1v1h-1zM13 29h1v1h-1zM14 29h1v1h-1zM16 29h1v1h-1zM18 29h1v1h-1zM19 29h1v1h-1zM20 29h1v1h-1zM24 29h1v1h-1zM25 29h1v1h-1zM28 29h1v1h-1zM30 29h1v1h-1zM31 29h1v1h-1zM32 29h1v1h-1zM0 30h1v1h-1zM2 30h1v1h-1zM3 30h1v1h-1zM4 30h1v1h-1zM6 30h1v1h-1zM8 30h1v1h-1zM9 30h1v1h-1zM12 30h1v1h-1zM14 30h1v1h-1zM15 30h1v1h-1zM20 30h1v1h-1zM22 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM30 30h1v1h-1zM0 31h1v1h-1zM6 31h1v1h-1zM9 31h1v1h-1zM13 31h1v1h-1zM14 31h1v1h-1zM16 31h1v1h-1zM20 31h1v1h-1zM21 31h1v1h-1zM22 31h1v1h-1zM23 31h1v1h-1zM28 31h1v1h-1zM29 31h1v1h-1zM30 31h1v1h-1zM0 32h1v1h-1zM1 32h1v1h-1zM2 32h1v1h-1zM3 32h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM8 32h1v1h-1zM10 32h1v1h-1zM14 32h1v1h-1zM17 32h1v1h-1zM22 32h1v1h-1zM23 32h1v1h-1zM24 32h1v1h-1zM25 32h1v1h-1zM26 32h1v1h-1zM27 32h1v1h-1zM31 32h1v1h-1z" fill="#122033"/></svg></div>
+<section class="step only"><div class="wrap"><h2><span>1</span>Watch</h2><p class="lead">The film at the top of the project page. 52 seconds, no sound.</p></div></section>
+<section class="step"><div class="wrap">
+ <div class="two">
+  <div><h2><span>2</span>Guess</h2>
+   <p class="lead">The starter wing is 500 mm long and hollow. It is held at the root, the wide end, and the lift bends it upward. You may add plastic in one place. Where does it stiffen the wing most for every gram?</p></div>
+  <div>
+   <fieldset class="guess" aria-label="Your guess">
+    <label><svg viewBox="0 0 300 106" aria-hidden="true"><polygon points="12.0,5.6 292.0,14.0 292.0,70.0 12.0,95.2" fill="#d5e2ee"/><line x1="58.7" x2="58.7" y1="7.0" y2="91.0" stroke="#fff" stroke-width="2"/><line x1="105.3" x2="105.3" y1="8.4" y2="86.8" stroke="#fff" stroke-width="2"/><line x1="152.0" x2="152.0" y1="9.8" y2="82.6" stroke="#fff" stroke-width="2"/><line x1="198.7" x2="198.7" y1="11.2" y2="78.4" stroke="#fff" stroke-width="2"/><line x1="245.3" x2="245.3" y1="12.6" y2="74.2" stroke="#fff" stroke-width="2"/><polygon points="12.0,34.7 292.0,31.4 292.0,35.8 12.0,39.2" fill="#ec8f22"/><rect x="5" y="0" width="7" height="106" fill="#10273d"/></svg><span><input type="radio" name="guess" value="spar"><b>A spar</b><small>a beam that runs along the inside</small></span></label>
+    <label><svg viewBox="0 0 300 106" aria-hidden="true"><polygon points="12.0,5.6 292.0,14.0 292.0,70.0 12.0,95.2" fill="#d5e2ee"/><line x1="58.7" x2="58.7" y1="7.0" y2="91.0" stroke="#fff" stroke-width="2"/><line x1="105.3" x2="105.3" y1="8.4" y2="86.8" stroke="#fff" stroke-width="2"/><line x1="152.0" x2="152.0" y1="9.8" y2="82.6" stroke="#fff" stroke-width="2"/><line x1="198.7" x2="198.7" y1="11.2" y2="78.4" stroke="#fff" stroke-width="2"/><line x1="245.3" x2="245.3" y1="12.6" y2="74.2" stroke="#fff" stroke-width="2"/><polygon points="12.0,2.8 12.0,5.6 292.0,14.0" fill="#ec8f22"/><polygon points="12.0,103.6 12.0,95.2 292.0,70.0" fill="#ec8f22"/><rect x="5" y="0" width="7" height="106" fill="#10273d"/></svg><span><input type="radio" name="guess" value="root"><b>A wider root</b><small>180 mm instead of 160</small></span></label>
+    <label><svg viewBox="0 0 300 106" aria-hidden="true"><polygon points="12.0,5.6 292.0,14.0 292.0,70.0 12.0,95.2" fill="#d5e2ee"/><line x1="58.7" x2="58.7" y1="7.0" y2="91.0" stroke="#fff" stroke-width="2"/><line x1="105.3" x2="105.3" y1="8.4" y2="86.8" stroke="#fff" stroke-width="2"/><line x1="152.0" x2="152.0" y1="9.8" y2="82.6" stroke="#fff" stroke-width="2"/><line x1="198.7" x2="198.7" y1="11.2" y2="78.4" stroke="#fff" stroke-width="2"/><line x1="245.3" x2="245.3" y1="12.6" y2="74.2" stroke="#fff" stroke-width="2"/><polygon points="292.0,11.2 292.0,14.0 12.0,5.6" fill="#ec8f22"/><polygon points="292.0,78.4 292.0,70.0 12.0,95.2" fill="#ec8f22"/><rect x="5" y="0" width="7" height="106" fill="#10273d"/></svg><span><input type="radio" name="guess" value="tip"><b>A wider tip</b><small>120 mm instead of 100</small></span></label>
+   </fieldset>
+   <p class="small" style="margin-top:12px">Seen from above, drawn to scale, the root on the left. Added plastic is orange.</p>
+  </div>
+ </div>
+</div></section>
+<section class="step"><div class="wrap">
+ <div class="two">
+  <div class="r3"><h2><span>3</span>Read the starter wing</h2>
+   <p class="lead screen">Wing Lab opens in a new tab and solves the wing by itself in a few seconds.</p>
+   <p class="screen" style="margin-top:22px"><a class="btn" id="open" target="_blank" rel="noopener" href="https://ehsan-roohi.github.io/Aerospace-Structures/wing-panel-stress-analyzer/#wingstudy=eyJmb3JtYXQiOiJtaWU0NDYtd2luZy1zdHVkeSIsInZlcnNpb24iOjEsIndvcmtzcGFjZSI6InByaW50ZWQiLCJzYXZlZEF0IjoiMjAyNi0xMi0zMFQwNjoxMToyMC41NzhaIiwiYXBwIjp7Im5hbWUiOiJNSUUgNDQ2IFdpbmcgQWVyb1N0cnVjdCIsImVuZ2luZSI6IjEuMy4wK2Flcm9zdHJ1Y3QuMSIsImlvIjoiMi4wLjArYWVyb3N0cnVjdC4xIn0sInN0dWR5Ijp7Imdlb21ldHJ5Ijp7ImNvbnN0cnVjdGlvbiI6ImhvbGxvdyIsIm5hY2EiOiIyNDEyIiwic2VtaVNwYW4iOjUwMCwicm9vdENob3JkIjoxNjAsInRpcENob3JkIjoxMDAsInNraW4iOjEuMiwicmliVGhpY2tuZXNzIjoxLjYsIm1vZHVsZXMiOjMsInRlIjoxLjIsImludGVyaW9yUmlicyI6NSwiY3VzdG9tSW50ZXJpb3JSaWJzIjpudWxsLCJpbnRlcmZhY2VPZmZzZXQiOjQsImNhcCI6MiwiY2F2aXR5U3RhcnQiOjAuMDYsImNhdml0eUVuZCI6MC45LCJyb2RGcmFjdGlvbnMiOltdLCJyb2REaWFtZXRlciI6NCwiY2xlYXJhbmNlIjowLjI1LCJzbGVldmVXYWxsIjoxLjIsInNwYXJzIjpbXX0sIm1hdGVyaWFscyI6eyJwbGFLZXkiOiJwbGFfdXByaWdodCIsInBsYU92ZXIiOnsiRSI6bnVsbCwiZnQiOm51bGwsImZjIjpudWxsLCJmcyI6bnVsbCwicmhvIjpudWxsLCJudSI6bnVsbH0sInJvZEtleSI6InJvZF9ob2JieSIsInJvZE92ZXIiOnsiRSI6bnVsbH19LCJhc3NlbWJseSI6eyJyb2RzQm9uZGVkIjpmYWxzZSwic2VhbXNCb25kZWQiOnRydWUsInNlYW1GcmVlTGVuZ3RoIjo4LCJhZGhlc2l2ZVRlbnNpbGUiOjV9LCJsb2FkIjp7ImtpbmQiOiJmbGlnaHQiLCJzZWxmV2VpZ2h0IjpmYWxzZSwiYWlyY3JhZnRNYXNzIjoxLjAyLCJsb2FkRmFjdG9yIjoxLCJkaXN0cmlidXRpb24iOiJlbGxpcHRpYyIsImxpZnRGcmFjdGlvbiI6MC4yNSwiaW5lcnRpYVJlbGllZiI6ZmFsc2UsInRpcEZyYWN0aW9uIjowLjMsImZvcyI6MS41LCJ0aXBNYXNzIjowfSwiY3JpdGVyaWEiOnsibWF4VGlwRGVmbGVjdGlvbiI6NDUsIm1heFRpcFR3aXN0IjoyfX19">Open the starter wing</a></p>
+   <p class="lead"><b>Mass:</b> the first line at the top left, in grams.</p>
+   <p><b>Tip rise:</b> press Displacement. The top number of the color key is how far the tip moves up, in millimeters.</p>
+   <div class="nums"><label>Mass<span><input class="n" type="text" inputmode="decimal" autocomplete="off" data-v="a.m"> g</span></label><label>Tip rise<span><input class="n" type="text" inputmode="decimal" autocomplete="off" data-v="a.t"> mm</span></label></div>
+   <p class="say" id="sayA" role="status"></p>
+  </div>
+  <div class="screen">
+   <div class="read"><img src="img/read.jpg" width="1600" height="800" alt="Wing Lab with the starter wing: mass 241.0 grams in the first line, the Displacement button pressed, and 2.22 at the top of the color key"><i style="left:2.19%;top:15.52%;width:44.48%;height:7.19%"></i><em style="left:47.71%;top:19.11%;transform:translateY(-50%)">Mass</em><i style="left:69.30%;top:1.88%;width:11.09%;height:8.33%"></i><em class="b" style="left:69.30%;top:12.08%">Press Displacement</em><i style="left:4.48%;top:45.90%;width:5.21%;height:5.42%"></i><em style="left:10.73%;top:45.90%">Tip rise</em></div>
+   <div class="clip" style="margin-top:34px"><h3>New to Wing Lab?</h3><p class="small" style="margin:2px 0 12px">All the clicks you need for this project. 49 seconds, no sound.</p>
+   <video controls preload="none" playsinline poster="img/how-to.jpg" src="video/how-to-use-wing-lab.mp4" aria-label="Screen recording, 49 seconds, without sound: reading the mass and the tip rise, changing the skin thickness, adding a spar"></video></div>
+  </div>
+ </div>
+</div></section>
+<section class="step"><div class="wrap">
+ <h2><span>4</span>Change one thing at a time</h2>
+ <p class="lead">Before the first change, open <b>Structure &amp; Stress</b> and tick <b>Auto-solve</b>. From then on Wing Lab solves every change by itself. After each change press <b>Displacement</b> again and write down both numbers.</p>
+ <div class="scroll"><table class="stack" id="t4">
+  <thead><tr><th></th><th>Wing</th><th class="r">Mass, g</th><th class="r">Tip rise, mm</th><th class="r">Grams<br>added</th><th class="r">Millimeters<br>saved</th><th class="r nw">Saved per<br>10 g, mm</th></tr></thead>
+  <tbody>
+   <tr data-k="a"><td class="k">A</td><td class="w"><b>Starter</b><span>your two numbers from step 3</span></td><td class="r" data-t="Mass, g"><output data-o="a.m"></output></td><td class="r" data-t="Tip rise, mm"><output data-o="a.t"></output></td><td class="r"></td><td class="r"></td><td class="r"></td></tr>
+   <tr data-k="b"><td class="k">B</td><td class="w"><b>Wider root</b><span>In <b>Wing shape</b> set Root chord to 180. Scroll down, press <b>Apply geometry</b>, close the panel. When you have both numbers, put 160 back the same way.</span><span class="hint" role="status"></span></td><td class="r" data-t="Mass, g"><input class="n" type="text" inputmode="decimal" autocomplete="off" data-v="b.m" aria-label="Wing B: Mass, g"></td><td class="r" data-t="Tip rise, mm"><input class="n" type="text" inputmode="decimal" autocomplete="off" data-v="b.t" aria-label="Wing B: Tip rise, mm"></td><td class="r" data-t="Grams added"><output></output></td><td class="r" data-t="Millimeters saved"><output></output></td><td class="r" data-t="Saved per 10 g, mm"><output></output></td></tr>
+   <tr data-k="c"><td class="k">C</td><td class="w"><b>Wider tip</b><span>In <b>Wing shape</b> set Tip chord to 120 and press <b>Apply geometry</b>. When you have both numbers, put 100 back.</span><span class="hint" role="status"></span></td><td class="r" data-t="Mass, g"><input class="n" type="text" inputmode="decimal" autocomplete="off" data-v="c.m" aria-label="Wing C: Mass, g"></td><td class="r" data-t="Tip rise, mm"><input class="n" type="text" inputmode="decimal" autocomplete="off" data-v="c.t" aria-label="Wing C: Tip rise, mm"></td><td class="r" data-t="Grams added"><output></output></td><td class="r" data-t="Millimeters saved"><output></output></td><td class="r" data-t="Saved per 10 g, mm"><output></output></td></tr>
+   <tr data-k="d"><td class="k">D</td><td class="w"><b>A spar</b><span>In <b>Structure &amp; Stress</b> open Spars, press <b>+ Bonded spar</b>, then OK. When you have both numbers, take it out with <b>Use shell only</b>.</span><span class="hint" role="status"></span></td><td class="r" data-t="Mass, g"><input class="n" type="text" inputmode="decimal" autocomplete="off" data-v="d.m" aria-label="Wing D: Mass, g"></td><td class="r" data-t="Tip rise, mm"><input class="n" type="text" inputmode="decimal" autocomplete="off" data-v="d.t" aria-label="Wing D: Tip rise, mm"></td><td class="r" data-t="Grams added"><output></output></td><td class="r" data-t="Millimeters saved"><output></output></td><td class="r" data-t="Saved per 10 g, mm"><output></output></td></tr>
+  </tbody></table></div>
+ <div class="with">
+  <div><p class="say" id="say4" role="status"></p><p class="calc">Grams added: the mass minus the mass of A. Millimeters saved: the tip rise of A minus the tip rise. Divide the millimeters by the grams and multiply by 10.</p><p class="calc">Which change pays off most? <i></i></p><p class="small screen">If the numbers do not change, press Solve Structure / Stress. If Wing Lab refuses a wing because the cavity is too narrow, the top and bottom skins come too close together inside the thin tip. Take the thinner skin it suggests, or widen the tip.</p></div>
+  <figure class="plot"><div class="in" id="p4"></div><figcaption>Down is stiffer, left is lighter.</figcaption></figure>
+ </div>
+</div></section>
+<section class="step dark" style="margin-top:84px"><div class="wrap">
+ <h2><span>5</span>The challenge</h2>
+ <p class="lead">Longer wings glide better, and they bend more. Make yours longer and keep it stiff.</p>
+ <div class="goal"><div><b>600 mm</b><span>long (Semi-span in Wing shape)</span></div><div><b>300 g</b><span>at most</span></div><div><b>2.6 mm</b><span>tip rise, at most</span></div></div>
+</div></section>
+<section class="chal"><div class="wrap">
+ <div class="rules"><p>Set Semi-span to 600 first. Then you may change the root chord, the tip chord, the skin (1.0 mm or thicker) and the spar. The skin is in Wing shape too. Add a spar only when the wing is already 600 mm long, so that it reaches the tip. Leave the airfoil, the ribs and the load alone.</p><p class="small">Why the ribs stay: in a real wing they keep the thin skin from wrinkling. Wing Lab gives no verdict on that, so here they would only change the mass.<span class="screen"> Lost? <a target="_blank" rel="noopener" href="https://ehsan-roohi.github.io/Aerospace-Structures/wing-panel-stress-analyzer/#wingstudy=eyJmb3JtYXQiOiJtaWU0NDYtd2luZy1zdHVkeSIsInZlcnNpb24iOjEsIndvcmtzcGFjZSI6InByaW50ZWQiLCJzYXZlZEF0IjoiMjAyNi0xMi0zMFQwNjoxMToyMC41NzhaIiwiYXBwIjp7Im5hbWUiOiJNSUUgNDQ2IFdpbmcgQWVyb1N0cnVjdCIsImVuZ2luZSI6IjEuMy4wK2Flcm9zdHJ1Y3QuMSIsImlvIjoiMi4wLjArYWVyb3N0cnVjdC4xIn0sInN0dWR5Ijp7Imdlb21ldHJ5Ijp7ImNvbnN0cnVjdGlvbiI6ImhvbGxvdyIsIm5hY2EiOiIyNDEyIiwic2VtaVNwYW4iOjUwMCwicm9vdENob3JkIjoxNjAsInRpcENob3JkIjoxMDAsInNraW4iOjEuMiwicmliVGhpY2tuZXNzIjoxLjYsIm1vZHVsZXMiOjMsInRlIjoxLjIsImludGVyaW9yUmlicyI6NSwiY3VzdG9tSW50ZXJpb3JSaWJzIjpudWxsLCJpbnRlcmZhY2VPZmZzZXQiOjQsImNhcCI6MiwiY2F2aXR5U3RhcnQiOjAuMDYsImNhdml0eUVuZCI6MC45LCJyb2RGcmFjdGlvbnMiOltdLCJyb2REaWFtZXRlciI6NCwiY2xlYXJhbmNlIjowLjI1LCJzbGVldmVXYWxsIjoxLjIsInNwYXJzIjpbXX0sIm1hdGVyaWFscyI6eyJwbGFLZXkiOiJwbGFfdXByaWdodCIsInBsYU92ZXIiOnsiRSI6bnVsbCwiZnQiOm51bGwsImZjIjpudWxsLCJmcyI6bnVsbCwicmhvIjpudWxsLCJudSI6bnVsbH0sInJvZEtleSI6InJvZF9ob2JieSIsInJvZE92ZXIiOnsiRSI6bnVsbH19LCJhc3NlbWJseSI6eyJyb2RzQm9uZGVkIjpmYWxzZSwic2VhbXNCb25kZWQiOnRydWUsInNlYW1GcmVlTGVuZ3RoIjo4LCJhZGhlc2l2ZVRlbnNpbGUiOjV9LCJsb2FkIjp7ImtpbmQiOiJmbGlnaHQiLCJzZWxmV2VpZ2h0IjpmYWxzZSwiYWlyY3JhZnRNYXNzIjoxLjAyLCJsb2FkRmFjdG9yIjoxLCJkaXN0cmlidXRpb24iOiJlbGxpcHRpYyIsImxpZnRGcmFjdGlvbiI6MC4yNSwiaW5lcnRpYVJlbGllZiI6ZmFsc2UsInRpcEZyYWN0aW9uIjowLjMsImZvcyI6MS41LCJ0aXBNYXNzIjowfSwiY3JpdGVyaWEiOnsibWF4VGlwRGVmbGVjdGlvbiI6NDUsIm1heFRpcFR3aXN0IjoyfX19">Open a fresh starter wing</a> and tick Auto-solve again.</span></p></div>
+ <div class="scroll"><table class="stack" id="t5">
+  <thead><tr><th></th><th class="r">Root chord, mm</th><th class="r">Tip chord, mm</th><th class="r">Skin, mm</th><th>Spar</th><th class="r">Mass, g</th><th class="r">Tip rise, mm</th><th>Both limits met?</th></tr></thead><tbody></tbody></table></div>
+ <p class="act" style="margin-top:16px"><button class="btn quiet" type="button" id="addrow">Add another row</button></p>
+ <div class="with">
+  <div><p class="say" id="say5" role="status"></p><p>There is more than one answer. Write down every wing you solve, also the ones that miss. The misses show you which way to go.</p></div>
+  <figure class="plot"><div class="in" id="p5"></div><figcaption>Wings in the shaded corner meet both limits.</figcaption></figure>
+ </div>
+</div></section>
+<section class="step"><div class="wrap two">
+ <div><h2><span>6</span>Decide</h2><p class="lead">An engineer has to pick one and defend it. Use your numbers.</p></div>
+ <div>
+  <div class="ask">
+   <label class="full">Which wing would you print?<select data-v="pick"><option value=""></option></select></label>
+   <label class="full">Why this one?<textarea data-v="why" rows="3"></textarea></label>
+   <label>What did you give up to get it?<textarea data-v="gave" rows="3"></textarea></label>
+   <label>Was your guess in step 2 right? What surprised you?<textarea data-v="surprise" rows="3"></textarea></label>
+   <label class="screen">Name or team, if you hand this in<input type="text" data-v="name" autocomplete="off" maxlength="80"></label>
+  </div>
+  <div class="act"><button class="btn" type="button" id="print">Print or save as PDF</button><button class="btn quiet" type="button" id="clear">Clear everything</button></div>
+  <p class="small screen" style="margin-top:14px">What you type stays in this browser. Nothing is sent anywhere.</p>
+ </div>
+</div></section>
+</main>
+<div class="wrap more">
+ <div><h3>Have a 3D printer?</h3><p>In Wing Lab open File and press Download STL. You get one file for each section of the wing, packed in a ZIP. Print one section first and check it before you print the rest.</p></div>
+ <div><h3>For teachers</h3><dl>
+  <dt>Time</dt><dd>About 45 minutes, alone or in pairs. Younger students can stop after step 4.</dd>
+  <dt>On paper</dt><dd>Print this page before anything is typed and you have a two-page worksheet.</dd>
+  <dt>What Wing Lab calculates</dt><dd>The mass of a hollow printed wing and how it bends under a steady 5 newtons of lift. It is a beam model. It gives no verdict on wrinkling skin, glue joints or a hard landing.</dd>
+  <dt>Answers</dt><dd>Write to <a href="mailto:roohie@umass.edu">roohie@umass.edu</a>.</dd></dl></div>
+</div>
+<footer><div class="wrap">Dr. Ehsan Roohi, lecturer in mechanical and industrial engineering at UMass Amherst, author of <a href="https://ehsan-roohi.github.io/Aerospace-Structures/">Wing Lab</a>.</div></footer>
+<script>
+(() => {
+'use strict';
+const KEY = 'my-wing-1', LIMIT = { m: 300, t: 2.6, skin: 1 }, FIRST = 5, MOST = 12;
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const num = v => { v = String(v ?? '').trim().replace(',', '.').replace(/\s*(g|grams?|mm)$/i, ''); return /^(\d+\.?\d*|\.\d+)$/.test(v) ? parseFloat(v) : NaN; };
+const f = (v, d) => v.toFixed(d), both = w => isFinite(num(w.m)) && isFinite(num(w.t)), letter = i => String.fromCharCode(69 + i);
+const blankRow = () => ({ root: '', tip: '', skin: '', spar: false, m: '', t: '' });
+const blank = () => ({ guess: '', a: { m: '', t: '' }, b: { m: '', t: '' }, c: { m: '', t: '' }, d: { m: '', t: '' }, rows: Array.from({ length: FIRST }, blankRow), pick: '', why: '', gave: '', surprise: '', name: '' });
+let S = blank();
+try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Array.isArray(o.rows)) { S = Object.assign(blank(), o); S.rows = S.rows.slice(0, MOST).map(r => Object.assign(blankRow(), r)); for (const k of 'abcd') S[k] = Object.assign({ m: '', t: '' }, S[k]); } } catch (e) { /* private window or old data: start empty */ }
+let timer = 0; const save = () => { clearTimeout(timer); timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage is off: the page still works */ } }, 150); };
+const get = p => p.split('.').reduce((o, k) => o[k], S), put = (p, v) => { const k = p.split('.'), l = k.pop(); k.reduce((o, q) => o[q], S)[l] = v; };
+const say = (el, text, cls) => { if (el.textContent !== text) el.textContent = text; el.classList.toggle('idle', cls === 'idle'); };
+
+/* ---- plot: one point for every wing, mass across and tip rise up ---- */
+function nice(lo, hi, step, vals, pad) { for (const v of vals) { while (v < lo + pad) lo -= step; while (v > hi - pad) hi += step; } return [Math.max(0, lo), hi]; }
+function plot(host, o, paper) {
+  const W = paper ? 400 : Math.max(300, Math.min(640, host.clientWidth || 560)), H = Math.round(paper || Math.max(280, W * .68)), L = 44, R = 14, T = 34, B = paper ? 42 : 48, fs = paper ? 13 : 15;
+  const [x0, x1] = nice(o.x[0], o.x[1], o.x[2], o.pts.map(p => p.m), o.x[2] * .2), [y0, y1] = nice(o.y[0], o.y[1], o.y[2], o.pts.map(p => p.t), o.y[2] * .2);
+  const X = v => L + (v - x0) / (x1 - x0) * (W - L - R), Y = v => H - B - (v - y0) / (y1 - y0) * (H - B - T);
+  const ticks = (a, b, s, most) => { while ((b - a) / s > most) s *= 2; const r = []; for (let v = Math.ceil(a / s - 1e-9) * s; v <= b + 1e-9; v += s) r.push(+v.toFixed(6)); return r; };
+  const d = o.y[2] < .5 ? 1 : 1; let g = '';
+  if (o.limit) g += `<rect x="${X(x0)}" y="${Y(LIMIT.t)}" width="${X(LIMIT.m) - X(x0)}" height="${Y(y0) - Y(LIMIT.t)}" fill="#fbe6c8"/>`;
+  for (const v of ticks(x0, x1, o.x[2], W < 420 ? 5 : 8)) g += `<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H - B}" stroke="#e2e9f0"/><text x="${X(v)}" y="${H - B + 21}" font-size="${fs}" text-anchor="middle">${v}</text>`;
+  for (const v of ticks(y0, y1, o.y[2], 7)) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e2e9f0"/><text x="${L - 9}" y="${Y(v) + fs * .35}" font-size="${fs}" text-anchor="end">${v.toFixed(d)}</text>`;
+  g += `<path d="M${L} ${T}V${H - B}H${W - R}" fill="none" stroke="#7f93a6"/><text x="${L - 36}" y="${T - 15}" font-size="${fs}">Tip rise, mm</text><text x="${W - R}" y="${H - 6}" font-size="${fs}" text-anchor="end">Mass, grams</text>`;
+  if (o.limit) g += `<g stroke="#46566a" stroke-width="1.5" stroke-dasharray="6 4"><line x1="${L}" x2="${W - R}" y1="${Y(LIMIT.t)}" y2="${Y(LIMIT.t)}"/><line x1="${X(LIMIT.m)}" x2="${X(LIMIT.m)}" y1="${T}" y2="${H - B}"/></g><text x="${W - R}" y="${Y(LIMIT.t) - 7}" font-size="${fs}" text-anchor="end">limit 2.6 mm</text><text x="${X(LIMIT.m) + 7}" y="${T + 13}" font-size="${fs}">limit 300 g</text>`;
+  const P = o.pts.map(p => ({ ...p, x: X(p.m), y: Y(p.t) })), taken = P.map(p => [p.x - 8, p.y - 8, p.x + 8, p.y + 8]);
+  if (o.limit) taken.push([X(LIMIT.m) + 5, T, X(LIMIT.m) + 90, T + 17], [W - R - 92, Y(LIMIT.t) - 22, W - R, Y(LIMIT.t) - 4]);
+  const lines = o.limit ? [[X(LIMIT.m) - 1, T, X(LIMIT.m) + 1, H - B], [L, Y(LIMIT.t) - 1, W - R, Y(LIMIT.t) + 1]] : [], meets = (q, r) => q[0] < r[2] && q[2] > r[0] && q[1] < r[3] && q[3] > r[1];
+  for (const p of P) {
+    const w = 13, h = 17; let best = null;
+    for (const [a, b] of [[10, -9 - h + 5], [-10 - w, -9 - h + 5], [10, 5], [-10 - w, 5], [-w / 2, -12 - h], [-w / 2, 12]]) {
+      const r = [p.x + a, p.y + b, p.x + a + w, p.y + b + h], hit = taken.filter(q => meets(q, r)).length + .4 * lines.filter(q => meets(q, r)).length + (r[2] > W || r[1] < 0 || r[0] < L ? 2 : 0);
+      if (!best || hit < best.hit) best = { hit, r }; if (!hit) break;
+    }
+    taken.push(best.r);
+    g += `<g class="pt" tabindex="0" role="img" aria-label="Wing ${p.k}: ${f(p.m, 1)} grams, tip rise ${f(p.t, 2)} millimeters" data-x="${p.x}" data-y="${p.y}" data-t="${p.k}: ${f(p.m, 1)} g, ${f(p.t, 2)} mm"><circle cx="${p.x}" cy="${p.y}" r="16" fill="transparent"/>${p.on ? `<circle cx="${p.x}" cy="${p.y}" r="12" fill="none" stroke="#122033" stroke-width="2"/>` : ''}<circle class="d" cx="${p.x}" cy="${p.y}" r="6.5" fill="#1f6aa5" stroke="#fff" stroke-width="2"/><text x="${best.r[0] + w / 2}" y="${best.r[3] - 3}" font-size="${fs + 1}" font-weight="640" text-anchor="middle" style="fill:#122033">${p.k}</text></g>`;
+  }
+  if (!P.length) g += `<text class="none" x="${(L + W - R) / 2}" y="${o.limit ? T + 74 : (T + H - B) / 2}" font-size="${fs}" text-anchor="middle">Your wings appear here.</text>`;
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="group" aria-label="Mass and tip rise of your wings">${g}</svg>`;
+  const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; host.append(tip);
+  for (const e of host.querySelectorAll('.pt')) {
+    const show = () => { const k = host.firstChild.getBoundingClientRect().width / W; tip.textContent = e.dataset.t; tip.style.left = e.dataset.x * k + 'px'; tip.style.top = e.dataset.y * k + 'px'; tip.hidden = false; }, hide = () => { tip.hidden = true; };
+    e.addEventListener('mouseenter', show); e.addEventListener('mouseleave', hide); e.addEventListener('focus', show); e.addEventListener('blur', hide);
+  }
+}
+
+/* ---- step 3 and 4 ---- */
+const NAMES = { b: 'the wider root', c: 'the wider tip', d: 'the spar' }, GUESS = { root: 'b', tip: 'c', spar: 'd' };
+function start() {
+  const m = num(S.a.m), t = num(S.a.t), el = $('#sayA'); if (!both(S.a)) return say(el, '');
+  const M = Math.abs(m - 241) <= 4, D = Math.abs(t - 2.22) <= .12;
+  say(el, M && D ? 'That is right: about 241 grams and about 2.2 millimeters.' : m < 10 && t > 100 ? 'The two numbers look swapped.' : M ? 'The mass is right. For the tip rise press Displacement first, then read the top number of the color key.' : D ? 'The tip rise is right. Read the mass again: it is in the first line at the top left.' : 'Neither number matches the starter wing. Open it again with the button and read both once more.');
+}
+function changes() {
+  const A = S.a, ok = both(A), a = { m: num(A.m), t: num(A.t) }, res = {};
+  for (const o of $$('[data-o]')) o.textContent = get(o.dataset.o);
+  for (const k of 'bcd') {
+    const w = S[k], r = $(`#t4 tr[data-k=${k}]`), out = r.querySelectorAll('output'), hint = r.querySelector('.hint'), m = num(w.m), t = num(w.t); let h = '';
+    for (const q of out) q.textContent = '';
+    if (ok && both(w)) { const g = m - a.m, s = a.t - t; out[0].textContent = f(g, 1); out[1].textContent = f(s, 2); if (g > .3) { res[k] = s / g * 10; out[2].textContent = f(res[k], 2); } }
+    if (Math.abs(a.m - 241) <= 4 && isFinite(m)) {
+      if (Math.abs(m - a.m) < .3) h = k === 'd' ? 'Same mass as the starter. Did you press + Bonded spar and OK?' : 'Same mass as the starter. Did you press Apply geometry, and is Auto-solve ticked?';
+      else if (k === 'b' && m > 280) h = 'Heavier than expected. Is the tip chord still 100?';
+      else if (k === 'c' && m > 280) h = 'Heavier than expected. Is the root chord back at 160?';
+      else if (k === 'd' && m > 258) h = 'Heavier than expected. Are the chords back at 160 and 100?';
+    }
+    say(hint, h);
+  }
+  const ks = Object.keys(res).sort((p, q) => res[q] - res[p]);
+  if (ks.length === 3) { const g = GUESS[S.guess]; say($('#say4'), `By your numbers ${NAMES[ks[0]]} saves the most: ${f(res[ks[0]], 2)} mm for every 10 grams.` + (g ? g === ks[0] ? ' That was your guess.' : ` Your guess was ${NAMES[g]}.` : '')); }
+  else say($('#say4'), 'Fill in all four wings. Then this line tells you which change pays off most.', 'idle');
+}
+/* ---- step 5 ---- */
+const CELL = [['root', 'Root chord, mm'], ['tip', 'Tip chord, mm'], ['skin', 'Skin, mm']], CELL2 = [['m', 'Mass, g'], ['t', 'Tip rise, mm']];
+const box = (i, [k, n]) => `<td class="r" data-t="${n}"><input class="n" type="text" inputmode="decimal" autocomplete="off" data-v="rows.${i}.${k}" aria-label="Wing ${letter(i)}: ${n}"></td>`;
+function rows() {
+  $('#t5 tbody').innerHTML = S.rows.map((r, i) => `<tr><td class="k">${letter(i)}</td>${CELL.map(c => box(i, c)).join('')}<td data-t="Spar"><input type="checkbox" data-v="rows.${i}.spar" aria-label="Wing ${letter(i)}: with a spar"></td>${CELL2.map(c => box(i, c)).join('')}<td class="res" role="status"></td></tr>`).join('');
+  $('#addrow').hidden = S.rows.length >= MOST;
+}
+const passes = r => both(r) && num(r.m) <= LIMIT.m && num(r.t) <= LIMIT.t && !(num(r.skin) < LIMIT.skin);
+function challenge() {
+  const T = $$('#t5 tbody tr'), good = []; let done = 0;
+  S.rows.forEach((r, i) => {
+    const e = T[i].querySelector('.res'); let s = '';
+    if (both(r)) { done++; const m = num(r.m) - LIMIT.m, t = num(r.t) - LIMIT.t, miss = []; if (m > 0) miss.push(`${f(m, 1)} g too heavy`); if (t > 0) miss.push(`bends ${f(t, 2)} mm too much`); if (num(r.skin) < LIMIT.skin) miss.push('skin thinner than 1.0 mm'); s = miss.length ? 'No: ' + miss.join(', ') : 'Yes'; if (!miss.length) good.push({ k: letter(i), m: num(r.m) }); }
+    say(e, s); e.classList.toggle('ok', s === 'Yes');
+  });
+  good.sort((a, b) => a.m - b.m);
+  say($('#say5'), good.length ? `Your lightest wing that meets both limits: ${good[0].k}, ${f(good[0].m, 1)} grams.` : done >= 2 ? 'No wing meets both limits yet. Look at the plot: does the next one have to move left, or down?' : '');
+}
+function choose() {
+  const e = $('[data-v=pick]'), L = [['A', S.a, 'starter'], ['B', S.b, 'wider root'], ['C', S.c, 'wider tip'], ['D', S.d, 'spar'], ...S.rows.map((r, i) => [letter(i), r, passes(r) ? 'meets both limits' : ''])].filter(w => both(w[1]));
+  e.innerHTML = '<option value=""></option>' + L.map(([k, w, n]) => `<option value="${k}">${k}: ${f(num(w.m), 1)} g, ${f(num(w.t), 2)} mm${n ? ' (' + n + ')' : ''}</option>`).join('');
+  if (S.pick && !L.some(w => w[0] === S.pick)) S.pick = ''; e.value = S.pick;
+}
+const point = (k, w) => ({ k, m: num(w.m), t: num(w.t), on: S.pick === k });
+function plots(p4, p5) {
+  plot($('#p4'), { x: [220, 280, 10], y: [1.4, 2.4, .2], pts: ['a', 'b', 'c', 'd'].filter(k => both(S[k])).map(k => point(k.toUpperCase(), S[k])) }, p4);
+  plot($('#p5'), { x: [240, 360, 20], y: [2, 4, .5], limit: true, pts: S.rows.map((r, i) => both(r) && point(letter(i), r)).filter(Boolean) }, p5);
+}
+const grow = e => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 4 + 'px'; };
+function show() { start(); changes(); challenge(); choose(); plots(); $('#pname').textContent = S.name; }
+function fill() {
+  rows();
+  for (const e of $$('[data-v]')) { const v = get(e.dataset.v); if (e.type === 'checkbox') e.checked = !!v; else e.value = v; }
+  for (const e of $$('input[name=guess]')) e.checked = e.value === S.guess;
+  show(); $$('textarea').forEach(grow);
+}
+document.addEventListener('input', ev => {
+  const e = ev.target;
+  if (e.name === 'guess') S.guess = e.value; else if (e.dataset.v) put(e.dataset.v, e.type === 'checkbox' ? e.checked : e.value); else return;
+  if (e.tagName === 'TEXTAREA') grow(e); else show();
+  save();
+});
+for (const v of $$('video')) { // one large button instead of the small controls, until the film is started
+  const w = document.createElement('div'), b = document.createElement('button'); w.className = 'vid'; b.type = 'button'; b.className = 'play'; b.setAttribute('aria-label', 'Play. ' + v.getAttribute('aria-label')); b.innerHTML = '<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 5v14L19.4 12z"/></svg></span>';
+  v.controls = false; v.replaceWith(w); w.append(v, b); b.onclick = () => { v.controls = true; b.remove(); const p = v.play(); if (p) p.catch(() => {}); v.focus({ preventScroll: true }); };
+}
+$('#addrow').onclick = () => { if (S.rows.length < MOST) { S.rows.push(blankRow()); fill(); save(); $(`[data-v="rows.${S.rows.length - 1}.root"]`).focus(); } };
+$('#clear').onclick = () => { if (confirm('Delete everything you typed on this page?')) { S = blank(); fill(); save(); scrollTo(0, 0); } };
+$('#print').onclick = () => print();
+// on paper: smaller plots, and boxes that grow with the text instead of input fields that cut it off
+const paper = () => { plots(186, 222); document.body.classList.toggle('done', !!$('#say4').textContent && !$('#say4').classList.contains('idle')); for (const a of $$('.ans')) { const e = a.previousElementSibling; a.textContent = e.tagName === 'SELECT' ? (e.value ? e.selectedOptions[0].textContent : '') : e.value.trim(); } };
+for (const e of $$('.ask textarea, .ask select')) { const a = document.createElement('div'); a.className = e.tagName === 'SELECT' ? 'ans one' : 'ans'; e.after(a); }
+addEventListener('beforeprint', paper); addEventListener('afterprint', () => plots());
+let w0 = innerWidth; addEventListener('resize', () => { if (innerWidth !== w0) { w0 = innerWidth; plots(); } });
+fill(); if (document.fonts) document.fonts.ready.then(() => $$('textarea').forEach(grow));
+})();
+</script>
+</body>
+</html>

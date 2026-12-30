@@ -2,9 +2,9 @@
   "product": "MIE 446 Wing AeroStruct",
   "version": "0.5.7",
   "status": "Qualified educational solver; explicit 2D/3D section context and tested structural design guidance",
-  "builtAt": "2026-12-30T10:12:57.571171+00:00",
+  "builtAt": "2026-12-30T13:48:16.370249+00:00",
   "page": "index.html",
-  "pageSha256": "499179900c24fab089e655e2b13fe32d24aa3584e7be52bac59d2521dee00474",
+  "pageSha256": "6d53d1a5ee7f1fe4c510500625ade7b2dcee7a552e405e7d177dd4a4d7db3c21",
   "workers": {
     "wing-aero": {
       "bundle": "a844da300527",
@@ -19,11 +19,11 @@
   "sources": {
     "beam_diagrams.js": {
       "path": "computational/printed-wing-solver/web/beam_diagrams.js",
-      "sha256": "a50dd09edde812645a5d50b128611a55e5b47df98e5464b95889b284fee5f1f5"
+      "sha256": "e308e6a59c1c00a46b3ac26cb8c12d409bdb719a15795d7440d9f5439260429f"
     },
     "beam_lab.css": {
       "path": "computational/printed-wing-solver/web/beam_lab.css",
-      "sha256": "5d50ec9a63627460c5abd05f2343c311633e102b38ca5e071e0b4df31a87f946"
+      "sha256": "111bc7f6982b15f70b0eebf18166b6212942cffdeec91bd21a9610354cd31bf4"
     },
     "beam_learning_engine.js": {
       "path": "computational/printed-wing-solver/web/beam_learning_engine.js",
@@ -43,7 +43,7 @@
     },
     "beam_strength_ui.js": {
       "path": "computational/printed-wing-solver/web/beam_strength_ui.js",
-      "sha256": "f6dea9bf6c08c28595d55830fecc03b4f13a8c73c555f70dd6d318e548012f87"
+      "sha256": "4ad23a34c6c3bc29b3dc1c1cbc787fa8de39580f4dad3109334b992391e058be"
     },
     "beam_study.js": {
       "path": "computational/printed-wing-solver/web/beam_study.js",

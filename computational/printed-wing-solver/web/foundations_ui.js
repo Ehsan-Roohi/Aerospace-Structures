@@ -359,7 +359,7 @@ const Lecture03BeamCases = Object.freeze({
     const bounds=svg.getBoundingClientRect();if(!bounds.width)return;
     const k=$('#beamLoadKind').value,a=Number($('#beamLoadA').value),b=Number($('#beamLoadB').value),station=k==='point'||k==='moment'?a:(a+b)/2;
     const vb=svg.getAttribute('viewBox').split(/\s+/).map(Number),L=+svg.dataset.length;
-    const beam=svg.querySelector('.bl-beam'),beamY=Number(beam?.getAttribute('y')||0)+6;
+    const beam=svg.querySelector('.bl-beam'),beamY=Number(beam?.getAttribute('y')||0)+Number(beam?.getAttribute('height')||12)/2;
     let anchor={left:bounds.left+(+svg.dataset.x0+(+svg.dataset.x1-+svg.dataset.x0)*Math.max(0,Math.min(L,station||0))/L)/vb[2]*bounds.width,
       top:bounds.top+beamY/vb[3]*bounds.height};anchor.right=anchor.left;anchor.bottom=anchor.top;
     const circle=st.editorLoad!==null&&svg.querySelector(`[data-load-handle="${st.editorLoad}"] circle`);if(circle)anchor=circle.getBoundingClientRect();
@@ -569,6 +569,7 @@ const Lecture03BeamCases = Object.freeze({
     $$('[data-export], [data-png], [data-svg]',host).forEach(b=>{b.disabled=stale||!st.solved;});
     for(const id of ['#beamExportStatus','#beamDiagExportStatus']) $(id).textContent=stale&&st.solved?'Exports are disabled until the current inputs are solved.':$(id).dataset.msg||'';
     if(window.BeamStrengthUI)window.BeamStrengthUI.refresh();
+    if(window.BeamWorkbench)window.BeamWorkbench.update();
   }
 
   function message(text){st.message=text;$('#beamStatus').textContent=text;}
@@ -685,7 +686,7 @@ const Lecture03BeamCases = Object.freeze({
     }
     const sw=current&&r&&r.selfWeight.enabled?{q:r.selfWeight.q}:(!current&&model.selfWeight?{q:SEC.selfWeightLine(SEC.properties(model.section),model.density,B.GRAVITY)}:null);
     pic.innerHTML=D.beamSchematic(model,{width:width(pic)-2,result:current?r:null,showDeflection:current&&st.showDeflection,
-      cut:cutTab()&&current?{x:st.cut.x}:null,ghost,selfWeight:sw,interactive:true,loadPreview:st.graphicPreview,loadScale:$('#beamLoadScale').value,
+      cut:cutTab()&&current?{x:st.cut.x}:null,ghost,selfWeight:sw,interactive:true,stage:true,loadPreview:st.graphicPreview,loadScale:$('#beamLoadScale').value,
       label:`Physical beam with supports and applied loads${current?'':' (edited inputs, not solved yet)'}`});
     decorateSelection();positionBeamEditor();
     if(st.placing) pic.dataset.placing=st.placing; else delete pic.dataset.placing;
@@ -698,6 +699,7 @@ const Lecture03BeamCases = Object.freeze({
     const sup=model.supports, left=(sup.find(s=>s.x===0)||{kind:'free'}).kind, right=(sup.find(s=>s.x===model.length)||{kind:'free'}).kind, interior=sup.filter(s=>s.x>0&&s.x<model.length).length;
     $('#beamModelTitle').title=`${left} / ${right}${interior?` + ${interior} interior supports`:''}`;
     if(window.BeamStrengthUI)window.BeamStrengthUI.updatePicture();
+    if(window.BeamWorkbench)window.BeamWorkbench.update();
   }
 
   function svgX(evt) {

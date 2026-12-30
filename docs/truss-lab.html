@@ -18,7 +18,206 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
 @media(max-width:900px){.manual-bar{display:flex;flex-wrap:wrap;gap:10px}.manual-bar #manual{flex-basis:100%}.manual-bar #manual>summary{padding-right:0}.manual-bar .analysis-actions{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}}
 @media(max-width:600px){.manual-bar{display:flex;flex-wrap:wrap;gap:10px}.manual-bar #manual{flex-basis:100%}.manual-bar #manual>summary{padding-right:0}.manual-bar .analysis-actions{margin-left:auto}.load-row #selectionHelp{margin-left:8px}}
 .workspace-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}.workspace-nav .workspace-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:10px 14px;border:1px solid #b8c9dc;border-radius:10px;background:#edf3f8;color:#172c40;font:600 14px/1.2 system-ui,sans-serif;letter-spacing:0;text-decoration:none;white-space:nowrap;cursor:pointer;box-shadow:none}.workspace-nav .workspace-link:hover{border-color:#086bd5;background:#e4edf6}.workspace-nav .workspace-link[aria-current=page]{background:#edf3f8;color:#172c40;border-color:#086bd5;box-shadow:inset 0 -3px 0 #086bd5}.header-manual{flex-basis:100%;font-size:14px}@media(max-width:850px){.workspace-nav{margin-left:0;width:100%}.workspace-nav .workspace-link{min-height:44px}}
-</style></head><body><header><h1>Truss Virtual Lab</h1><nav class="workspace-nav" aria-label="Workspaces"><a class="workspace-link" href="wing-lab.html">Beam</a><a class="workspace-link" href="truss-lab.html" aria-current="page">Truss</a><a class="workspace-link" href="wing-panel-stress-analyzer/#wing">Wing</a><a class="workspace-link" href="wing-lab.html#d520">Full-scale wing</a><a class="workspace-link" href="https://vinco-rc.com/?generator=wing" target="_blank" rel="noopener noreferrer" title="External VINCO RC geometry tool; opens in a new tab">Wing geometry tool</a></nav><a class="header-manual" href="#manual">User manual · Start here</a></header><main>
+</style><style id="trussModern">
+/* ===================== Truss Lab, workbench look =====================
+   Laid out like a desktop analysis program: bar, ribbon, outline and input table at the left, light viewport with
+   legend, axes, scale bar and status bar, results below. Flat panels with thin lines, no glow, no soft shadows.
+   Nothing here hides a control, a value or a warning. Print, PNG and SVG keep the paper colours. */
+:root{--ink:#1e2a35;--soft:#4d5c6a;--line:#c3ccd5;--strip:#e8ecf0;--tray:#f4f6f8;--accent:#0f5ba8;--hover:#e6f0fa;--press:#cfe3f6;--press-line:#7db0e0;--press-ink:#0b3e73;--navy:#10273d;--face:linear-gradient(#fff,#f2f4f6)}
+body{background:#dfe4e9;color:var(--ink);font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+a{color:#0a5bb5;text-underline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* bar */
+header{max-width:none;min-height:46px;padding:0 16px;gap:0 18px;align-items:stretch;background:var(--navy);color:#fff}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{flex:none;width:42px;height:28px;color:#a9cbe8}
+h1{font-size:16.5px;line-height:1.15;letter-spacing:0}
+.brand small{display:block;font-size:11.5px;line-height:1.3;color:#a9cbe8}
+.workspace-nav{margin-left:0;gap:0;align-items:stretch}
+.workspace-nav .workspace-link,.workspace-nav .workspace-link[aria-current=page]{min-height:46px;padding:0 13px;border:0;border-radius:0;background:transparent;color:#bcd1e4;font-family:inherit;font-size:13.5px;box-shadow:inset 0 -3px 0 transparent}
+.workspace-nav .workspace-link:hover{color:#fff;background:rgba(255,255,255,.08)}
+.workspace-nav .workspace-link[aria-current=page]{color:#fff;box-shadow:inset 0 -3px 0 #7db9ee}
+.workspace-nav .workspace-link:focus-visible{outline-color:#fff;outline-offset:-4px}
+.header-manual{flex:none;align-self:center;margin-left:auto;padding:6px 12px;border:1px solid rgba(169,203,232,.42);border-radius:3px;color:#e4eef7;font-size:13px;font-weight:500;line-height:1.2;text-decoration:none}
+.header-manual:hover{background:rgba(255,255,255,.1);color:#fff}
+.header-manual:focus-visible{outline-color:#fff}
+
+/* page: panels, fields, buttons */
+main{max-width:1840px;padding:0 10px 32px;overflow:clip visible}
+.card{margin-bottom:6px;padding:12px 14px;border-color:var(--line);border-radius:2px;box-shadow:none}
+.layout{grid-template-columns:300px minmax(0,1fr);gap:6px;align-items:start}
+h2{margin:0 0 6px;font-size:15.5px;font-weight:600;line-height:1.25}
+h3{font-size:14px;font-weight:600;line-height:1.3}
+.help{color:var(--soft);font-size:12.5px;line-height:1.5}
+label{margin:8px 0;color:var(--soft);font-size:13px}
+label input,label select{margin-top:3px}
+input,select{min-height:30px;padding:3px 8px;border-color:var(--line);border-radius:2px;background:#fff;color:var(--ink);font-size:13.5px}
+input:hover,select:hover{border-color:#8fa1b2}
+input[type=checkbox]{width:15px;height:15px;min-height:0;margin:0;accent-color:var(--accent)}
+button,a.button{min-height:30px;padding:4px 12px;border-color:var(--line);border-radius:3px;background:var(--face);color:var(--ink);font-size:13px;font-weight:500;line-height:1.2}
+button:not(:disabled):hover{border-color:var(--press-line);background:var(--hover);color:var(--press-ink)}
+button[aria-pressed=true]{border-color:var(--press-line);background:var(--press);color:var(--press-ink)}
+button.primary{border-color:#0c4a8a;background:var(--accent);color:#fff;font-weight:600}
+button.primary:not(:disabled):hover{border-color:#0c4a8a;background:#0c4a8a;color:#fff}
+
+/* ribbon: groups of tools with their names below, analysis at the right; one quiet line below it */
+.ribbon{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;padding:5px 0 0;margin-bottom:6px;border:0;border-radius:0;background:none;border-image:linear-gradient(#fff 0 0) fill 0//0 100vw}
+.ribbon .manual-bar{display:contents}
+.ribbon .workspace-toolbar{grid-area:1/1;display:flex;flex-flow:row wrap;align-items:stretch;gap:4px 0}
+.workspace-toolbar>.toolbar-row{display:grid;grid-auto-flow:column;grid-template-rows:minmax(64px,1fr) 18px;gap:0 1px;align-items:stretch;width:auto;margin:0;padding:0 7px 0 0;border:0}
+.workspace-toolbar>.toolbar-row+.toolbar-row{padding-left:7px;border-left:1px solid var(--line)}
+.workspace-toolbar :is(.support-tools,.history-tools){display:grid;grid-auto-flow:column;grid-template-rows:minmax(64px,1fr) 18px;grid-row:1/3;gap:0 1px;margin:0 0 0 7px;padding:0 0 0 7px;border-left:1px solid var(--line)}
+.load-row .load-start{display:contents}
+.workspace-toolbar>.toolbar-row>:not(.support-tools,.history-tools,.load-start,.help),.load-start>:not(.tool-label),.support-tools>:not(.tool-label),.history-tools>*{grid-row:1}
+.workspace-toolbar .tool-label,.geometry-row::before,.history-tools::before,.truss-file-tools::before{grid-row:2;grid-column:1/-1;justify-self:center;align-self:end;margin:0 0 1px;color:var(--soft);font-size:11.5px;font-weight:400;line-height:15px;letter-spacing:0;white-space:nowrap}
+.workspace-toolbar .tool-label{display:block;text-transform:lowercase}.workspace-toolbar .tool-label::first-letter{text-transform:uppercase}
+.geometry-row::before{content:"Geometry";grid-column:1/4}.workspace-toolbar .toolbar-row .tool-label{grid-column:1/4;margin:0 0 1px}.history-tools::before{content:"Edit";grid-column:1/3}.truss-file-tools::before{content:"Study file";grid-column:1/3}
+.workspace-toolbar .support-tools .visual-tool,.workspace-toolbar .toolbar-row .visual-tool{height:64px;min-height:64px;font-size:12px}
+.support-tools .support-picker{display:grid}
+.ribbon .selection-help{align-self:start;margin:0 0 0 7px!important;padding-left:7px;border-left:1px solid var(--line);grid-row:1/3!important;height:82px}
+.ribbon .selection-help::after{content:"Help";display:block;margin-top:2px;color:var(--soft);font-size:11.5px;font-weight:400;line-height:15px;text-align:center}
+.ribbon .analysis-actions{grid-area:1/2;align-self:start;display:grid;grid-template-columns:auto auto auto;grid-template-rows:64px 18px;gap:0 6px;align-items:stretch;padding:0 0 0 12px;border-left:1px solid var(--line)}
+.ribbon .analysis-actions::after{content:"Analysis";grid-area:2/1/3/4;justify-self:center;align-self:end;margin-bottom:1px;color:var(--soft);font-size:11.5px;line-height:15px}
+.ribbon .auto-solve-control{align-self:center;max-width:112px;margin:0 6px 0 0;color:var(--ink);font-size:12px;line-height:1.3;white-space:normal}
+.ribbon .auto-solve-control input{flex:none}
+.ribbon #manual{grid-area:2/1/3/3;padding:0 4px;border-image:linear-gradient(var(--line) 1px,var(--tray) 1px calc(100% - 1px),var(--line) 0) fill 0//0 100vw}
+.manual-bar #manual>summary{width:fit-content;min-height:0;padding:7px 0 7px;color:#0a5bb5;font-size:12.5px;font-weight:500}
+.ribbon #manual>ol{max-width:104ch;margin:2px 0 14px;color:var(--ink);font-size:13.5px}
+.ribbon #trussFileStatus{grid-area:2/1/3/3;justify-self:end;margin:0;padding:7px 4px;max-width:calc(100% - 300px);color:var(--soft);font-size:12px;line-height:1.6;text-align:right}
+.ribbon:has(#manual[open]) #trussFileStatus{grid-area:3/1/4/3;max-width:none}
+
+.ribbon .visual-tool[data-tool=force]:not([aria-pressed=true],:hover){border-color:transparent;color:var(--ink)}
+.ribbon .visual-tool[data-tool=force][aria-pressed=true]{border-color:var(--press-line);background:var(--press);color:var(--press-ink)}
+.ribbon .visual-tool[data-tool=select] .tool-caption{max-width:none!important;white-space:nowrap}
+
+/* left panel: outline and input table */
+aside .card{padding:0;overflow:clip}
+@media(min-width:851px){aside{position:sticky;top:6px;max-height:calc(100vh - 12px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--line);background:#fff}aside .card{margin:0;border:0;border-bottom:1px solid var(--line)}aside .card:last-child{border-bottom:0}}
+aside .card>h2{display:flex;align-items:center;min-height:28px;margin:0;padding:4px 10px;border-bottom:1px solid var(--line);background:var(--strip);font-size:13px}
+aside .card>:not(h2,details,ul,[hidden]){margin:8px 10px}
+aside details{margin:0}
+aside summary{min-height:28px;padding:5px 10px;border-bottom:1px solid var(--line);background:var(--tray);font-size:13px;font-weight:600;line-height:18px}
+aside h2~details:not(:first-of-type)>summary{border-top:1px solid var(--line)}
+aside details:not([open])>summary{border-bottom:0}
+aside summary:hover{background:var(--hover)}
+aside details>:not(summary,.node-tools){margin-left:10px;margin-right:10px}
+aside details>:last-child{margin-bottom:12px}
+aside details .help{margin-top:6px;margin-bottom:8px;font-size:12px}
+aside form{margin-top:8px}
+aside .pair,aside details>div>.pair{display:block;margin-top:8px;margin-bottom:8px;border:1px solid var(--line)}
+aside label:has(>input:not([type=checkbox]),>select){display:grid;grid-template-columns:minmax(0,52fr) minmax(0,48fr);column-gap:4px;align-items:center;min-height:30px;margin:0;padding-left:8px;background:var(--tray);color:var(--ink);font-size:12.5px;line-height:1.2}
+aside .pair label+label{border-top:1px solid var(--line)}
+aside :is(.node-tools,#editForm) label:has(>input:not([type=checkbox]),>select){border:1px solid var(--line)}
+aside label:has(>input:not([type=checkbox]),>select)>:is(input,select){align-self:stretch;min-height:29px;margin:0;line-height:1.3;border:0;border-left:1px solid var(--line);border-radius:0;font-weight:500}
+aside label>:is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+aside details>button,aside form>button{margin-top:0}
+.node-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 0!important;padding:10px 10px 0;border-top:1px solid var(--line)}
+.node-tools>label,#nodeNameForm{grid-column:1/-1}
+#nodeNameForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0}
+.node-tools button{min-height:30px;padding:4px 6px;font-size:12.5px}
+.truss-outline ul{list-style:none;margin:0;padding:5px 6px 6px 4px}
+.truss-outline li{position:relative;padding-left:17px}
+.truss-outline li::before{content:"";position:absolute;left:9px;top:0;bottom:0;border-left:1px dotted var(--soft)}
+.truss-outline li:last-child::before{bottom:50%}
+.truss-outline li::after{content:"";position:absolute;left:9px;top:50%;width:8px;border-top:1px dotted var(--soft)}
+.truss-outline button{display:grid;grid-template-columns:13px 17px auto minmax(0,1fr);gap:6px;align-items:center;width:100%;min-height:24px;padding:1px 6px 1px 4px;border:1px solid transparent;border-radius:2px;background:none;font-size:13px;text-align:left}
+.truss-outline svg{width:17px;height:17px;color:var(--soft)}
+.truss-outline small{overflow:hidden;color:var(--soft);font-size:12px;font-weight:400;text-align:right;text-overflow:ellipsis;white-space:nowrap}
+.truss-outline i{display:grid;place-items:center;width:13px;height:13px;color:#1d7a4c;font:700 13px/1 system-ui,sans-serif}
+.truss-outline i::before{content:"✓"}
+.truss-outline [data-state=todo] i{color:#a06400}.truss-outline [data-state=todo] i::before{content:"?"}
+.truss-outline [data-state=run] i{color:#a06400}.truss-outline [data-state=run] i::before{content:"▸";font-size:15px}
+.truss-outline [data-state=bad] i{color:#c2293d}.truss-outline [data-state=bad] i::before{content:"!"}
+.truss-outline [data-state=info] i{color:var(--soft)}.truss-outline [data-state=info] i::before{content:"–"}
+
+/* viewport panel: message line, tool bar, drawing with title block, status bar */
+.layout>div>.card:first-child{padding:0}
+.layout>div>.card:first-child>:is(.help,.stability-details){margin:8px 12px}
+#status{display:flex;align-items:center;gap:8px;height:auto;min-height:32px;max-height:66px;margin:0;padding:5px 10px;border-radius:0;background:#fff;color:var(--ink);font-size:13px;line-height:1.4}
+#status::before{content:"i";display:grid;flex:none;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#fff;font:700 11px/1 Georgia,serif}
+#status[data-error=true]{background:#fdf1f2;color:#9b1c2f}#status[data-error=true]::before{content:"!";background:#c2293d}
+.node-move-bar{margin:0;padding:8px 10px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:#fff8e6}
+.node-move-bar label{max-width:130px}
+.truss-stage{position:relative;border-top:1px solid var(--line);background:var(--strip)}
+.truss-stage-bar,.truss-stage-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:4px 8px;background:var(--strip)}
+.truss-stage-bar{border-bottom:1px solid var(--line)}
+.truss-stage-foot{min-height:27px;gap:0;padding:0 2px;border-top:1px solid var(--line);font-size:12.5px}
+.truss-stage-foot>*{padding:4px 11px;line-height:1.4}
+.truss-stage-bar .snap-controls{flex:1 1 auto;gap:4px 12px;padding:0;border:0;color:var(--ink);font-size:12.5px}
+.truss-stage-bar .snap-controls label{color:var(--ink);font-size:12.5px}
+.truss-stage-bar .snap-controls select{min-height:26px;margin:0;padding:1px 6px;font-size:12.5px}
+.truss-stage-view{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:start;background-color:#d5dee9;background-image:linear-gradient(180deg,#d5dee9 0%,#e6ebf1 50%,#fafbfc 100%)}
+.truss-stage #trussCanvas{margin:0;min-height:0;padding:0 4px}
+.truss-stage #trussCanvas svg{border-radius:0;font:16px/1.5 system-ui,sans-serif}
+.stage-state{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.stage-state::before{content:"";width:9px;height:9px;border-radius:2px;background:#d18f12}
+.stage-state[data-state=solved]::before{background:#1d8a55}
+.stage-note{flex:1 1 200px;border:solid var(--line);border-width:0 1px;color:var(--soft)}
+.stage-units{color:var(--soft);white-space:nowrap}
+.truss-stage~.stability-details{border-color:var(--line);border-radius:2px;padding:7px 12px}
+
+/* title block and colour scale at the left of the viewport */
+.stage-legend{padding:11px 0 12px 12px;color:var(--ink);font-size:12px;line-height:1.42}
+.stage-legend>b{display:block;font-size:13px;font-weight:600}
+.stage-legend>span{display:block;color:#45535f}
+.stage-legend>button{display:block;width:calc(100% - 6px);margin-top:7px;padding:4px 8px;font-size:12.5px;text-align:left}
+.stage-scale{position:relative;height:190px;margin:13px 0 6px;font-variant-numeric:tabular-nums}
+.stage-scale>i{position:absolute;left:0;top:0;bottom:0;width:17px;border:1px solid #38444f;background:linear-gradient(to top,var(--ramp))}
+.stage-scale ol{position:absolute;inset:0 0 0 18px;list-style:none;margin:0;padding:0}
+.stage-scale li{position:absolute;bottom:var(--p);left:0;transform:translateY(50%);padding-left:9px;line-height:14px;white-space:nowrap}
+.stage-scale li::before{content:"";position:absolute;left:0;top:50%;width:5px;border-top:1px solid #38444f}
+.stage-scale li small{position:absolute;left:9px;top:14px;color:#45535f;font-size:11px}
+.stage-scale li:last-child small{top:-13px}.stage-scale .near{font-size:0}
+
+/* results */
+#resultSummary{margin:2px 0 10px;font-size:13.5px}
+#results h3{margin:18px 0 4px}
+#results .help{margin:0 0 6px}
+#results table{border:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+#results th{padding:6px 9px;border-bottom:1px solid var(--line);background:var(--strip);color:var(--ink);font-size:12.5px;font-weight:600}
+#results td{padding:6px 9px;border-bottom-color:#dde2e7}
+#results tbody tr:hover td{background:#f1f6fb}
+
+/* windows and menus */
+dialog,.support-menu,#trussLoadEditor{border:1px solid #6d7a86;border-radius:3px;box-shadow:0 6px 20px rgba(20,32,44,.26)}
+dialog{padding:16px 18px}dialog::backdrop{background:rgba(30,42,53,.34)}
+.support-menu{margin-top:2px;padding:12px}
+dialog .close-editor,.load-editor .close-editor,#trussLoadEditor .close-editor{width:32px;height:32px;min-height:0;border:1px solid transparent;border-radius:3px;background:none;color:var(--ink);font-size:22px;font-weight:400}
+#trussLoadEditor{padding:12px 14px;border-top:3px solid #93258a}#trussLoadEditor #forceNode{color:#7a1f73}
+#trussLoadEditor #forceForm>button{border-color:#0c4a8a;background:var(--accent);color:#fff}
+
+@media(max-width:1560px){.ribbon .toolbar-row .visual-tool .tool-caption{max-width:68px}.ribbon .selection-help summary{min-width:0;max-width:76px}}
+@media(max-width:1360px) and (min-width:851px){.ribbon .workspace-toolbar .visual-tool{min-width:46px;padding-left:4px!important;padding-right:4px!important;font-size:11.5px}.workspace-toolbar .toolbar-row .visual-tool{font-size:11.5px}.ribbon .toolbar-row .visual-tool .tool-caption{max-width:62px}.workspace-toolbar>.toolbar-row{padding-right:5px}.workspace-toolbar>.toolbar-row+.toolbar-row,.workspace-toolbar :is(.support-tools,.history-tools),.ribbon .selection-help{margin-left:4px!important;padding-left:5px}.ribbon .selection-help summary{padding-left:4px;padding-right:4px;font-size:11.5px}.ribbon .analysis-actions{grid-template-columns:auto auto}.ribbon .analysis-actions::after{content:none}.ribbon .auto-solve-control{grid-area:2/1/3/3;justify-self:center;align-self:end;max-width:none;margin:0;font-size:11px;line-height:15px;white-space:nowrap}.ribbon .auto-solve-control input{width:13px;height:13px}}
+@media(min-width:941px) and (max-width:1130px){.workspace-toolbar>.truss-file-tools{flex:0 0 100%;display:flex;gap:2px;margin:0!important;padding:2px 0 3px!important;border:0!important;border-top:1px solid var(--line)!important}.truss-file-tools::before{content:none}.workspace-toolbar>.truss-file-tools .visual-tool{flex-direction:row;gap:6px!important;height:28px;min-height:28px;padding:0 8px!important}.workspace-toolbar>.truss-file-tools .visual-tool .tool-art{width:18px;height:18px}.workspace-toolbar>.truss-file-tools .visual-tool .tool-caption{max-width:none;white-space:nowrap}}
+@media(min-width:851px) and (max-width:1000px){header{flex-wrap:nowrap}.brand small{display:none}.workspace-nav{flex-wrap:nowrap}.workspace-nav .workspace-link,.workspace-nav .workspace-link[aria-current=page]{padding:0 9px;white-space:nowrap}}
+@media(max-width:1080px){.layout{grid-template-columns:270px minmax(0,1fr)}.truss-stage-view{grid-template-columns:138px minmax(0,1fr)}}
+@media(max-width:1000px){.truss-stage-bar{gap:4px 8px}.truss-stage-bar .snap-controls{display:contents}.truss-stage-bar .truss-drawing-labels{margin-left:auto}}
+@media(max-width:850px){header{flex-wrap:wrap;padding:0 12px}main{padding:0 8px 28px}.layout{grid-template-columns:minmax(0,1fr)}.layout>div{order:-1}.brand{min-height:46px;gap:9px}.brand svg{width:34px;height:23px}.header-manual{order:1;padding:6px 9px;font-size:12px}.workspace-nav{order:2;flex-wrap:nowrap;margin:0 -12px;width:calc(100% + 24px);padding:0 6px;overflow-x:auto;scrollbar-width:none;border-top:1px solid rgba(169,203,232,.16)}.workspace-nav .workspace-link,.workspace-nav .workspace-link[aria-current=page]{flex:none;min-height:44px;padding:0 11px}
+ .ribbon{display:flex;flex-direction:column}.ribbon .workspace-toolbar{gap:6px 0}.workspace-toolbar>.toolbar-row{flex:0 0 auto;padding:0}.workspace-toolbar>.toolbar-row+.toolbar-row{padding-left:0;border-left:0}.workspace-toolbar>.load-row+.truss-file-tools{margin-left:4px;padding-left:5px;border-left:1px solid var(--line)}.ribbon .workspace-toolbar .visual-tool{min-width:48px;padding-left:3px!important;padding-right:3px!important}.workspace-toolbar :is(.support-tools,.history-tools),.ribbon .selection-help{margin-left:2px!important;padding-left:4px}.ribbon .selection-help summary{min-width:52px;padding-left:2px;padding-right:2px}
+ .ribbon .analysis-actions{align-self:stretch;grid-template-columns:auto auto auto;grid-template-rows:64px;justify-content:end;order:1;margin:6px 0 0;padding:6px 0 6px;border-left:0;border-top:1px solid var(--line)}.ribbon .analysis-actions::after{content:none}.ribbon .auto-solve-control{max-width:none}.ribbon #manual{order:2}.ribbon #trussFileStatus{order:3;align-self:stretch;margin:0;padding:6px 4px;max-width:none;text-align:left;border-image:linear-gradient(var(--tray) calc(100% - 1px),var(--line) 0) fill 0//0 100vw}
+ button,input,select,aside summary{min-height:42px}aside label>:is(input,select){min-height:42px!important}aside label:has(>input:not([type=checkbox]),>select){min-height:42px}.truss-outline button{min-height:40px}#status{max-height:90px}
+  .truss-stage-view{grid-template-columns:minmax(0,1fr)}.stage-legend{order:2;padding:2px 12px 12px}.stage-legend>button{display:inline-block;width:auto;margin-right:6px}
+ .stage-scale{height:36px;margin:7px 0 0}.stage-scale>i{right:0;bottom:auto;width:auto;height:13px;background:linear-gradient(to right,var(--ramp))}.stage-scale ol{inset:0}.stage-scale li{left:var(--p);top:20px;bottom:auto;padding:0;transform:translateX(-50%)}.stage-scale li::before{left:50%;top:-7px;width:0;height:5px;border:0;border-left:1px solid #38444f}.stage-scale li:first-child{transform:translateX(-100%)}.stage-scale li:last-child{transform:none}.stage-scale li:first-child::before{left:calc(100% - 1px)}.stage-scale li:last-child::before{left:0}.stage-scale li small{display:none}
+ .stage-note{order:3;flex:1 1 100%;border-width:1px 0 0}.stage-units{margin-left:auto}}
+@media(max-width:470px){.brand small{display:none}.ribbon .workspace-toolbar{gap:6px 0}.workspace-toolbar>.toolbar-row{flex:1 1 100%;justify-content:space-between}.workspace-toolbar>.load-row+.truss-file-tools{flex:0 0 100%;justify-content:start;margin:0;padding:0;border:0}.ribbon .workspace-toolbar .visual-tool{min-width:42px;padding-left:1px!important;padding-right:1px!important}.ribbon .toolbar-row .visual-tool .tool-caption{max-width:62px}.ribbon .visual-tool[data-tool=select] .tool-caption{max-width:46px!important;white-space:normal}.workspace-toolbar .toolbar-row .visual-tool,.ribbon .selection-help summary{font-size:11px}.ribbon .selection-help summary{min-width:44px}.ribbon .load-row .load-start>.visual-tool{min-width:58px}.ribbon .load-row .load-start>#clearLoads{min-width:46px}.ribbon .history-tools .visual-tool{min-width:36px}}
+@media(max-width:350px){.brand svg{display:none}.header-manual{padding:6px 7px;font-size:11px}.ribbon .workspace-toolbar .visual-tool{min-width:38px}.workspace-toolbar .toolbar-row .visual-tool,.ribbon .selection-help summary{font-size:10.5px}.ribbon .load-row .load-start>.visual-tool{min-width:60px}.ribbon .load-row .load-start>#clearLoads{min-width:42px}.ribbon .history-tools .visual-tool{min-width:32px}.ribbon .selection-help summary{min-width:40px}.workspace-toolbar :is(.support-tools,.history-tools),.ribbon .selection-help{margin-left:1px!important;padding-left:2px}}
+
+/* drawing in the viewport. The flat shapes keep taking the clicks; the solids of truss_studio.js stand in for them. */
+@media screen{
+#trussCanvas.is-studio svg{background:none}
+.is-studio #trussChecker rect{fill:none}
+.is-studio #trussChecker path{fill:#fff;fill-opacity:.3}
+.is-studio path[stroke="#dae5ee"]{stroke:#8397ab;stroke-opacity:.3}
+.is-studio svg>path[stroke="#426480"],.is-studio [data-member]>path:not([data-label-leader]),.is-studio [data-force]>path:not([data-label-leader]),.is-studio [data-reaction]>path:not([data-label-leader]),.is-studio [data-restraint],.is-studio [data-line-intensity]{opacity:0}
+.is-studio [data-node] circle{stroke:#38444f;stroke-width:1.4}
+.is-studio [data-node] circle[fill="white"]{fill:url(#tsPin)}
+.is-studio [data-node] circle[fill="#ffd68c"]{fill:url(#tsGold)}
+.is-studio [data-label-background]{fill:#fff;fill-opacity:.9;stroke:#8c9aa8}
+.is-studio :is([data-member],[data-force],[data-node],[data-line-load]):hover>[data-label-background]{stroke:#0f5ba8}
+}
+@media print{[data-studio]{display:none}body{background:#fff}header{background:#fff;color:#000}h1,.brand small{color:#000}header a,header nav a[aria-current]{color:#000;box-shadow:none;border-color:#999}.truss-stage{border:0}.truss-stage-view{display:block;background:none}.truss-stage-bar,.truss-stage-foot,.stage-legend,.ribbon,.truss-outline{display:none}}
+</style></head><body><header><div class="brand"><svg viewBox="0 0 42 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 22H38L29.5 7H12.5ZM12.5 7 21 22 29.5 7"/><g fill="#10273d" stroke="#a9cbe8" stroke-width="2"><circle cx="4" cy="22" r="2.6"/><circle cx="21" cy="22" r="2.6"/><circle cx="38" cy="22" r="2.6"/><circle cx="12.5" cy="7" r="2.6"/><circle cx="29.5" cy="7" r="2.6"/></g></svg><div><h1>Truss Virtual Lab</h1><small>MIE 446 · Aerospace Structures</small></div></div><nav class="workspace-nav" aria-label="Workspaces"><a class="workspace-link" href="wing-lab.html">Beam</a><a class="workspace-link" href="truss-lab.html" aria-current="page">Truss</a><a class="workspace-link" href="wing-panel-stress-analyzer/#wing">Wing</a><a class="workspace-link" href="wing-lab.html#d520">Full-scale wing</a><a class="workspace-link" href="https://vinco-rc.com/?generator=wing" target="_blank" rel="noopener noreferrer" title="External VINCO RC geometry tool; opens in a new tab">Wing geometry tool</a></nav><a class="header-manual" href="#manual">User manual · Start here</a></header><main>
 <details class="card" id="manual"><summary>How to build and analyse a truss</summary><ol><li>Start empty. Choose + Node and click the drawing, or type coordinates on the left. Choose grid spacing; alignment snaps x/y to an existing node within 10 drawing pixels. The cursor guides show the exact proposed coordinates. The drawing domain expands when a new or edited node lies outside it, including negative coordinates; node coordinates and member lengths stay unchanged. Both axes have the same physical scale. Coordinates use mm; E uses MPa; A uses mm²; forces use N.</li><li>Set new member type: Bar or Wire (tension only), E and A. Choose + Member and click two nodes. A crossing is not a joint unless connected explicitly through a node. Click a member or node in Select mode to open its editable properties window. Use Geometry → Edit existing node to name a joint, or double-click its drawing. Unnamed members and cables follow their two end-node names; a custom member name overrides that automatic label. Names are kept in saved JSON, drawing labels and results. Drag a node to move it with snapping; Delete removes a selected item. Undo/Redo restores model edits, deletions, loads and supports (up to 100 saved states); keyboard Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z work outside text fields.</li><li>Open Pin or Roller above the drawing, choose Above, Below, Right or Left, then click a node. A pin restrains x and y. A roller placed Above/Below restrains y; Right/Left restrains x. The custom angle option in Roller restrains its normal and allows sliding along its surface. Enter the surface angle or drag its green rotation handle in Select mode. Pin rotation changes its depiction only; it still restrains both translations. Remove a restraint by selecting its symbol and pressing Delete, or set the node support to Free.</li><li>Choose ↓ Point force above the drawing, click a node, enter Fx and Fy in the compact box beside that joint, and press Enter (or Apply force). Direction and magnitude/angle options are expandable. Escape or × closes without changing an applied force. No load is inserted automatically. +x is right, +y is up. A new force replaces that node's previous resultant; use Custom Fx/Fy for combined forces. A couple cannot act on an ideal pin joint: this axial model has no rotational DOF. For distributed loading choose Distributed → joints, specify an ordered path and signed q₀/q₁ in N/mm. It assumes an external collector transfers loads to joints; it does not solve member bending.</li><li>Solve. Blue is tension; orange is compression. Wires carry tension only; slack wires have zero force and are faint/dashed. Open Drawing labels to choose actual nodal displacement components ux, uy and/or resultant |u| in mm independently, show node coordinates or switch to the reaction FBD with separate horizontal and vertical reaction arrows. Enable Member length change ΔL to label elongation (+) or shortening (−) on the drawing. Hover a member for joint separation change and elastic change. Click or hover a node for ux and uy. The dashed deformed shape uses the displayed automatic or entered visual multiplier; this never changes actual displacement or force values. Edits invalidate old results. A mechanism or failed cable iteration gives no accepted result.</li><li>For bar buckling screening, enter weakest-axis Imin and effective length factor K. Pcr = π² E Imin / (K L)². L is the joint-to-joint member length; split members or choose a justified K for the actual unbraced length. Blank I means NOT CHECKED. Euler assumes a straight, slender, elastic column; local buckling, yielding, joints and global instability require separate checks. Exceeding Pcr does not produce a post-buckling deformation here.</li><li>Select a force arrow, support symbol, member or node and press Delete. Deleting a node also deletes its connected members. Delete inside a text field edits text. Clear all forces preserves geometry; Clear all removes the model after confirmation; Undo can restore it.</li></ol><h3>How distributed loading reaches a truss</h3><p>Wing pressure is first carried by covering, ribs, spars and connections. The axial truss receives their forces at its joints. This tool represents a specified external load-collection path, not an automatic pressure-to-wing structural model. For each straight path interval of length ℓ with intensities qₐ and qᵦ, the equivalent endpoint forces in the entered direction are Fₐ=ℓ(2qₐ+qᵦ)/6 and Fᵦ=ℓ(qₐ+2qᵦ)/6. They preserve resultant force and moment; contributions from adjacent intervals add at a shared joint. Uniform loading gives half an interval’s load at each end. For equally spaced joints an interior joint therefore receives twice an end joint’s share. A flexible collector can distribute loads differently: use a beam/frame model for its actual reactions when that matters. Results show manual, transferred and total nodal loads separately, without automatic double counting.</p><p><b>Model:</b> 2-D pin-jointed axial members with small displacements. Wire force N = max(0, E A ΔL / L), with zero initial slack and no pretension; this is not a sagging catenary or geometrically nonlinear cable model. A shortened wire carries zero force, not compression. Joint separation change may be negative for a slack wire while its elastic extension is zero. At zero force the wire is at the taut/slack boundary; a different load may change stability. The active-set solver has a finite iteration limit and a bounded exhaustive fallback for at most 10 wires; lack of convergence is reported rather than stabilized artificially. No member bending, automatic self-weight, prestress, large-motion cable action, joint failure or full-aircraft certification.</p><p>The optional braced bay is generic, not a reconstruction or validated model of the Wright Flyer. A real aircraft needs credible geometry, joints, wire tensions, loads, bracing and material data.</p><p>References: <a href="https://docs.oasys-software.com/structural/gsa/version/10.2.0/references/sbs-non-linearstaticanalysis-t.html" target="_blank" rel="noopener noreferrer">Tension-only tie behaviour (Oasys)</a>; <a href="https://teaching.eng.cam.ac.uk/sites/teaching.eng.cam.ac.uk/files/Documents/Databooks/Structures%202018.pdf" target="_blank" rel="noopener noreferrer">Euler buckling of an ideal pin-ended strut (Cambridge)</a>.</p></details>
 <div class="layout"><aside>
 <section class="card"><h2>Build</h2><p class="help">Empty by default. No loads or supports are inserted automatically.</p><div class="pair"><label>New member E (MPa)<input id="newE" type="number" value="70000" min="0" step="any"></label><label>Area A (mm²)<input id="newA" type="number" value="100" min="0" step="any"></label></div><form id="nodeForm"><div class="pair"><label>x (mm)<input id="nodeX" type="number" value="0" step="any" required></label><label>y (mm)<input id="nodeY" type="number" value="0" step="any" required></label></div><button>Add node by coordinates</button></form><p class="help">Canvas range</p><div class="pair"><label>Width (mm)<input id="rangeX" type="number" value="1200" min="1"></label><label>Height (mm)<input id="rangeY" type="number" value="700" min="1"></label></div><button id="fit">Fit geometry</button></section>
@@ -146,6 +345,130 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
  }
  root.TrussEngine={normalize,solve,equivalentLoads,stability};
 })(typeof globalThis!=='undefined'?globalThis:this);
+</script><script>/*
+ * Truss studio: shows the finished drawing of the Truss Lab as a shaded, solid structure in the light viewport.
+ *
+ * It only reads the drawing made by truss_ui.js (positions, colours, line widths) and adds one layer behind the
+ * members. The layer is marked data-studio, takes no pointer events, is hidden from screen readers and is left out
+ * of the PNG/SVG export and of the print. Labels, handles, hit areas and all numbers stay those of truss_ui.js.
+ * Without this file, or if it fails, the page shows the plain drawing.
+ */
+window.TrussStudio=(()=>{
+ 'use strict';
+ const NS='http://www.w3.org/2000/svg';
+ // Ink of the plain drawing -> dark side, body and lit side of the solid. The colour words of the page stay true.
+ const INK={
+  '#086ac7':['#0b3f7a','#1f6fc6','#a9cdf2'],   // tension: blue
+  '#b65009':['#7a3407','#d4680f','#f8c79c'],   // compression: orange
+  '#71849a':['#5b6875','#a3aeb9','#e6eaee'],   // zero force
+  '#365e80':['#55616d','#a7b1bb','#eceff2'],   // not solved yet: plain steel
+  '#e58a00':['#8a6206','#efb52b','#fdebb8'],   // selected
+  '#db8500':['#8a6206','#efb52b','#fdebb8'],
+  '#a328ae':['#57174f','#93258a','#d9a3d3'],   // applied force: purple
+  '#9b249f':['#57174f','#93258a','#d9a3d3'],
+  '#08754c':['#1f5a41','#3f8f6b','#a9d6c1'],   // reaction and support: green
+  x:['#7f1c1c','#c62f2f','#efb0b0'],y:['#1c5a2c','#2f8f45','#b2ddbb']
+ };
+ // A small force has a pale tube, the largest force of the model the full colour; the legend uses the same scale.
+ const PALE={'#086ac7':['#5f7184','#b3c3d3','#e9eff5'],'#b65009':['#82705f','#d6c3b1','#f4ebe2']};
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>'#'+rgb(a).map((v,i)=>Math.round(v+(rgb(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+ const inkOf=(c,t=1)=>PALE[c]&&t<1?INK[c].map((v,i)=>mix(PALE[c][i],v,Math.max(0,t))):INK[c]||INK['#365e80'];
+ /** Colour of the tube for a force that is the fraction t (-1 to 1) of the largest force. */
+ const forceColour=t=>t===0?INK['#71849a'][1]:inkOf(t>0?'#086ac7':'#b65009',Math.abs(t))[1];
+ const f=v=>String(Math.round(v*100)/100);
+ const nums=d=>(String(d).match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi)||[]).map(Number);
+ const stroke=(a,b,colour,width,more='')=>`<path d="M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}" stroke="${colour}" stroke-width="${f(width)}"${more}/>`;
+ const poly=(pts,fill,more='')=>`<path d="M${pts.map(p=>f(p[0])+' '+f(p[1])).join('L')}Z" fill="${fill}"${more}/>`;
+ const move=(p,d,k=1)=>[p[0]+d[0]*k,p[1]+d[1]*k];
+ const DEPTH=[7,-6];                       // how far a solid reaches back on the screen (px of the drawing)
+
+ /** Unit vector along a->b, its normal on the lit side (light from the upper left) and the length. */
+ function frame(a,b){
+  const x=b[0]-a[0],y=b[1]-a[1],L=Math.hypot(x,y)||1,u=[x/L,y/L];let n=[-u[1],u[0]];
+  if(n[0]*-.42+n[1]*-.9<0)n=[-n[0],-n[1]];
+  return {u,n,L};
+ }
+ /** Round bar between two points: dark side, body, lit side, glint. */
+ function tube(a,b,ink,w,cap='butt'){
+  const {n}=frame(a,b),o=k=>[move(a,n,k*w),move(b,n,k*w)],c=` stroke-linecap="${cap}"`;
+  return stroke(a,b,'#26323d',w+1.6,c)+stroke(a,b,ink[0],w,c)+stroke(...o(.07),ink[1],w*.78,c)+stroke(...o(.19),ink[2],w*.26,c+' stroke-opacity=".75"');
+ }
+ /** Steel rope: dark core with bright strands. */
+ const rope=(a,b,ink,w)=>stroke(a,b,'#26323d',w+1.4)+stroke(a,b,ink[0],w)+stroke(a,b,ink[1],w*.72,' stroke-dasharray="7 4"')+stroke(a,b,ink[2],w*.26,' stroke-dasharray="7 4"');
+ /** Solid arrow from tail to tip: round shaft and a cone. */
+ function arrow(tail,tip,ink,w=5,head=17,half=8.5){
+  const {u,n,L}=frame(tail,tip),h=Math.min(head,L*.62),neck=move(tip,u,-h),k=half*h/head;
+  return tube(tail,move(neck,u,2),ink,w)+poly([tip,move(neck,n,k),move(neck,n,-k)],ink[0],' stroke="#26323d" stroke-width="1" stroke-linejoin="round"')+poly([tip,move(neck,n,k),neck],ink[1])+poly([tip,move(neck,n,k*.82),move(neck,n,k*.38)],ink[2],' fill-opacity=".6"');
+ }
+ /** Outline of a convex shape and its copy pulled back. */
+ function hull(points){
+  const p=[...points].sort((a,b)=>a[0]-b[0]||a[1]-b[1]),cross=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=list=>{const h=[];for(const q of list){while(h.length>1&&cross(h.at(-2),h.at(-1),q)<=0)h.pop();h.push(q);}h.pop();return h;};
+  return [...half(p),...half([...p].reverse())];
+ }
+ function block(front,d,side,face){
+  const back=front.map(p=>move(p,d)),ridge=front.map((p,i)=>`M${f(p[0])} ${f(p[1])}L${f(back[i][0])} ${f(back[i][1])}`).join('');
+  return poly(hull([...front,...back]),side,' stroke="#1f4d39" stroke-width="1.3" stroke-linejoin="round"')+`<path d="${ridge}" stroke="#1f4d39" stroke-width=".7"/>`+poly(front,face,' stroke="#1f4d39" stroke-width=".9" stroke-linejoin="round"');
+ }
+ /** Bearing block under a node: bracket and base plate, with two rollers when the support can slide. */
+ function bearing(transform,roller){
+  const turn=(/rotate\((-?[\d.e]+)\)/.exec(transform)||[0,0])[1]*Math.PI/180,c=Math.cos(turn),s=Math.sin(turn),d=[DEPTH[0]*c+DEPTH[1]*s,-DEPTH[0]*s+DEPTH[1]*c],base=roller?37:28;
+  let out=block([[-25,base],[25,base],[25,base+5],[-25,base+5]],d,'#2b6b4e','url(#tsPlateGreen)');
+  if(roller)for(const x of [-9,9])out+=stroke([x,32],move([x,32],d),'#38444f',11,' stroke-linecap="round"')+stroke([x,32],move([x,32],d),'#8b96a1',9.4,' stroke-linecap="round"')+`<circle cx="${x}" cy="32" r="4.8" fill="url(#tsPin)"/><circle cx="${x}" cy="32" r="1.3" fill="#38444f"/>`;
+  out+=block([[-4.5,2],[4.5,2],[17,roller?27:28],[-17,roller?27:28]],d,'#2b6b4e','url(#tsGreen)');
+  let hatch='';for(let x=-21;x<=21;x+=7)hatch+=`M${x} ${base+6}l-5 6`;
+  return `<g transform="${transform}">${out}<path d="${hatch}" stroke="#3c7a5d" stroke-width="1.1" stroke-linecap="round"/></g>`;
+ }
+ /** Scale bar in mm at the lower right. scale: px of the drawing per mm. */
+ function ruler(scale){
+  if(!(scale>0))return '';
+  const most=210/scale,p=10**Math.floor(Math.log10(most)),L=[5,2,1].map(k=>k*p).find(v=>v<=most),x0=936-L*scale,q=L*scale/4,label=(x,s)=>`<text x="${f(x)}" y="521" text-anchor="middle" font-size="12.5" fill="#1e2a35">${s}</text>`;
+  return [0,1,2,3].map(i=>`<rect x="${f(x0+i*q)}" y="499" width="${f(q)}" height="6" fill="${i%2?'#ffffff':'#1e2a35'}"/>`).join('')+`<rect x="${f(x0)}" y="499" width="${f(4*q)}" height="6" stroke="#1e2a35" fill="none"/>`+label(x0,'0')+label(x0+2*q,Number((L/2).toPrecision(6)))+label(x0+4*q,`${Number(L.toPrecision(6))} mm`);
+ }
+ const DEFS=`<defs>
+  <radialGradient id="tsPlate" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#e4e8eb"/><stop offset=".55" stop-color="#b7bfc7"/><stop offset="1" stop-color="#87929d"/></radialGradient>
+  <radialGradient id="tsPin" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#dfe3e7"/><stop offset="1" stop-color="#97a2ad"/></radialGradient>
+  <radialGradient id="tsGold" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#fff6d8"/><stop offset=".45" stop-color="#f3c14a"/><stop offset="1" stop-color="#b98310"/></radialGradient>
+  <radialGradient id="tsBlue" cx=".36" cy=".3" r=".85"><stop offset="0" stop-color="#dbe6fb"/><stop offset=".45" stop-color="#4b76d8"/><stop offset="1" stop-color="#1a3f9c"/></radialGradient>
+  <linearGradient id="tsGreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6db393"/><stop offset="1" stop-color="#3f8a67"/></linearGradient>
+  <linearGradient id="tsPlateGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#62a988"/><stop offset="1" stop-color="#4a9371"/></linearGradient>
+ </defs>`;
+
+ function build(svg,info){
+  const all=s=>[...svg.querySelectorAll(s)],nodes=all('[data-node] circle').map(c=>[+c.getAttribute('cx'),+c.getAttribute('cy')]);
+  const lengths=all('[data-member]').map(g=>{const v=nums(g.querySelectorAll('path')[1].getAttribute('d'));return Math.hypot(v[2]-v[0],v[3]-v[1]);}),k=Math.max(.4,Math.min(1,Math.min(...lengths,90)/90));   // k: slimmer parts where the members are short on the screen
+  const forces=info?.forces,most=forces?Math.max(...forces.map(Math.abs),1e-8):1;
+  const members=all('[data-member]').map(g=>{
+   const line=g.querySelectorAll('path')[1],v=nums(line.getAttribute('d')),a=[v[0],v[1]],b=[v[2],v[3]],{u,L}=frame(a,b),t=Math.min(11*k,L*.3);
+   return {a:move(a,u,t),b:move(b,u,-t),ink:inkOf(line.getAttribute('stroke'),forces?Math.abs(forces[+g.dataset.member])/most:1),picked:+line.getAttribute('stroke-width')>4,wire:line.hasAttribute('stroke-dasharray'),faint:+line.getAttribute('opacity')<1};
+  });
+  const supports=all('[data-restraint]').map(g=>({t:g.getAttribute('transform'),roller:!!g.querySelector('circle')}));
+  let out=DEFS+supports.map(s=>bearing(s.t,s.roller)).join('');
+  for(const m of members){
+   if(m.picked)out+=stroke(m.a,m.b,'#efb52b',18*k,' stroke-opacity=".3" stroke-linecap="round"');
+   out+=m.wire?`<g opacity="${m.faint?.45:1}">${rope(m.a,m.b,m.ink,(m.picked?6.5:5)*k)}</g>`:tube(m.a,m.b,m.ink,(m.picked?12:10)*k);
+  }
+  for(const p of nodes)out+=`<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(16*k)}" fill="url(#tsPlate)" stroke="#38444f" stroke-width="1.1"/>`;
+  // Arrows end at the rim of the pin, so their heads are not hidden by it.
+  const along=(p,ink,w,head,half,reach)=>{const v=nums(p.getAttribute('d')),a=[v[0],v[1]],b=[v[2],v[3]],{u}=frame(a,b);return arrow(move(a,u,-reach),move(b,u,-13),ink,w,head,half);};
+  for(const p of all('[data-line-load] [data-line-intensity]'))out+=along(p,inkOf(p.getAttribute('stroke')),3.4,11,5.5,10);
+  for(const g of all('[data-force]')){const p=g.querySelectorAll('path')[1];out+=along(p,inkOf(p.getAttribute('stroke')),6.6,22,11.5,22);}
+  for(const p of all('[data-reaction-arrow]'))out+=along(p,inkOf(p.getAttribute('stroke')),6.6,22,11.5,22);
+  // Axes: x to the right (red), y up (green), z towards the viewer (blue).
+  out+=arrow([30,490],[80,490],INK.x,3.6,12,5.5)+arrow([30,490],[30,438],INK.y,3.6,12,5.5)+'<circle cx="30" cy="490" r="5.5" fill="url(#tsBlue)" stroke="#38444f"/>';
+  return out+ruler(info?.scale);
+ }
+ /** Called after every redraw with the element that holds the drawing; info: {forces (N, one per member) or null, scale (px per mm)}. */
+ function dress(host,info){
+  const svg=host.querySelector('svg');host.classList.remove('is-studio');if(!svg)return false;
+  try{
+   const layer=document.createElementNS(NS,'g');layer.dataset.studio='1';layer.setAttribute('aria-hidden','true');layer.setAttribute('pointer-events','none');layer.setAttribute('fill','none');
+   layer.innerHTML=build(svg,info);
+   const first=svg.querySelector('[data-member],[data-line-load],[data-restraint],[data-support-rotate],[data-force],[data-reaction],[data-node],#trussGuides');
+   svg.insertBefore(layer,first?.parentNode===svg?first:null);host.classList.add('is-studio');return true;
+  }catch(error){svg.querySelector('[data-studio]')?.remove();console.warn('Truss studio is off:',error.message);return false;}
+ }
+ return {dress,forceColour};
+})();
 </script><script>(()=>{
  'use strict';const $=s=>document.querySelector(s),T=TrussEngine;
  let model={nodes:[],members:[],lineLoads:[]},result=null,selected=null,tool='select',first=null;
@@ -154,6 +477,7 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
  const batchNodes=new Set(),batchMembers=new Set();
  const memberKey=m=>[m.a,m.b].sort((a,b)=>a-b).join(':');
  let autoSolveTicket=0;
+ let workbench=null,stabilityNow=null;
  function cancelNodeClick(){clearTimeout(nodeClickTimer);nodeClickTimer=null;pendingNodeClick=null;}
  const toolbar=$('[data-tool="select"]').parentElement;
  toolbar.classList.add('workspace-toolbar');
@@ -168,7 +492,7 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
  function moveNode(id){cancelNodeClick();closeSelectionEditor();closeSupportMenus();if(!model.nodes.some(n=>n.id===id))return;tool='select';first=null;drag=null;selected={type:'node',id};movingNode=id;moveBar.hidden=false;loadEditor.hidden=true;lineEditor.hidden=true;document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tool==='select')));selection();draw();status(`N${id} ready to move: press and hold the node, drag it, then release. No dialog covers the drawing.`);}
  $('#closeNodeMove').onclick=()=>{moveBar.hidden=true;movingNode=null;};
  $('#movingNodeLabel').insertAdjacentHTML('afterend','<label>Node name<input id="moveNodeName" type="text" maxlength="40" placeholder="e.g. A"></label>');
- $('#closeNodeMove').textContent='×';$('#closeNodeMove').title='Close node editor';$('#closeNodeMove').setAttribute('aria-label','Close node editor');$('#closeNodeMove').style.cssText='margin-left:auto;font-size:32px;font-weight:700;min-width:48px;min-height:48px;line-height:1;border:2px solid #086bd5';
+ $('#closeNodeMove').textContent='×';$('#closeNodeMove').title='Close node editor';$('#closeNodeMove').setAttribute('aria-label','Close node editor');$('#closeNodeMove').style.cssText='margin-left:auto;font-size:22px;font-weight:400;min-width:32px;min-height:32px;line-height:1';
  moveBar.querySelector('[type="submit"]').textContent='Apply changes';
  moveBar.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();$('#closeNodeMove').click();}});
  moveBar.onsubmit=e=>{e.preventDefault();attempt(()=>{const copy=JSON.parse(JSON.stringify(model)),n=copy.nodes.find(n=>n.id===movingNode);if(!n)throw Error('Select an existing node.');n.name=$('#moveNodeName').value.trim();n.x=read('#moveNodeX');n.y=read('#moveNodeY');if(copy.nodes.some(v=>v.id!==n.id&&Math.hypot(v.x-n.x,v.y-n.y)<1e-7))throw Error('A different node is already here. Nodes are not silently merged.');model=T.normalize(copy);expandDrawingToNodes();dirty();selection();status(`N${n.id} updated. Drag again or press Solve to update results.`);});};
@@ -203,7 +527,7 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
  labelControls.addEventListener('toggle',()=>labelControls.querySelector('summary').setAttribute('aria-expanded',String(labelControls.open)));
  document.addEventListener('click',e=>{if(!labelControls.contains(e.target))labelControls.open=false;});
  labelControls.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();labelControls.open=false;labelControls.querySelector('summary').focus();}});
- const resultStyle=document.createElement('style');resultStyle.textContent='.truss-drawing-labels{position:relative;display:inline-block;margin:8px 0;border:1px solid #b8c9dc;border-radius:8px;background:#f5f9fd}.truss-drawing-labels>summary{cursor:pointer;list-style:none;font-weight:650;color:#155aab;padding:9px 14px;min-height:40px;box-sizing:border-box}.truss-drawing-labels>summary::-webkit-details-marker{display:none}.truss-drawing-labels>summary:focus-visible{outline:2px solid #086bd5;outline-offset:2px;border-radius:8px}.truss-drawing-labels[open]>summary{background:#e9f3ff;border-radius:8px}.truss-drawing-labels-panel{position:absolute;top:calc(100% + 5px);left:0;z-index:30;width:min(550px,calc(100vw - 42px));max-height:65vh;overflow:auto;box-sizing:border-box;padding:10px 14px;border:1px solid #b8c9dc;border-radius:10px;background:#fff;box-shadow:0 8px 24px #173b6030}.truss-drawing-labels-panel>.tools{display:flex;flex-direction:column;align-items:flex-start!important}.truss-drawing-labels:focus-within{outline:2px solid #086bd5;outline-offset:2px}.truss-drawing-labels .tools{align-items:center;gap:12px;margin:8px 0}.truss-drawing-labels label{display:flex;align-items:center;gap:6px;margin:0;font-size:14px}.truss-drawing-labels input[type=checkbox]{width:auto}.truss-drawing-labels input[type=number]{width:105px}.truss-drawing-labels select{width:auto;margin:0}.truss-result-display fieldset{border:1px solid #d5e0eb;border-radius:6px;padding:0 10px}.truss-result-display legend{font-size:14px;color:#315f83}#trussVisualScale{font-size:13px;color:#315f83}#trussNodeResult{padding:10px;border:1px solid #b8c9dc;border-radius:7px;background:#f1f7fc}.node-tools #nodeNameForm{display:flex;align-items:end;gap:7px;width:100%}.node-tools #nodeNameForm label{flex:1;min-width:0}.node-tools #nodeNameForm button{white-space:nowrap}';document.head.append(resultStyle);
+ const resultStyle=document.createElement('style');resultStyle.textContent='.truss-drawing-labels{position:relative;display:inline-block;margin:0}.truss-drawing-labels>summary{cursor:pointer;list-style:none;font-size:12.5px;font-weight:500;line-height:18px;color:var(--ink);padding:3px 9px;min-height:27px;box-sizing:border-box;border:1px solid transparent;border-radius:3px}.truss-drawing-labels>summary:hover{border-color:var(--press-line);background:var(--hover)}.truss-drawing-labels>summary::-webkit-details-marker{display:none}.truss-drawing-labels>summary:focus-visible{outline:2px solid #0f5ba8;outline-offset:1px}.truss-drawing-labels[open]>summary{border-color:var(--press-line);background:var(--press);color:var(--press-ink)}.truss-drawing-labels-panel{position:absolute;top:calc(100% + 2px);right:0;z-index:30;width:min(470px,calc(100vw - 42px));max-height:65vh;overflow:auto;box-sizing:border-box;padding:10px 14px 12px;border:1px solid #6d7a86;border-radius:3px;background:#fff;color:#1e2a35;box-shadow:0 6px 20px rgba(20,32,44,.26)}.truss-drawing-labels-panel>.tools{display:flex;flex-direction:column;align-items:flex-start!important}.truss-drawing-labels .tools{align-items:center;gap:12px;margin:8px 0}.truss-drawing-labels label{display:flex;align-items:center;gap:6px;margin:0;font-size:14px}.truss-drawing-labels input[type=checkbox]{width:auto}.truss-drawing-labels input[type=number]{width:105px}.truss-drawing-labels select{width:auto;margin:0}.truss-result-display fieldset{border:1px solid #d5e0eb;border-radius:6px;padding:0 10px}.truss-result-display legend{font-size:14px;color:#315f83}#trussVisualScale{font-size:13px;color:#315f83}#trussNodeResult{padding:10px;border:1px solid #b8c9dc;border-radius:7px;background:#f1f7fc}.node-tools #nodeNameForm{display:flex;align-items:end;gap:7px;width:100%}.node-tools #nodeNameForm label{flex:1;min-width:0}.node-tools #nodeNameForm button{white-space:nowrap}';document.head.append(resultStyle);
  let lastDeformationScale=1;
  function deformationMultiplier(){return $('#trussDeformationMode').value==='manual'?lastDeformationScale:result&&result.maxDisplacement>0?.07*Math.min(view.width,view.height)/result.maxDisplacement:1;}
  for(const id of ['trussShowComponents','trussShowDisplacements','trussShowMemberLengthChange','trussShowDeformed'])$('#'+id).onchange=()=>{draw();selection();};
@@ -215,7 +539,7 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
  $('#magnitudeField').insertAdjacentHTML('afterend','<label id="forceAngleField" hidden>Angle (degrees CCW from +x)<input id="forceAngle" type="number" step="any"><small>0° right · 90° up · 270° down</small></label>');$('#forceForm').insertAdjacentHTML('afterend','<button type="button" id="deleteForce">Delete this force</button>');
  const lineEditor=document.createElement('section');lineEditor.id='trussLineEditor';lineEditor.className='card load-editor';lineEditor.hidden=true;lineEditor.innerHTML='<button class="close-editor" id="closeLine" aria-label="Close distributed load parameters">×</button><h3>Distributed load → equivalent joint loads</h3><p class="help">An external load collector transfers the load to the listed joints. This preserves resultant force and moment along the piecewise straight path; it does NOT solve bending or stress under transverse loading of a truss member. Use a beam/frame model for that.</p><form id="lineForm"><label>Ordered path · node IDs (or pick nodes with this tool)<input id="lineNodes" placeholder="e.g. 1, 2, 3" required></label><div class="pair"><label>Start intensity q₀ (N/mm, signed)<input id="lineQ0" type="number" step="any" required></label><label>End intensity q₁ (N/mm, signed)<input id="lineQ1" type="number" step="any" required></label></div><label>Angle (degrees CCW from +x)<input id="lineAngle" type="number" value="270" step="any" required></label><p class="help">Equal q₀ and q₁ = uniform. Unequal values = linearly varying along total path length. 270° is downward. Intensity is per actual path length in mm, not total force.</p><button class="primary">Apply joint-transfer load</button></form><button id="deleteLine" type="button" hidden>Delete selected distributed load</button>';
  document.body.append(lineEditor);lineEditor.setAttribute('role','dialog');lineEditor.setAttribute('aria-label','Distributed load parameters');let editingLine=null;
- const lineStyle=document.createElement('style');lineStyle.textContent='#trussLineEditor{position:fixed;z-index:90;width:min(350px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;border:2px solid #a21caf;border-radius:14px;box-shadow:0 12px 35px #173b6033;padding:16px}#trussLineEditor[hidden]{display:none}#trussLineEditor h3{font-size:16px;padding-right:30px;margin-top:0}#trussLineEditor .help{font-size:12px}#trussLineEditor details{margin:8px 0}';document.head.append(lineStyle);
+ const lineStyle=document.createElement('style');lineStyle.textContent='#trussLineEditor{position:fixed;z-index:90;width:min(350px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;box-sizing:border-box;border:1px solid #6d7a86;border-top:3px solid #93258a;border-radius:3px;box-shadow:0 6px 20px rgba(20,32,44,.26);padding:14px}#trussLineEditor[hidden]{display:none}#trussLineEditor h3{font-size:16px;padding-right:30px;margin-top:0}#trussLineEditor .help{font-size:12px}#trussLineEditor details{margin:8px 0}';document.head.append(lineStyle);
  const lineHelp=document.createElement('details');lineHelp.innerHTML='<summary>Load transfer help</summary>';lineHelp.append(lineEditor.querySelector('p'));lineEditor.querySelector('h3').after(lineHelp);
  function positionLine(){if(lineEditor.hidden)return;const ids=$('#lineNodes').value.split(/[ ,;]+/).filter(Boolean),n=ids.length?$(`#trussCanvas [data-node="${ids[ids.length-1]}"] circle`):null,r=(n||toolbar.querySelector('[data-tool="line"]')).getBoundingClientRect(),b=lineEditor.getBoundingClientRect(),vw=document.documentElement.clientWidth||window.innerWidth,vh=window.innerHeight,w=b.width||350,h=b.height||390;let x=r.right+10;if(x+w>vw-8)x=r.left-w-10;lineEditor.style.left=Math.max(8,Math.min(x,vw-w-8))+'px';lineEditor.style.top=Math.max(8,Math.min(r.top,vh-h-8))+'px';}
  window.addEventListener('resize',positionLine);window.addEventListener('scroll',positionLine,true);lineHelp.addEventListener('toggle',positionLine);
@@ -239,13 +563,13 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
  function closeMemberMenu(focus=false){memberMenu.hidden=true;memberMenuButton.setAttribute('aria-expanded','false');if(focus)memberMenuButton.focus();}
  function placeMemberMenu(){if(memberMenu.hidden)return;const r=memberMenuButton.getBoundingClientRect(),vw=document.documentElement.clientWidth||window.innerWidth,w=Math.min(310,vw-16);memberMenu.style.width=w+'px';memberMenu.style.left=Math.max(8,Math.min(r.left,vw-w-8))+'px';memberMenu.style.top=Math.max(8,Math.min(r.bottom+6,window.innerHeight-(memberMenu.getBoundingClientRect().height||180)-8))+'px';}
  memberMenuButton.onclick=()=>{const open=memberMenu.hidden;closeSupportMenus();memberMenu.hidden=!open;memberMenuButton.setAttribute('aria-expanded',String(open));placeMemberMenu();};document.addEventListener('click',e=>{if(!memberPicker.contains(e.target)||e.target.closest?.('#trussMemberMenu [data-tool]'))closeMemberMenu();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!memberMenu.hidden){e.preventDefault();closeMemberMenu(true);}});window.addEventListener('resize',placeMemberMenu);window.addEventListener('scroll',placeMemberMenu,true);
- const memberMenuStyle=document.createElement('style');memberMenuStyle.textContent='#trussMemberMenu{position:fixed;z-index:85;display:grid;gap:9px;padding:12px;border:1px solid #abc8e5;border-radius:11px;background:white;box-shadow:0 8px 24px #173b6026;max-height:75vh;overflow:auto}#trussMemberMenu[hidden]{display:none}#trussMemberMenu .member-type-control{display:block}#trussMemberMenu .member-type-control select{display:block;width:100%;max-width:100%;margin-top:5px}#trussMemberMenuButton[data-active=true]{border-color:#086bd5;background:#e5f1ff}';document.head.append(memberMenuStyle);
+ const memberMenuStyle=document.createElement('style');memberMenuStyle.textContent='#trussMemberMenu{position:fixed;z-index:85;display:grid;gap:9px;padding:12px;border:1px solid #6d7a86;border-radius:3px;background:white;box-shadow:0 6px 20px rgba(20,32,44,.26);max-height:75vh;overflow:auto}#trussMemberMenu[hidden]{display:none}#trussMemberMenu .member-type-control{display:block}#trussMemberMenu .member-type-control select{display:block;width:100%;max-width:100%;margin-top:5px}';document.head.append(memberMenuStyle);
  const supportTools=document.createElement('span');supportTools.className='tools support-tools';supportTools.setAttribute('role','group');supportTools.setAttribute('aria-label','Supports');supportTools.append(toolbar.querySelector('.tool-label'),$('[data-tool="pin"]').closest('.support-picker'),$('[data-tool="roller"]').closest('.support-picker'));geometryRow.append(supportTools);
  const loadRow=document.createElement('div');loadRow.className='tools toolbar-row load-row';loadRow.setAttribute('role','group');loadRow.setAttribute('aria-label','Loads and selection help');
  const loadStart=document.createElement('span');loadStart.className='tools load-start';loadStart.append(toolbar.querySelector('.tool-label'),toolbar.querySelector('[data-tool="force"]'));loadRow.append(loadStart,toolbar.querySelector('[data-tool="line"]'),$('#clearLoads'),historyTools,selectionHelp);toolbar.append(geometryRow,loadRow);
  const fileTools=document.createElement('div');fileTools.className='tools toolbar-row truss-file-tools';fileTools.setAttribute('role','group');fileTools.setAttribute('aria-label','Truss study files');fileTools.innerHTML='<button id="trussOpenJson" type="button">Open JSON</button><button id="trussSaveJson" type="button">Save JSON</button><input id="trussJsonFile" type="file" accept=".json,application/json" hidden><span id="trussFileStatus" class="help" role="status" aria-live="polite">Save editable inputs, including unfinished models. Results are recomputed after Solve.</span>';toolbar.append(fileTools);
  const batchEditor=document.createElement('section');batchEditor.id='trussBatchEditor';batchEditor.hidden=true;batchEditor.setAttribute('aria-label','Edit selected members');batchEditor.innerHTML='<form id="trussBatchForm"><strong id="trussBatchSummary" aria-live="polite"></strong><p class="help">Click nodes or members to toggle selection. Properties apply to selected members and members between two selected nodes. Area is a member property. Blank fields keep existing values.</p><div class="tools"><label>Area A (mm²)<input id="batchA" type="number" step="any" min="0" placeholder="Keep"></label><label>Modulus E (MPa)<input id="batchE" type="number" step="any" min="0" placeholder="Keep"></label><label>Member type<select id="batchType"><option value="">Keep</option><option value="bar">Bar</option><option value="cable">Cable · tension only</option></select></label><button id="applyBatchMembers" type="submit" class="primary" disabled>Apply to selected members</button><button id="batchSelectAll" type="button">Select all nodes</button><button id="batchClear" type="button">Clear selection</button><button id="batchDone" type="button">Done</button></div><p id="trussBatchMessage" class="help" role="status" aria-live="polite"></p></form>';toolbar.after(batchEditor);
- const batchStyle=document.createElement('style');batchStyle.textContent='.member-type-control{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:12px;margin:0}.member-type-control select{width:auto;max-width:230px;margin:0}#trussBatchEditor{padding:12px;border:2px solid #086bd5;border-radius:12px;margin:10px 0;background:#f4f9ff}#trussBatchEditor[hidden]{display:none}#trussBatchEditor p{margin:7px 0}#trussBatchEditor input{width:110px}#trussBatchEditor label{margin:0}#trussBatchMessage[data-error="true"]{color:#a71919;font-weight:700}';document.head.append(batchStyle);
+ const batchStyle=document.createElement('style');batchStyle.textContent='.member-type-control{display:flex;flex-direction:row;align-items:center;gap:6px;font-size:12px;margin:0}.member-type-control select{width:auto;max-width:230px;margin:0}#trussBatchEditor{padding:10px 12px;border:0;border-bottom:1px solid #c3ccd5;border-radius:0;margin:0;background:#fff8e6}#trussBatchEditor[hidden]{display:none}#trussBatchEditor p{margin:7px 0}#trussBatchEditor input{width:110px}#trussBatchEditor label{margin:0}#trussBatchMessage[data-error="true"]{color:#a71919;font-weight:700}';document.head.append(batchStyle);
  function batchTargets(){return model.members.map((m,i)=>batchMembers.has(memberKey(m))||(batchNodes.has(m.a)&&batchNodes.has(m.b))?i:-1).filter(i=>i>=0);}
  function clearBatch(){batchNodes.clear();batchMembers.clear();}
  function syncBatch(){batchEditor.hidden=tool!=='batch';const ids=new Set(model.nodes.map(n=>n.id)),keys=new Set(model.members.map(memberKey));for(const id of batchNodes)if(!ids.has(id))batchNodes.delete(id);for(const key of batchMembers)if(!keys.has(key))batchMembers.delete(key);const count=batchTargets().length;$('#trussBatchSummary').textContent=`${batchNodes.size} nodes selected · ${count} ${count===1?'member':'members'} to edit`;$('#applyBatchMembers').disabled=!count;}
@@ -255,7 +579,7 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
  $('#newType').onchange=()=>{if(tool==='member'){first=null;selected=null;draw();status(`${$('#newType').value==='cable'?'Cable':'Bar'} drawing: choose two nodes.`);}};
  $('#manual').insertAdjacentHTML('beforeend','<p><b>Keep and reopen your work.</b> Open JSON and Save JSON are above the drawing. A study file keeps nodes and their names, member properties and Bar/Wire types, support directions, applied loads and drawing settings. Unfinished or unstable models can be saved; malformed inputs cannot. Opening is all-or-nothing and can be undone. Results are not loaded from a file: press Solve to compute them again. Beam, Truss and Wing use their own file formats.</p>');
  document.addEventListener('click',e=>{if(!selectionHelp.contains(e.target))selectionHelp.open=false;});document.addEventListener('keydown',e=>{if(e.key==='Escape')selectionHelp.open=false;});
- const selectionHelpStyle=document.createElement('style');selectionHelpStyle.textContent='.selection-help{position:relative;font-size:13px;color:#315f83}.selection-help summary{padding:9px 12px;border:1px solid #b6d0ee;border-radius:10px;background:#eef5ff;white-space:nowrap}.selection-help p{position:absolute;right:0;top:100%;z-index:25;width:min(310px,78vw);padding:14px;background:#fff;color:#29465e;border:1px solid #aac4db;border-radius:11px;box-shadow:0 8px 24px #173b6029;margin:6px 0;line-height:1.6}.selection-help[open] summary{background:#dfeeff}';document.head.append(selectionHelpStyle);
+ const selectionHelpStyle=document.createElement('style');selectionHelpStyle.textContent='.selection-help{position:relative;font-size:13px;color:var(--ink)}.selection-help summary{display:flex;flex-direction:column;align-items:center;gap:4px;box-sizing:border-box;min-width:58px;height:64px;padding:6px 6px 3px;border:1px solid transparent;border-radius:3px;list-style:none;font-size:12px;font-weight:500;line-height:1.15;text-align:center}.toolbar-row .selection-help summary::before,.toolbar-row .selection-help[open] summary::before{content:"?";display:grid;place-items:center;box-sizing:border-box;width:25px;height:25px;border:2px solid #0f5ba8;border-radius:50%;color:#0f5ba8;font-size:14px;line-height:1}.selection-help summary::-webkit-details-marker{display:none}.selection-help summary:hover{border-color:var(--press-line);background:var(--hover)}.selection-help p{position:absolute;right:0;top:100%;z-index:25;width:min(310px,78vw);padding:12px 16px;background:#fff;color:var(--ink);border:1px solid #6d7a86;border-radius:3px;box-shadow:0 6px 20px rgba(20,32,44,.26);margin:4px 0;line-height:1.6}.selection-help[open] summary{border-color:var(--press-line);background:var(--press);color:var(--press-ink)}';document.head.append(selectionHelpStyle);
  function positionSelectionHelp(){if(!selectionHelp.open)return;const p=selectionHelp.querySelector('p'),r=selectionHelp.getBoundingClientRect(),vw=document.documentElement.clientWidth||window.innerWidth;p.style.position='fixed';p.style.right='auto';p.style.left=Math.max(8,Math.min(r.left,vw-(p.getBoundingClientRect().width||310)-8))+'px';p.style.top=Math.max(8,Math.min(r.bottom+5,window.innerHeight-p.getBoundingClientRect().height-8))+'px';}selectionHelp.addEventListener('toggle',positionSelectionHelp);window.addEventListener('resize',positionSelectionHelp);window.addEventListener('scroll',positionSelectionHelp,true);
  function closeSelectionEditor(){if(modal.close&&modal.open)modal.close();else modal.removeAttribute('open');}
  $('#closeSelection').onclick=closeSelectionEditor;
@@ -362,7 +686,29 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
   });
   svg+='<g id="trussGuides" pointer-events="none"></g>';
   svg+=`<text x="60" y="517" font-size="13">x: ${num(view.xmin)}…${num(view.xmin+view.width)} mm; y: ${num(view.ymin)}…${num(view.ymin+view.height)} mm. Equal geometry scale on x/y; arrows schematic.</text></svg>`;
-  $('#trussCanvas').innerHTML=svg;layoutTrussLabels($('#trussCanvas svg'));positionForce();positionLine();updateNodeResult();
+  $('#trussCanvas').innerHTML=svg;layoutTrussLabels($('#trussCanvas svg'));window.TrussStudio?.dress($('#trussCanvas'),{forces:result?result.members.map(m=>m.force):null,scale:projection().s});renderWorkbench();positionForce();positionLine();updateNodeResult();
+ }
+ // Model outline and stage legend: counts, checks and solved values that the page already holds. Nothing is calculated here.
+ function renderWorkbench(){
+  if(!workbench)return;
+  const plural=(k,one)=>`${k} ${one}${k===1?'':'s'}`,wires=model.members.filter(m=>m.type==='cable').length,bars=model.members.length-wires,held=model.nodes.filter(n=>n.support!=='free'),pulled=model.nodes.filter(n=>n.fx||n.fy).length,lines=(model.lineLoads??[]).length,limit=!!result&&result.members.some(m=>m.utilization>=1);
+  const rows={
+   geometry:[model.nodes.length>1?'ok':'todo',plural(model.nodes.length,'node')],
+   members:[model.members.length?'ok':'todo',[bars||!wires?plural(bars,'bar'):'',wires?plural(wires,'cable'):''].filter(Boolean).join(' · ')],
+   supports:[held.length?'ok':'todo',held.length>2?`${held.length} supports`:held.map(n=>`${nodeName(n.id)} ${n.support==='pin'?'pin':'roller'}`).join(' · ')||'none'],
+   loads:[pulled||lines?'ok':'info',[pulled?plural(pulled,'force'):'',lines?plural(lines,'line load'):''].filter(Boolean).join(' · ')||'none'],
+   stability:!model.members.length?['info','waiting for members']:!stabilityNow?['bad','see message']:stabilityNow.nullity?['bad',plural(stabilityNow.nullity,'free motion')]:['ok','no mechanism found'],
+   solution:!result?['run','not solved']:[limit?'bad':'ok',limit?'Euler limit reached':`max |u| ${Number(result.maxDisplacement.toPrecision(4))} mm`]
+  };
+  for(const [key,[state,text]]of Object.entries(rows)){const row=workbench.outline.querySelector(`[data-row="${key}"]`);row.dataset.state=state;const note=row.querySelector('small');note.textContent=text;note.title=text;}
+  workbench.state.dataset.state=result?'solved':'open';workbench.state.textContent=result?'Solved':'Not solved';$('#solve').dataset.pending=String(!result&&model.members.length>0);
+  const legend=workbench.legend,title=(...lines)=>`<b>Axial force</b>${lines.map(t=>`<span>${t}</span>`).join('')}`;
+  if(!result){if(model.nodes.length)legend.innerHTML=title(model.members.length?'The colours appear on the members after Solve.':'Connect the nodes with members, add supports and loads, then press Solve.');else if(!legend.querySelector('button')){legend.innerHTML='<b>New truss</b><span>Place nodes on the grid, or start with an example:</span><button type="button" data-start="example">Braced bay</button><button type="button" data-start="wireExample">Crossed wires</button>';legend.onclick=e=>{const b=e.target.closest('[data-start]');if(b)$('#'+b.dataset.start).click();};}return;}
+  const forces=result.members.map(m=>m.force),most=Math.max(...forces.map(Math.abs)),low=Math.min(0,...forces),high=Math.max(0,...forces);
+  if(!(most>1e-8)){legend.innerHTML=title('Unit: N','All member forces are zero.');return;}
+  const zero=v=>Math.abs(v)<1e-8,text=v=>zero(v)?'0':`${v<0?'−':''}${forceLabelNumber(Math.abs(v),most)}`,at=v=>(100*(v-low)/(high-low)).toFixed(2)+'%',who=v=>zero(v)?'':`<small>${escape(memberLabel(result.members[forces.indexOf(v)],forces.indexOf(v)))} · ${v>0?'tension':'compr.'}</small>`,colour=window.TrussStudio?.forceColour||(t=>t>0?'#086ac7':'#b65009');
+  const ramp=[...(zero(low)?[]:[`${colour(low/most)} 0%`,`${colour(-1e-6)} ${at(0)}`]),...(zero(high)?[]:[`${colour(1e-6)} ${at(0)}`,`${colour(high/most)} 100%`])].join(',');
+  legend.innerHTML=title('Unit: N','Last solved model')+`<div class="stage-scale" style="--ramp:${ramp}"><i></i><ol><li style="--p:100%"><b>${text(high)} Max</b>${who(high)}</li>${zero(low)||zero(high)?`<li style="--p:50%">${text((low+high)/2)}</li>`:`<li style="--p:${at(0)}"${parseFloat(at(0))<18||parseFloat(at(0))>82?' class="near"':''}>0</li>`}<li style="--p:0%"><b>${text(low)} Min</b>${who(low)}</li></ol></div>`;
  }
  function field(name,label,v){return `<label>${label}<input name="${name}" type="number" step="any" value="${v}" required></label>`;}
  function selection(){
@@ -416,7 +762,7 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
   let panel=$('#stabilityPanel');if(!panel){panel=document.createElement('details');panel.id='stabilityPanel';panel.className='stability-details';$('#trussCanvas').after(panel);}
   panel.replaceChildren();const heading=document.createElement('summary');heading.textContent=failure?'Model / solve failure · expand guidance':'Before Solve · stability check';panel.append(heading);
   const add=s=>{const p=document.createElement('p');p.textContent=s;panel.append(p);};if(failure)add(failure);
-  try{const d=T.stability(model);if(!model.nodes.length)add('Add nodes and members, then assign the physical supports.');else{add(`Geometry check: ${d.nullity} unconstrained infinitesimal motion(s), with every member (including wires) assumed engaged.`);d.issues.forEach(add);if(!d.nullity)add('No geometric mechanism detected with all members engaged. Solve still checks stiffness conditioning and tension-only wire engagement.');if(d.cables)add('Wires resist tension only. A wire that goes slack can remove bracing and create a mechanism under this load. Review the load direction and physical bracing; do not replace wires with bars unless that matches the structure.');}
+  stabilityNow=null;try{const d=stabilityNow=T.stability(model);if(!model.nodes.length)add('Add nodes and members, then assign the physical supports.');else{add(`Geometry check: ${d.nullity} unconstrained infinitesimal motion(s), with every member (including wires) assumed engaged.`);d.issues.forEach(add);if(!d.nullity)add('No geometric mechanism detected with all members engaged. Solve still checks stiffness conditioning and tension-only wire engagement.');if(d.cables)add('Wires resist tension only. A wire that goes slack can remove bracing and create a mechanism under this load. Review the load direction and physical bracing; do not replace wires with bars unless that matches the structure.');}
    add('A member/restraint count is only a necessary screen, not proof of stability. This geometry rank check uses a numerical tolerance; Solve independently checks the actual stiffness.');
    if(failure&&!d.issues.length)add('Review very small/large stiffness ratios, nearly collinear geometry and slack-wire bracing. The solver has added no artificial stiffness or restraints.');
   }catch(e){add(e.message);}
@@ -485,7 +831,7 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
   source.setAttribute('width', width);
   source.setAttribute('height', height);
   source.setAttribute('font-family', 'Arial, sans-serif');
-  source.querySelectorAll('#trussGuides,[data-support-rotate]').forEach(element => element.remove());
+  source.querySelectorAll('#trussGuides,[data-support-rotate],[data-studio]').forEach(element => element.remove());
   if (!result) {
    const note = document.createElementNS(source.namespaceURI, 'text');
    note.setAttribute('x', '60');
@@ -540,32 +886,44 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
  for(const kind of ['pin','roller']){const button=$('[data-tool="'+kind+'"]'),activate=button.onclick;button.onclick=()=>{const wasOpen=!$('#'+kind+'Menu').hidden;activate();closeSupportMenus();$('#'+kind+'Menu').hidden=wasOpen;button.setAttribute('aria-expanded',String(!wasOpen));};}
  // Original, inline engineering icons: no font or external icon-library dependency.
  const toolArtwork={
-  select:'<path d="m5 3 13 8-6 2-3 6Z"/><path d="m13 14 4 5"/>',
-  node:'<circle cx="12" cy="12" r="4"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',
-  member:'<path d="m6 17 12-10M7 19 20 8"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="5" r="3"/>',
-  pin:'<path d="m12 4-7 11h14Z"/><circle cx="12" cy="4" r="1.5" fill="currentColor"/><path d="M3 19h18M6 19l-2 3m7-3-2 3m7-3-2 3m7-3-2 3"/>',
-  roller:'<path d="m12 3-6 10h12Z"/><circle cx="8" cy="16" r="2"/><circle cx="16" cy="16" r="2"/><path d="M3 21h18"/>',
-  force:'<path d="M12 3v14m-5-5 5 5 5-5M3 21h18"/><circle cx="12" cy="3" r="1.5" fill="currentColor"/>',
-  line:'<path d="M3 4h18M5 4v11m-3-3 3 3 3-3m4-8v11m-3-3 3 3 3-3m4-8v11m-3-3 3 3 3-3M3 21h18"/>',
-  undo:'<path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12"/>',
-  redo:'<path d="m15 5 5 5-5 5m5-5H10a6 6 0 0 0 0 12"/>',
-  solve:'<path d="m8 4 12 8-12 8Z" fill="currentColor" stroke="none"/>',
-  clear:'<path d="M4 7h16M9 3h6l1 4M6 7l1 14h10l1-14M10 11v6m4-6v6"/>',
-  open:'<path d="M14 3H5v18h14V8Z"/><path d="M14 3v5h5M12 18V11m-3 3 3-3 3 3"/>',
-  save:'<path d="M14 3H5v18h14V8Z"/><path d="M14 3v5h5M12 11v7m-3-3 3 3 3-3"/>',
-  plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
-  fit:'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/><rect x="8" y="8" width="8" height="8" rx="1"/>'
+  select:'<path d="m6 3 12.5 10-5.7.7 3.2 6.2-2.7 1.4-3.2-6.3L6 19Z" fill="currentColor" fill-opacity=".2"/>',
+  node:'<circle cx="12" cy="12" r="4.4" fill="currentColor" fill-opacity=".2"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>',
+  member:'<path d="M6 15.8 15.8 6l2.2 2.2L8.2 18Z" fill="currentColor" fill-opacity=".2"/><circle cx="5.2" cy="18.8" r="3" fill="currentColor" fill-opacity=".2"/><circle cx="18.8" cy="5.2" r="3" fill="currentColor" fill-opacity=".2"/>',
+  pin:'<path d="m12 4-7 11.5h14Z" fill="currentColor" fill-opacity=".2"/><circle cx="12" cy="4" r="1.7" fill="currentColor" stroke="none"/><path d="M3 18.5h18M6 18.5l-2 3m7-3-2 3m7-3-2 3m7-3-2 3"/>',
+  roller:'<path d="m12 3-6.5 10.5h13Z" fill="currentColor" fill-opacity=".2"/><circle cx="8.5" cy="16.5" r="2.2" fill="currentColor" fill-opacity=".2"/><circle cx="15.5" cy="16.5" r="2.2" fill="currentColor" fill-opacity=".2"/><path d="M3 21h18"/>',
+  force:'<path d="M12 2.5v9.5" stroke-width="2.4"/><path d="M12 17 7.8 10.5h8.4Z" fill="currentColor" stroke="none"/><path d="M3 18.5h18v3H3Z" fill="currentColor" fill-opacity=".2"/>',
+  line:'<path d="M4 4h16v9H4Z" fill="currentColor" fill-opacity=".2" stroke="none"/><path d="M4 4h16"/><path d="M5 4V13.5"/><path d="M5 16.5l-2.3-4.4h4.6Z" fill="currentColor" stroke="none"/><path d="M12 4V13.5"/><path d="M12 16.5l-2.3-4.4h4.6Z" fill="currentColor" stroke="none"/><path d="M19 4V13.5"/><path d="M19 16.5l-2.3-4.4h4.6Z" fill="currentColor" stroke="none"/><path d="M3 18.5h18v3H3Z" fill="currentColor" fill-opacity=".2"/>',
+  undo:'<path d="M8.5 4.5 4 9l4.5 4.5M4.5 9H14a5.8 5.8 0 0 1 0 11.5h-3" stroke-width="2.2"/>',
+  redo:'<path d="M15.5 4.5 20 9l-4.5 4.5M19.5 9H10a5.8 5.8 0 0 0 0 11.5h3" stroke-width="2.2"/>',
+  solve:'<path d="m7 3.5 13 8.5-13 8.5Z" fill="currentColor" stroke="none"/>',
+  clear:'<path d="M6 8h12l-1 13H7Z" fill="currentColor" fill-opacity=".2"/><path d="M4 7.5h16M9.5 7V4h5v3M10 11v7m4-7v7"/>',
+  open:'<path d="M3 19.5V5h6.5l2 2.5H19V11"/><path d="m3 19.5 3.5-8.5H22l-3.5 8.5Z" fill="currentColor" fill-opacity=".2"/>',
+  save:'<path d="M4 4h13.5L20 6.5V20H4Z" fill="currentColor" fill-opacity=".2"/><path d="M8 4v5h7.5V4M7.5 20v-7h9v7"/>',
+  plus:'<path d="M12 5v14M5 12h14" stroke-width="2.2"/>',
+  minus:'<path d="M5 12h14" stroke-width="2.2"/>',
+  fit:'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m6 0h6v-6"/><path d="M8 8h8v8H8Z" fill="currentColor" fill-opacity=".2"/>',
+  geometry:'<path d="M3 20 12 4l9 16Z" fill="currentColor" fill-opacity=".2"/><circle cx="3.5" cy="19.5" r="2" fill="currentColor" stroke="none"/><circle cx="12" cy="4.5" r="2" fill="currentColor" stroke="none"/><circle cx="20.5" cy="19.5" r="2" fill="currentColor" stroke="none"/>',
+  stability:'<path d="M12 3 20 6v6c0 5-3.5 7.7-8 9-4.5-1.3-8-4-8-9V6Z" fill="currentColor" fill-opacity=".2"/><path d="m8.5 12 2.7 2.7 4.6-5"/>',
+  solution:'<path d="M3.5 4v16.5H21"/><path d="M6 17c3-11 6-11 8.5-5.5S19 14.5 21 7" stroke-width="2"/>'
  };
- function decorateTool(button,kind,label,tone='geometry',menu=false){if(!button)return;button.classList.add('visual-tool');button.dataset.tone=tone;button.setAttribute('aria-label',label);button.innerHTML=`<span class="tool-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${toolArtwork[kind]}</svg></span><span class="tool-caption">${label}</span>${menu?'<span class="tool-chevron" aria-hidden="true">⌄</span>':''}`;}
+ function decorateTool(button,kind,label,tone='geometry',menu=false){if(!button)return;button.classList.add('visual-tool');button.dataset.tone=tone;button.setAttribute('aria-label',label);button.innerHTML=`<span class="tool-art" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${toolArtwork[kind]}</svg></span><span class="tool-caption">${label.replace(' · ','<span class="cap-sep"> · </span>')}</span>${menu?'<span class="tool-chevron" aria-hidden="true">⌄</span>':''}`;}
  for(const [kind,label,tone]of [['select','Select / move','geometry'],['node','Node','geometry'],['member','Member · two nodes','geometry'],['pin','Pin','support'],['roller','Roller','support'],['force','Point force · pick node','load'],['line','Distributed → joints','load']])document.querySelectorAll(`[data-tool="${kind}"]`).forEach(b=>decorateTool(b,kind,label,tone,['pin','roller'].includes(kind)));
  for(const [id,kind,label,tone]of [['undo','undo','Undo','neutral'],['redo','redo','Redo','neutral'],['solve','solve','Solve','solve'],['clear','clear','Clear all','danger'],['clearLoads','clear','Clear all loads','load'],['clearSupports','clear','Clear all supports','support'],['zoomIn','plus','Zoom in','neutral'],['zoomOut','minus','Zoom out','neutral'],['fitCanvas','fit','Fit drawing','neutral']])decorateTool($('#'+id),kind,label,tone);
- decorateTool($('#trussOpenJson'),'open','Open JSON','neutral');decorateTool($('#trussSaveJson'),'save','Save JSON','neutral');
+ decorateTool($('#trussOpenJson'),'open','Open JSON','file');decorateTool($('#trussSaveJson'),'save','Save JSON','neutral');
  decorateTool(memberMenuButton,'member','Member','geometry',true);
  for(const id of ['zoomIn','zoomOut']){$('#'+id).classList.add('icon-only');$('#'+id).title=id==='zoomIn'?'Zoom drawing in':'Zoom drawing out';}
  const toolStyle=document.createElement('style');toolStyle.textContent=`
- .visual-tool{--tool-ink:#155aab;--tool-tint:#eef5ff;--tool-edge:#b6d0ee;display:inline-flex;align-items:center;justify-content:center;gap:7px!important;border-color:var(--tool-edge)!important;background:linear-gradient(#fff,var(--tool-tint));color:var(--tool-ink)!important;border-radius:11px;font-weight:600;box-shadow:0 1px 2px #173b6009;transition:background .15s,box-shadow .15s,border-color .15s}
- .visual-tool[data-tone=support]{--tool-ink:#08704f;--tool-tint:#ecf9f3;--tool-edge:#a4d6c3}.visual-tool[data-tone=load]{--tool-ink:#922398;--tool-tint:#fbf0fc;--tool-edge:#dcb4e0}.visual-tool[data-tone=neutral]{--tool-ink:#405b75;--tool-tint:#f3f6fa;--tool-edge:#cbd7e3}.visual-tool[data-tone=danger]{--tool-ink:#a23445;--tool-tint:#fff3f4;--tool-edge:#e6bdc5}
- .visual-tool .tool-art{width:27px;height:27px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;background:var(--tool-tint);flex-shrink:0}.visual-tool svg{width:21px;height:21px;display:block;pointer-events:none}.visual-tool .tool-caption{white-space:nowrap}.visual-tool .tool-chevron{font-size:17px;margin-left:1px}.visual-tool:not(:disabled):hover{border-color:var(--tool-ink)!important;box-shadow:0 3px 9px #173b601a}.visual-tool[aria-pressed=true],.visual-tool[aria-expanded=true],.visual-tool[data-tone=solve]{background:var(--tool-ink)!important;border-color:var(--tool-ink)!important;color:#fff!important;box-shadow:0 3px 8px #173b6024}.visual-tool[aria-pressed=true] .tool-art,.visual-tool[aria-expanded=true] .tool-art,.visual-tool[data-tone=solve] .tool-art{background:#ffffff22}.visual-tool:disabled{opacity:.45;box-shadow:none}.visual-tool.icon-only{padding:5px!important;min-width:38px}.visual-tool.icon-only .tool-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.snap-controls .visual-tool{font-size:13px}.workspace-toolbar{gap:7px}.workspace-toolbar>.visual-tool,.workspace-toolbar>.support-picker>.visual-tool{min-height:42px;padding:6px 10px}.snap-controls .tool-art{width:23px;height:23px}.snap-controls svg{width:18px;height:18px}@media(prefers-reduced-motion:reduce){.visual-tool{transition:none}}
+ .visual-tool{--tool-ink:var(--accent);position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px!important;min-height:30px;padding:0 10px;border:1px solid transparent;border-radius:3px;background:transparent;color:var(--ink);font-size:13px;font-weight:500}
+ .visual-tool[data-tone=support]{--tool-ink:#2a7553}.visual-tool[data-tone=load]{--tool-ink:#93258a}.visual-tool[data-tone=neutral]{--tool-ink:#0f5ba8}.visual-tool[data-tone=file]{--tool-ink:#94650a}.visual-tool[data-tone=danger]{--tool-ink:#b3303f}
+ .visual-tool .tool-art{width:21px;height:21px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--tool-ink)}.visual-tool svg{width:100%;height:100%;display:block;pointer-events:none}.visual-tool .tool-caption{white-space:nowrap}
+ .ribbon .visual-tool{flex-direction:column;justify-content:flex-start;align-self:start;gap:4px!important;width:auto;min-width:52px;height:64px;min-height:64px;padding:6px 6px 3px!important;font-size:12px;line-height:1.15}.ribbon .visual-tool .tool-art{width:25px;height:25px}.ribbon .visual-tool .tool-caption{position:static;width:auto;height:auto;clip-path:none;max-width:84px;white-space:normal;text-align:center;text-wrap:balance}.ribbon .visual-tool .tool-chevron{position:absolute;right:4px;top:9px;font-size:13px;line-height:1;opacity:.7}
+ .visual-tool:not(:disabled):hover{border-color:var(--press-line);background:var(--hover);color:var(--ink)}.ribbon .cap-sep{display:block;height:0;overflow:hidden}
+ .visual-tool[aria-pressed=true],.visual-tool[aria-expanded=true],.ribbon .visual-tool[aria-pressed=true]:not(:disabled):hover,.ribbon #trussMemberMenuButton[data-active=true]{border-color:var(--press-line);background:var(--press);color:var(--press-ink)}
+ aside .visual-tool{border-color:var(--line);background:var(--face)}
+ .ribbon .analysis-actions .visual-tool[data-tone=solve]{--tool-ink:#fff;min-width:74px;height:62px;min-height:62px;border-color:#0c4a8a;background:var(--accent);color:#fff;font-size:13.5px;font-weight:600}.ribbon .analysis-actions .visual-tool[data-tone=solve]:not(:disabled):hover{background:#0c4a8a;color:#fff}
+ .ribbon .analysis-actions .visual-tool[data-tone=solve][data-pending=true]{box-shadow:0 0 0 2px #fff,0 0 0 4px #e2a52b}
+ .truss-stage-bar .visual-tool{--tool-ink:var(--accent);min-height:27px;padding:0 8px;font-size:12.5px}.truss-stage-bar .visual-tool .tool-art{width:18px;height:18px}
+ .visual-tool:disabled{opacity:.4}.visual-tool.icon-only{padding:3px!important;min-width:28px}.visual-tool.icon-only .tool-caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@media(max-width:850px){.truss-stage-bar .visual-tool{min-height:40px;min-width:42px}}
  `;document.head.append(toolStyle);
  // Portable input-only studies. Import is validated completely before mutation;
  // an unstable draft is permitted, but malformed topology or units are not.
@@ -614,5 +972,16 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
  $('#trussOpenJson').onclick=()=>$('#trussJsonFile').click();$('#trussJsonFile').addEventListener('cancel',()=>{cancelFileRead();fileMessage('Open cancelled. Your current truss is unchanged.');});
  $('#trussJsonFile').onchange=e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;cancelFileRead();const ticket=fileReadTicket,stamp=fileInputStamp();if(file.size>FILE_LIMIT){fileMessage('JSON not opened: maximum file size is 200 KB. Current model is unchanged.',true);return;}fileMessage('Reading '+file.name+'…');fileRead=new Promise((resolve,reject)=>{const active=activeFileRead={cancel:()=>resolve(null)},reader=active.reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Could not read the file.'));reader.onabort=()=>resolve(null);reader.readAsText(file);}).then(text=>{if(ticket!==fileReadTicket||text===null)return;activeFileRead=null;if(stamp!==fileInputStamp())fileMessage('Open cancelled: truss inputs changed while the file was being read. Your new edits are kept; select the file again to replace them.');else importStudyText(text,file.name);}).catch(e=>{if(ticket===fileReadTicket)fileMessage('JSON not opened: '+e.message+' Current model is unchanged.',true);}).finally(()=>{if(ticket===fileReadTicket)activeFileRead=null;});};
  window.TrussLab={state:()=>JSON.parse(JSON.stringify({model,result,selected,tool,historyIndex,historyLength:history.length})),undo:()=>travel(-1),redo:()=>travel(1),snapPoint:snapped,exportText:exportStudyText,importText:importStudyText,fileIdle:()=>fileRead,setModel:m=>{model=T.normalize(m);clearBatch();selected=null;dirty();selection();fit();}};stabilityPanel();draw();
+ // Workbench: ribbon above, outline and inputs at the left, viewport with its own tool bar, title block and status bar.
+ const ribbon=document.createElement('section');ribbon.className='card ribbon';ribbon.setAttribute('aria-label','Tools and analysis');manualBar.before(ribbon);ribbon.append(toolbar,manualBar,$('#trussFileStatus'));
+ const stage=document.createElement('div'),stageBar=document.createElement('div'),stageView=document.createElement('div'),stageLegend=document.createElement('div'),stageFoot=document.createElement('div');stage.className='truss-stage';stageBar.className='truss-stage-bar';stageView.className='truss-stage-view';stageLegend.className='stage-legend';stageFoot.className='truss-stage-foot';
+ stageFoot.innerHTML='<span class="stage-state"></span><span class="stage-note">x to the right, y up. Applied forces purple, reactions green.</span><span class="stage-units">Units: mm, N, MPa</span>';
+ $('#trussCanvas').before($('#status'),stage);stageBar.append(snapControls,labelControls);stageView.append(stageLegend,$('#trussCanvas'));stage.append(stageBar,stageView,stageFoot);stage.after($('#stabilityPanel'));
+ const outline=document.createElement('section');outline.className='card truss-outline';outline.setAttribute('aria-label','Model outline');
+ outline.innerHTML='<h2>Outline</h2><ul>'+[['geometry','Geometry'],['members','Members','member'],['supports','Supports','pin'],['loads','Loads','force'],['stability','Stability'],['solution','Solution']].map(([key,label,icon=key])=>`<li data-row="${key}"><button type="button"><i aria-hidden="true"></i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${toolArtwork[icon]}</svg><span>${label}</span><small></small></button></li>`).join('')+'</ul>';
+ build.before(outline);
+ const outlineTarget={geometry:()=>geometry,members:()=>materials,supports:()=>$('[data-tool="pin"]'),loads:()=>loadsPanel.querySelector('details'),stability:()=>$('#stabilityPanel'),solution:()=>$('#resultSummary').closest('.card')};
+ outline.onclick=e=>{const row=e.target.closest('[data-row]');if(!row)return;const target=outlineTarget[row.dataset.row]();if(target.tagName==='DETAILS')target.open=true;target.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});(target.querySelector('summary')||target).focus({preventScroll:true});};
+ workbench={outline,state:stageFoot.querySelector('.stage-state'),legend:stageLegend};renderWorkbench();
 })();
 </script></body></html>

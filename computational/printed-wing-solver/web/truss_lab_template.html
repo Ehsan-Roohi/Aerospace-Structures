@@ -18,11 +18,210 @@ dialog{position:fixed;border:2px solid #086bd5;border-radius:14px;padding:22px;m
 @media(max-width:900px){.manual-bar{display:flex;flex-wrap:wrap;gap:10px}.manual-bar #manual{flex-basis:100%}.manual-bar #manual>summary{padding-right:0}.manual-bar .analysis-actions{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}}
 @media(max-width:600px){.manual-bar{display:flex;flex-wrap:wrap;gap:10px}.manual-bar #manual{flex-basis:100%}.manual-bar #manual>summary{padding-right:0}.manual-bar .analysis-actions{margin-left:auto}.load-row #selectionHelp{margin-left:8px}}
 .workspace-nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-left:auto}.workspace-nav .workspace-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:10px 14px;border:1px solid #b8c9dc;border-radius:10px;background:#edf3f8;color:#172c40;font:600 14px/1.2 system-ui,sans-serif;letter-spacing:0;text-decoration:none;white-space:nowrap;cursor:pointer;box-shadow:none}.workspace-nav .workspace-link:hover{border-color:#086bd5;background:#e4edf6}.workspace-nav .workspace-link[aria-current=page]{background:#edf3f8;color:#172c40;border-color:#086bd5;box-shadow:inset 0 -3px 0 #086bd5}.header-manual{flex-basis:100%;font-size:14px}@media(max-width:850px){.workspace-nav{margin-left:0;width:100%}.workspace-nav .workspace-link{min-height:44px}}
-</style></head><body><header><h1>Truss Virtual Lab</h1><nav class="workspace-nav" aria-label="Workspaces"><a class="workspace-link" href="wing-lab.html">Beam</a><a class="workspace-link" href="truss-lab.html" aria-current="page">Truss</a><a class="workspace-link" href="wing-lab.html#wing">Wing</a><a class="workspace-link" href="wing-lab.html#d520">Full-scale wing</a><a class="workspace-link" href="https://vinco-rc.com/?generator=wing" target="_blank" rel="noopener noreferrer" title="External VINCO RC geometry tool; opens in a new tab">Wing geometry tool</a></nav><a class="header-manual" href="#manual">User manual · Start here</a></header><main>
+</style><style id="trussModern">
+/* ===================== Truss Lab, workbench look =====================
+   Laid out like a desktop analysis program: bar, ribbon, outline and input table at the left, light viewport with
+   legend, axes, scale bar and status bar, results below. Flat panels with thin lines, no glow, no soft shadows.
+   Nothing here hides a control, a value or a warning. Print, PNG and SVG keep the paper colours. */
+:root{--ink:#1e2a35;--soft:#4d5c6a;--line:#c3ccd5;--strip:#e8ecf0;--tray:#f4f6f8;--accent:#0f5ba8;--hover:#e6f0fa;--press:#cfe3f6;--press-line:#7db0e0;--press-ink:#0b3e73;--navy:#10273d;--face:linear-gradient(#fff,#f2f4f6)}
+body{background:#dfe4e9;color:var(--ink);font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+a{color:#0a5bb5;text-underline-offset:2px}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* bar */
+header{max-width:none;min-height:46px;padding:0 16px;gap:0 18px;align-items:stretch;background:var(--navy);color:#fff}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{flex:none;width:42px;height:28px;color:#a9cbe8}
+h1{font-size:16.5px;line-height:1.15;letter-spacing:0}
+.brand small{display:block;font-size:11.5px;line-height:1.3;color:#a9cbe8}
+.workspace-nav{margin-left:0;gap:0;align-items:stretch}
+.workspace-nav .workspace-link,.workspace-nav .workspace-link[aria-current=page]{min-height:46px;padding:0 13px;border:0;border-radius:0;background:transparent;color:#bcd1e4;font-family:inherit;font-size:13.5px;box-shadow:inset 0 -3px 0 transparent}
+.workspace-nav .workspace-link:hover{color:#fff;background:rgba(255,255,255,.08)}
+.workspace-nav .workspace-link[aria-current=page]{color:#fff;box-shadow:inset 0 -3px 0 #7db9ee}
+.workspace-nav .workspace-link:focus-visible{outline-color:#fff;outline-offset:-4px}
+.header-manual{flex:none;align-self:center;margin-left:auto;padding:6px 12px;border:1px solid rgba(169,203,232,.42);border-radius:3px;color:#e4eef7;font-size:13px;font-weight:500;line-height:1.2;text-decoration:none}
+.header-manual:hover{background:rgba(255,255,255,.1);color:#fff}
+.header-manual:focus-visible{outline-color:#fff}
+
+/* page: panels, fields, buttons */
+main{max-width:1840px;padding:0 10px 32px;overflow:clip visible}
+.card{margin-bottom:6px;padding:12px 14px;border-color:var(--line);border-radius:2px;box-shadow:none}
+.layout{grid-template-columns:300px minmax(0,1fr);gap:6px;align-items:start}
+h2{margin:0 0 6px;font-size:15.5px;font-weight:600;line-height:1.25}
+h3{font-size:14px;font-weight:600;line-height:1.3}
+.help{color:var(--soft);font-size:12.5px;line-height:1.5}
+label{margin:8px 0;color:var(--soft);font-size:13px}
+label input,label select{margin-top:3px}
+input,select{min-height:30px;padding:3px 8px;border-color:var(--line);border-radius:2px;background:#fff;color:var(--ink);font-size:13.5px}
+input:hover,select:hover{border-color:#8fa1b2}
+input[type=checkbox]{width:15px;height:15px;min-height:0;margin:0;accent-color:var(--accent)}
+button,a.button{min-height:30px;padding:4px 12px;border-color:var(--line);border-radius:3px;background:var(--face);color:var(--ink);font-size:13px;font-weight:500;line-height:1.2}
+button:not(:disabled):hover{border-color:var(--press-line);background:var(--hover);color:var(--press-ink)}
+button[aria-pressed=true]{border-color:var(--press-line);background:var(--press);color:var(--press-ink)}
+button.primary{border-color:#0c4a8a;background:var(--accent);color:#fff;font-weight:600}
+button.primary:not(:disabled):hover{border-color:#0c4a8a;background:#0c4a8a;color:#fff}
+
+/* ribbon: groups of tools with their names below, analysis at the right; one quiet line below it */
+.ribbon{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0;padding:5px 0 0;margin-bottom:6px;border:0;border-radius:0;background:none;border-image:linear-gradient(#fff 0 0) fill 0//0 100vw}
+.ribbon .manual-bar{display:contents}
+.ribbon .workspace-toolbar{grid-area:1/1;display:flex;flex-flow:row wrap;align-items:stretch;gap:4px 0}
+.workspace-toolbar>.toolbar-row{display:grid;grid-auto-flow:column;grid-template-rows:minmax(64px,1fr) 18px;gap:0 1px;align-items:stretch;width:auto;margin:0;padding:0 7px 0 0;border:0}
+.workspace-toolbar>.toolbar-row+.toolbar-row{padding-left:7px;border-left:1px solid var(--line)}
+.workspace-toolbar :is(.support-tools,.history-tools){display:grid;grid-auto-flow:column;grid-template-rows:minmax(64px,1fr) 18px;grid-row:1/3;gap:0 1px;margin:0 0 0 7px;padding:0 0 0 7px;border-left:1px solid var(--line)}
+.load-row .load-start{display:contents}
+.workspace-toolbar>.toolbar-row>:not(.support-tools,.history-tools,.load-start,.help),.load-start>:not(.tool-label),.support-tools>:not(.tool-label),.history-tools>*{grid-row:1}
+.workspace-toolbar .tool-label,.geometry-row::before,.history-tools::before,.truss-file-tools::before{grid-row:2;grid-column:1/-1;justify-self:center;align-self:end;margin:0 0 1px;color:var(--soft);font-size:11.5px;font-weight:400;line-height:15px;letter-spacing:0;white-space:nowrap}
+.workspace-toolbar .tool-label{display:block;text-transform:lowercase}.workspace-toolbar .tool-label::first-letter{text-transform:uppercase}
+.geometry-row::before{content:"Geometry";grid-column:1/4}.workspace-toolbar .toolbar-row .tool-label{grid-column:1/4;margin:0 0 1px}.history-tools::before{content:"Edit";grid-column:1/3}.truss-file-tools::before{content:"Study file";grid-column:1/3}
+.workspace-toolbar .support-tools .visual-tool,.workspace-toolbar .toolbar-row .visual-tool{height:64px;min-height:64px;font-size:12px}
+.support-tools .support-picker{display:grid}
+.ribbon .selection-help{align-self:start;margin:0 0 0 7px!important;padding-left:7px;border-left:1px solid var(--line);grid-row:1/3!important;height:82px}
+.ribbon .selection-help::after{content:"Help";display:block;margin-top:2px;color:var(--soft);font-size:11.5px;font-weight:400;line-height:15px;text-align:center}
+.ribbon .analysis-actions{grid-area:1/2;align-self:start;display:grid;grid-template-columns:auto auto auto;grid-template-rows:64px 18px;gap:0 6px;align-items:stretch;padding:0 0 0 12px;border-left:1px solid var(--line)}
+.ribbon .analysis-actions::after{content:"Analysis";grid-area:2/1/3/4;justify-self:center;align-self:end;margin-bottom:1px;color:var(--soft);font-size:11.5px;line-height:15px}
+.ribbon .auto-solve-control{align-self:center;max-width:112px;margin:0 6px 0 0;color:var(--ink);font-size:12px;line-height:1.3;white-space:normal}
+.ribbon .auto-solve-control input{flex:none}
+.ribbon #manual{grid-area:2/1/3/3;padding:0 4px;border-image:linear-gradient(var(--line) 1px,var(--tray) 1px calc(100% - 1px),var(--line) 0) fill 0//0 100vw}
+.manual-bar #manual>summary{width:fit-content;min-height:0;padding:7px 0 7px;color:#0a5bb5;font-size:12.5px;font-weight:500}
+.ribbon #manual>ol{max-width:104ch;margin:2px 0 14px;color:var(--ink);font-size:13.5px}
+.ribbon #trussFileStatus{grid-area:2/1/3/3;justify-self:end;margin:0;padding:7px 4px;max-width:calc(100% - 300px);color:var(--soft);font-size:12px;line-height:1.6;text-align:right}
+.ribbon:has(#manual[open]) #trussFileStatus{grid-area:3/1/4/3;max-width:none}
+
+.ribbon .visual-tool[data-tool=force]:not([aria-pressed=true],:hover){border-color:transparent;color:var(--ink)}
+.ribbon .visual-tool[data-tool=force][aria-pressed=true]{border-color:var(--press-line);background:var(--press);color:var(--press-ink)}
+.ribbon .visual-tool[data-tool=select] .tool-caption{max-width:none!important;white-space:nowrap}
+
+/* left panel: outline and input table */
+aside .card{padding:0;overflow:clip}
+@media(min-width:851px){aside{position:sticky;top:6px;max-height:calc(100vh - 12px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;border:1px solid var(--line);background:#fff}aside .card{margin:0;border:0;border-bottom:1px solid var(--line)}aside .card:last-child{border-bottom:0}}
+aside .card>h2{display:flex;align-items:center;min-height:28px;margin:0;padding:4px 10px;border-bottom:1px solid var(--line);background:var(--strip);font-size:13px}
+aside .card>:not(h2,details,ul,[hidden]){margin:8px 10px}
+aside details{margin:0}
+aside summary{min-height:28px;padding:5px 10px;border-bottom:1px solid var(--line);background:var(--tray);font-size:13px;font-weight:600;line-height:18px}
+aside h2~details:not(:first-of-type)>summary{border-top:1px solid var(--line)}
+aside details:not([open])>summary{border-bottom:0}
+aside summary:hover{background:var(--hover)}
+aside details>:not(summary,.node-tools){margin-left:10px;margin-right:10px}
+aside details>:last-child{margin-bottom:12px}
+aside details .help{margin-top:6px;margin-bottom:8px;font-size:12px}
+aside form{margin-top:8px}
+aside .pair,aside details>div>.pair{display:block;margin-top:8px;margin-bottom:8px;border:1px solid var(--line)}
+aside label:has(>input:not([type=checkbox]),>select){display:grid;grid-template-columns:minmax(0,52fr) minmax(0,48fr);column-gap:4px;align-items:center;min-height:30px;margin:0;padding-left:8px;background:var(--tray);color:var(--ink);font-size:12.5px;line-height:1.2}
+aside .pair label+label{border-top:1px solid var(--line)}
+aside :is(.node-tools,#editForm) label:has(>input:not([type=checkbox]),>select){border:1px solid var(--line)}
+aside label:has(>input:not([type=checkbox]),>select)>:is(input,select){align-self:stretch;min-height:29px;margin:0;line-height:1.3;border:0;border-left:1px solid var(--line);border-radius:0;font-weight:500}
+aside label>:is(input,select):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+aside details>button,aside form>button{margin-top:0}
+.node-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 0!important;padding:10px 10px 0;border-top:1px solid var(--line)}
+.node-tools>label,#nodeNameForm{grid-column:1/-1}
+#nodeNameForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin:0}
+.node-tools button{min-height:30px;padding:4px 6px;font-size:12.5px}
+.truss-outline ul{list-style:none;margin:0;padding:5px 6px 6px 4px}
+.truss-outline li{position:relative;padding-left:17px}
+.truss-outline li::before{content:"";position:absolute;left:9px;top:0;bottom:0;border-left:1px dotted var(--soft)}
+.truss-outline li:last-child::before{bottom:50%}
+.truss-outline li::after{content:"";position:absolute;left:9px;top:50%;width:8px;border-top:1px dotted var(--soft)}
+.truss-outline button{display:grid;grid-template-columns:13px 17px auto minmax(0,1fr);gap:6px;align-items:center;width:100%;min-height:24px;padding:1px 6px 1px 4px;border:1px solid transparent;border-radius:2px;background:none;font-size:13px;text-align:left}
+.truss-outline svg{width:17px;height:17px;color:var(--soft)}
+.truss-outline small{overflow:hidden;color:var(--soft);font-size:12px;font-weight:400;text-align:right;text-overflow:ellipsis;white-space:nowrap}
+.truss-outline i{display:grid;place-items:center;width:13px;height:13px;color:#1d7a4c;font:700 13px/1 system-ui,sans-serif}
+.truss-outline i::before{content:"✓"}
+.truss-outline [data-state=todo] i{color:#a06400}.truss-outline [data-state=todo] i::before{content:"?"}
+.truss-outline [data-state=run] i{color:#a06400}.truss-outline [data-state=run] i::before{content:"▸";font-size:15px}
+.truss-outline [data-state=bad] i{color:#c2293d}.truss-outline [data-state=bad] i::before{content:"!"}
+.truss-outline [data-state=info] i{color:var(--soft)}.truss-outline [data-state=info] i::before{content:"–"}
+
+/* viewport panel: message line, tool bar, drawing with title block, status bar */
+.layout>div>.card:first-child{padding:0}
+.layout>div>.card:first-child>:is(.help,.stability-details){margin:8px 12px}
+#status{display:flex;align-items:center;gap:8px;height:auto;min-height:32px;max-height:66px;margin:0;padding:5px 10px;border-radius:0;background:#fff;color:var(--ink);font-size:13px;line-height:1.4}
+#status::before{content:"i";display:grid;flex:none;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#fff;font:700 11px/1 Georgia,serif}
+#status[data-error=true]{background:#fdf1f2;color:#9b1c2f}#status[data-error=true]::before{content:"!";background:#c2293d}
+.node-move-bar{margin:0;padding:8px 10px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:#fff8e6}
+.node-move-bar label{max-width:130px}
+.truss-stage{position:relative;border-top:1px solid var(--line);background:var(--strip)}
+.truss-stage-bar,.truss-stage-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;padding:4px 8px;background:var(--strip)}
+.truss-stage-bar{border-bottom:1px solid var(--line)}
+.truss-stage-foot{min-height:27px;gap:0;padding:0 2px;border-top:1px solid var(--line);font-size:12.5px}
+.truss-stage-foot>*{padding:4px 11px;line-height:1.4}
+.truss-stage-bar .snap-controls{flex:1 1 auto;gap:4px 12px;padding:0;border:0;color:var(--ink);font-size:12.5px}
+.truss-stage-bar .snap-controls label{color:var(--ink);font-size:12.5px}
+.truss-stage-bar .snap-controls select{min-height:26px;margin:0;padding:1px 6px;font-size:12.5px}
+.truss-stage-view{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:start;background-color:#d5dee9;background-image:linear-gradient(180deg,#d5dee9 0%,#e6ebf1 50%,#fafbfc 100%)}
+.truss-stage #trussCanvas{margin:0;min-height:0;padding:0 4px}
+.truss-stage #trussCanvas svg{border-radius:0;font:16px/1.5 system-ui,sans-serif}
+.stage-state{display:inline-flex;align-items:center;gap:7px;font-weight:600}
+.stage-state::before{content:"";width:9px;height:9px;border-radius:2px;background:#d18f12}
+.stage-state[data-state=solved]::before{background:#1d8a55}
+.stage-note{flex:1 1 200px;border:solid var(--line);border-width:0 1px;color:var(--soft)}
+.stage-units{color:var(--soft);white-space:nowrap}
+.truss-stage~.stability-details{border-color:var(--line);border-radius:2px;padding:7px 12px}
+
+/* title block and colour scale at the left of the viewport */
+.stage-legend{padding:11px 0 12px 12px;color:var(--ink);font-size:12px;line-height:1.42}
+.stage-legend>b{display:block;font-size:13px;font-weight:600}
+.stage-legend>span{display:block;color:#45535f}
+.stage-legend>button{display:block;width:calc(100% - 6px);margin-top:7px;padding:4px 8px;font-size:12.5px;text-align:left}
+.stage-scale{position:relative;height:190px;margin:13px 0 6px;font-variant-numeric:tabular-nums}
+.stage-scale>i{position:absolute;left:0;top:0;bottom:0;width:17px;border:1px solid #38444f;background:linear-gradient(to top,var(--ramp))}
+.stage-scale ol{position:absolute;inset:0 0 0 18px;list-style:none;margin:0;padding:0}
+.stage-scale li{position:absolute;bottom:var(--p);left:0;transform:translateY(50%);padding-left:9px;line-height:14px;white-space:nowrap}
+.stage-scale li::before{content:"";position:absolute;left:0;top:50%;width:5px;border-top:1px solid #38444f}
+.stage-scale li small{position:absolute;left:9px;top:14px;color:#45535f;font-size:11px}
+.stage-scale li:last-child small{top:-13px}.stage-scale .near{font-size:0}
+
+/* results */
+#resultSummary{margin:2px 0 10px;font-size:13.5px}
+#results h3{margin:18px 0 4px}
+#results .help{margin:0 0 6px}
+#results table{border:1px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+#results th{padding:6px 9px;border-bottom:1px solid var(--line);background:var(--strip);color:var(--ink);font-size:12.5px;font-weight:600}
+#results td{padding:6px 9px;border-bottom-color:#dde2e7}
+#results tbody tr:hover td{background:#f1f6fb}
+
+/* windows and menus */
+dialog,.support-menu,#trussLoadEditor{border:1px solid #6d7a86;border-radius:3px;box-shadow:0 6px 20px rgba(20,32,44,.26)}
+dialog{padding:16px 18px}dialog::backdrop{background:rgba(30,42,53,.34)}
+.support-menu{margin-top:2px;padding:12px}
+dialog .close-editor,.load-editor .close-editor,#trussLoadEditor .close-editor{width:32px;height:32px;min-height:0;border:1px solid transparent;border-radius:3px;background:none;color:var(--ink);font-size:22px;font-weight:400}
+#trussLoadEditor{padding:12px 14px;border-top:3px solid #93258a}#trussLoadEditor #forceNode{color:#7a1f73}
+#trussLoadEditor #forceForm>button{border-color:#0c4a8a;background:var(--accent);color:#fff}
+
+@media(max-width:1560px){.ribbon .toolbar-row .visual-tool .tool-caption{max-width:68px}.ribbon .selection-help summary{min-width:0;max-width:76px}}
+@media(max-width:1360px) and (min-width:851px){.ribbon .workspace-toolbar .visual-tool{min-width:46px;padding-left:4px!important;padding-right:4px!important;font-size:11.5px}.workspace-toolbar .toolbar-row .visual-tool{font-size:11.5px}.ribbon .toolbar-row .visual-tool .tool-caption{max-width:62px}.workspace-toolbar>.toolbar-row{padding-right:5px}.workspace-toolbar>.toolbar-row+.toolbar-row,.workspace-toolbar :is(.support-tools,.history-tools),.ribbon .selection-help{margin-left:4px!important;padding-left:5px}.ribbon .selection-help summary{padding-left:4px;padding-right:4px;font-size:11.5px}.ribbon .analysis-actions{grid-template-columns:auto auto}.ribbon .analysis-actions::after{content:none}.ribbon .auto-solve-control{grid-area:2/1/3/3;justify-self:center;align-self:end;max-width:none;margin:0;font-size:11px;line-height:15px;white-space:nowrap}.ribbon .auto-solve-control input{width:13px;height:13px}}
+@media(min-width:941px) and (max-width:1130px){.workspace-toolbar>.truss-file-tools{flex:0 0 100%;display:flex;gap:2px;margin:0!important;padding:2px 0 3px!important;border:0!important;border-top:1px solid var(--line)!important}.truss-file-tools::before{content:none}.workspace-toolbar>.truss-file-tools .visual-tool{flex-direction:row;gap:6px!important;height:28px;min-height:28px;padding:0 8px!important}.workspace-toolbar>.truss-file-tools .visual-tool .tool-art{width:18px;height:18px}.workspace-toolbar>.truss-file-tools .visual-tool .tool-caption{max-width:none;white-space:nowrap}}
+@media(min-width:851px) and (max-width:1000px){header{flex-wrap:nowrap}.brand small{display:none}.workspace-nav{flex-wrap:nowrap}.workspace-nav .workspace-link,.workspace-nav .workspace-link[aria-current=page]{padding:0 9px;white-space:nowrap}}
+@media(max-width:1080px){.layout{grid-template-columns:270px minmax(0,1fr)}.truss-stage-view{grid-template-columns:138px minmax(0,1fr)}}
+@media(max-width:1000px){.truss-stage-bar{gap:4px 8px}.truss-stage-bar .snap-controls{display:contents}.truss-stage-bar .truss-drawing-labels{margin-left:auto}}
+@media(max-width:850px){header{flex-wrap:wrap;padding:0 12px}main{padding:0 8px 28px}.layout{grid-template-columns:minmax(0,1fr)}.layout>div{order:-1}.brand{min-height:46px;gap:9px}.brand svg{width:34px;height:23px}.header-manual{order:1;padding:6px 9px;font-size:12px}.workspace-nav{order:2;flex-wrap:nowrap;margin:0 -12px;width:calc(100% + 24px);padding:0 6px;overflow-x:auto;scrollbar-width:none;border-top:1px solid rgba(169,203,232,.16)}.workspace-nav .workspace-link,.workspace-nav .workspace-link[aria-current=page]{flex:none;min-height:44px;padding:0 11px}
+ .ribbon{display:flex;flex-direction:column}.ribbon .workspace-toolbar{gap:6px 0}.workspace-toolbar>.toolbar-row{flex:0 0 auto;padding:0}.workspace-toolbar>.toolbar-row+.toolbar-row{padding-left:0;border-left:0}.workspace-toolbar>.load-row+.truss-file-tools{margin-left:4px;padding-left:5px;border-left:1px solid var(--line)}.ribbon .workspace-toolbar .visual-tool{min-width:48px;padding-left:3px!important;padding-right:3px!important}.workspace-toolbar :is(.support-tools,.history-tools),.ribbon .selection-help{margin-left:2px!important;padding-left:4px}.ribbon .selection-help summary{min-width:52px;padding-left:2px;padding-right:2px}
+ .ribbon .analysis-actions{align-self:stretch;grid-template-columns:auto auto auto;grid-template-rows:64px;justify-content:end;order:1;margin:6px 0 0;padding:6px 0 6px;border-left:0;border-top:1px solid var(--line)}.ribbon .analysis-actions::after{content:none}.ribbon .auto-solve-control{max-width:none}.ribbon #manual{order:2}.ribbon #trussFileStatus{order:3;align-self:stretch;margin:0;padding:6px 4px;max-width:none;text-align:left;border-image:linear-gradient(var(--tray) calc(100% - 1px),var(--line) 0) fill 0//0 100vw}
+ button,input,select,aside summary{min-height:42px}aside label>:is(input,select){min-height:42px!important}aside label:has(>input:not([type=checkbox]),>select){min-height:42px}.truss-outline button{min-height:40px}#status{max-height:90px}
+  .truss-stage-view{grid-template-columns:minmax(0,1fr)}.stage-legend{order:2;padding:2px 12px 12px}.stage-legend>button{display:inline-block;width:auto;margin-right:6px}
+ .stage-scale{height:36px;margin:7px 0 0}.stage-scale>i{right:0;bottom:auto;width:auto;height:13px;background:linear-gradient(to right,var(--ramp))}.stage-scale ol{inset:0}.stage-scale li{left:var(--p);top:20px;bottom:auto;padding:0;transform:translateX(-50%)}.stage-scale li::before{left:50%;top:-7px;width:0;height:5px;border:0;border-left:1px solid #38444f}.stage-scale li:first-child{transform:translateX(-100%)}.stage-scale li:last-child{transform:none}.stage-scale li:first-child::before{left:calc(100% - 1px)}.stage-scale li:last-child::before{left:0}.stage-scale li small{display:none}
+ .stage-note{order:3;flex:1 1 100%;border-width:1px 0 0}.stage-units{margin-left:auto}}
+@media(max-width:470px){.brand small{display:none}.ribbon .workspace-toolbar{gap:6px 0}.workspace-toolbar>.toolbar-row{flex:1 1 100%;justify-content:space-between}.workspace-toolbar>.load-row+.truss-file-tools{flex:0 0 100%;justify-content:start;margin:0;padding:0;border:0}.ribbon .workspace-toolbar .visual-tool{min-width:42px;padding-left:1px!important;padding-right:1px!important}.ribbon .toolbar-row .visual-tool .tool-caption{max-width:62px}.ribbon .visual-tool[data-tool=select] .tool-caption{max-width:46px!important;white-space:normal}.workspace-toolbar .toolbar-row .visual-tool,.ribbon .selection-help summary{font-size:11px}.ribbon .selection-help summary{min-width:44px}.ribbon .load-row .load-start>.visual-tool{min-width:58px}.ribbon .load-row .load-start>#clearLoads{min-width:46px}.ribbon .history-tools .visual-tool{min-width:36px}}
+@media(max-width:350px){.brand svg{display:none}.header-manual{padding:6px 7px;font-size:11px}.ribbon .workspace-toolbar .visual-tool{min-width:38px}.workspace-toolbar .toolbar-row .visual-tool,.ribbon .selection-help summary{font-size:10.5px}.ribbon .load-row .load-start>.visual-tool{min-width:60px}.ribbon .load-row .load-start>#clearLoads{min-width:42px}.ribbon .history-tools .visual-tool{min-width:32px}.ribbon .selection-help summary{min-width:40px}.workspace-toolbar :is(.support-tools,.history-tools),.ribbon .selection-help{margin-left:1px!important;padding-left:2px}}
+
+/* drawing in the viewport. The flat shapes keep taking the clicks; the solids of truss_studio.js stand in for them. */
+@media screen{
+#trussCanvas.is-studio svg{background:none}
+.is-studio #trussChecker rect{fill:none}
+.is-studio #trussChecker path{fill:#fff;fill-opacity:.3}
+.is-studio path[stroke="#dae5ee"]{stroke:#8397ab;stroke-opacity:.3}
+.is-studio svg>path[stroke="#426480"],.is-studio [data-member]>path:not([data-label-leader]),.is-studio [data-force]>path:not([data-label-leader]),.is-studio [data-reaction]>path:not([data-label-leader]),.is-studio [data-restraint],.is-studio [data-line-intensity]{opacity:0}
+.is-studio [data-node] circle{stroke:#38444f;stroke-width:1.4}
+.is-studio [data-node] circle[fill="white"]{fill:url(#tsPin)}
+.is-studio [data-node] circle[fill="#ffd68c"]{fill:url(#tsGold)}
+.is-studio [data-label-background]{fill:#fff;fill-opacity:.9;stroke:#8c9aa8}
+.is-studio :is([data-member],[data-force],[data-node],[data-line-load]):hover>[data-label-background]{stroke:#0f5ba8}
+}
+@media print{[data-studio]{display:none}body{background:#fff}header{background:#fff;color:#000}h1,.brand small{color:#000}header a,header nav a[aria-current]{color:#000;box-shadow:none;border-color:#999}.truss-stage{border:0}.truss-stage-view{display:block;background:none}.truss-stage-bar,.truss-stage-foot,.stage-legend,.ribbon,.truss-outline{display:none}}
+</style></head><body><header><div class="brand"><svg viewBox="0 0 42 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 22H38L29.5 7H12.5ZM12.5 7 21 22 29.5 7"/><g fill="#10273d" stroke="#a9cbe8" stroke-width="2"><circle cx="4" cy="22" r="2.6"/><circle cx="21" cy="22" r="2.6"/><circle cx="38" cy="22" r="2.6"/><circle cx="12.5" cy="7" r="2.6"/><circle cx="29.5" cy="7" r="2.6"/></g></svg><div><h1>Truss Virtual Lab</h1><small>MIE 446 · Aerospace Structures</small></div></div><nav class="workspace-nav" aria-label="Workspaces"><a class="workspace-link" href="wing-lab.html">Beam</a><a class="workspace-link" href="truss-lab.html" aria-current="page">Truss</a><a class="workspace-link" href="wing-lab.html#wing">Wing</a><a class="workspace-link" href="wing-lab.html#d520">Full-scale wing</a><a class="workspace-link" href="https://vinco-rc.com/?generator=wing" target="_blank" rel="noopener noreferrer" title="External VINCO RC geometry tool; opens in a new tab">Wing geometry tool</a></nav><a class="header-manual" href="#manual">User manual · Start here</a></header><main>
 <details class="card" id="manual"><summary>How to build and analyse a truss</summary><ol><li>Start empty. Choose + Node and click the drawing, or type coordinates on the left. Choose grid spacing; alignment snaps x/y to an existing node within 10 drawing pixels. The cursor guides show the exact proposed coordinates. The drawing domain expands when a new or edited node lies outside it, including negative coordinates; node coordinates and member lengths stay unchanged. Both axes have the same physical scale. Coordinates use mm; E uses MPa; A uses mm²; forces use N.</li><li>Set new member type: Bar or Wire (tension only), E and A. Choose + Member and click two nodes. A crossing is not a joint unless connected explicitly through a node. Click a member or node in Select mode to open its editable properties window. Use Geometry → Edit existing node to name a joint, or double-click its drawing. Unnamed members and cables follow their two end-node names; a custom member name overrides that automatic label. Names are kept in saved JSON, drawing labels and results. Drag a node to move it with snapping; Delete removes a selected item. Undo/Redo restores model edits, deletions, loads and supports (up to 100 saved states); keyboard Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z work outside text fields.</li><li>Open Pin or Roller above the drawing, choose Above, Below, Right or Left, then click a node. A pin restrains x and y. A roller placed Above/Below restrains y; Right/Left restrains x. The custom angle option in Roller restrains its normal and allows sliding along its surface. Enter the surface angle or drag its green rotation handle in Select mode. Pin rotation changes its depiction only; it still restrains both translations. Remove a restraint by selecting its symbol and pressing Delete, or set the node support to Free.</li><li>Choose ↓ Point force above the drawing, click a node, enter Fx and Fy in the compact box beside that joint, and press Enter (or Apply force). Direction and magnitude/angle options are expandable. Escape or × closes without changing an applied force. No load is inserted automatically. +x is right, +y is up. A new force replaces that node's previous resultant; use Custom Fx/Fy for combined forces. A couple cannot act on an ideal pin joint: this axial model has no rotational DOF. For distributed loading choose Distributed → joints, specify an ordered path and signed q₀/q₁ in N/mm. It assumes an external collector transfers loads to joints; it does not solve member bending.</li><li>Solve. Blue is tension; orange is compression. Wires carry tension only; slack wires have zero force and are faint/dashed. Open Drawing labels to choose actual nodal displacement components ux, uy and/or resultant |u| in mm independently, show node coordinates or switch to the reaction FBD with separate horizontal and vertical reaction arrows. Enable Member length change ΔL to label elongation (+) or shortening (−) on the drawing. Hover a member for joint separation change and elastic change. Click or hover a node for ux and uy. The dashed deformed shape uses the displayed automatic or entered visual multiplier; this never changes actual displacement or force values. Edits invalidate old results. A mechanism or failed cable iteration gives no accepted result.</li><li>For bar buckling screening, enter weakest-axis Imin and effective length factor K. Pcr = π² E Imin / (K L)². L is the joint-to-joint member length; split members or choose a justified K for the actual unbraced length. Blank I means NOT CHECKED. Euler assumes a straight, slender, elastic column; local buckling, yielding, joints and global instability require separate checks. Exceeding Pcr does not produce a post-buckling deformation here.</li><li>Select a force arrow, support symbol, member or node and press Delete. Deleting a node also deletes its connected members. Delete inside a text field edits text. Clear all forces preserves geometry; Clear all removes the model after confirmation; Undo can restore it.</li></ol><h3>How distributed loading reaches a truss</h3><p>Wing pressure is first carried by covering, ribs, spars and connections. The axial truss receives their forces at its joints. This tool represents a specified external load-collection path, not an automatic pressure-to-wing structural model. For each straight path interval of length ℓ with intensities qₐ and qᵦ, the equivalent endpoint forces in the entered direction are Fₐ=ℓ(2qₐ+qᵦ)/6 and Fᵦ=ℓ(qₐ+2qᵦ)/6. They preserve resultant force and moment; contributions from adjacent intervals add at a shared joint. Uniform loading gives half an interval’s load at each end. For equally spaced joints an interior joint therefore receives twice an end joint’s share. A flexible collector can distribute loads differently: use a beam/frame model for its actual reactions when that matters. Results show manual, transferred and total nodal loads separately, without automatic double counting.</p><p><b>Model:</b> 2-D pin-jointed axial members with small displacements. Wire force N = max(0, E A ΔL / L), with zero initial slack and no pretension; this is not a sagging catenary or geometrically nonlinear cable model. A shortened wire carries zero force, not compression. Joint separation change may be negative for a slack wire while its elastic extension is zero. At zero force the wire is at the taut/slack boundary; a different load may change stability. The active-set solver has a finite iteration limit and a bounded exhaustive fallback for at most 10 wires; lack of convergence is reported rather than stabilized artificially. No member bending, automatic self-weight, prestress, large-motion cable action, joint failure or full-aircraft certification.</p><p>The optional braced bay is generic, not a reconstruction or validated model of the Wright Flyer. A real aircraft needs credible geometry, joints, wire tensions, loads, bracing and material data.</p><p>References: <a href="https://docs.oasys-software.com/structural/gsa/version/10.2.0/references/sbs-non-linearstaticanalysis-t.html" target="_blank" rel="noopener noreferrer">Tension-only tie behaviour (Oasys)</a>; <a href="https://teaching.eng.cam.ac.uk/sites/teaching.eng.cam.ac.uk/files/Documents/Databooks/Structures%202018.pdf" target="_blank" rel="noopener noreferrer">Euler buckling of an ideal pin-ended strut (Cambridge)</a>.</p></details>
 <div class="layout"><aside>
 <section class="card"><h2>Build</h2><p class="help">Empty by default. No loads or supports are inserted automatically.</p><div class="pair"><label>New member E (MPa)<input id="newE" type="number" value="70000" min="0" step="any"></label><label>Area A (mm²)<input id="newA" type="number" value="100" min="0" step="any"></label></div><form id="nodeForm"><div class="pair"><label>x (mm)<input id="nodeX" type="number" value="0" step="any" required></label><label>y (mm)<input id="nodeY" type="number" value="0" step="any" required></label></div><button>Add node by coordinates</button></form><p class="help">Canvas range</p><div class="pair"><label>Width (mm)<input id="rangeX" type="number" value="1200" min="1"></label><label>Height (mm)<input id="rangeY" type="number" value="700" min="1"></label></div><button id="fit">Fit geometry</button></section>
 <section class="card" id="selected"><h2>Selection</h2><p id="selectionText">Choose Select and click a node or member.</p><form id="editForm" hidden><div id="editFields"></div><button>Apply changes</button> <button type="button" id="deleteSelected">Delete selected</button></form></section>
 <section class="card"><details><summary>Optional example</summary><p class="help">Generic aircraft-inspired braced bay. Replaces the current model after confirmation; not historical aircraft data.</p><button id="example">Load braced bay</button></details></section>
 </aside><div><section class="card"><div class="tools"><button data-tool="select" aria-pressed="true">Select</button><button data-tool="node" aria-pressed="false">+ Node</button><button data-tool="member" aria-pressed="false">+ Member · two nodes</button><button id="solve" class="primary">Solve</button><button id="clear">Clear all</button></div><p id="status" role="status" aria-live="polite">Start empty: add nodes and connect members.</p><div id="trussCanvas"></div><p class="help">Axes: +x right, +y up. Nodal forces purple; reactions green and shown only after Solve. Pin and rollers are drawn at their nodes.</p></section><section class="card"><h2>Results</h2><p id="resultSummary">No solved model.</p><div class="tools"><button id="csv" disabled>Download Results Data · CSV</button><button id="image">Download PNG · High resolution</button><button id="vectorImage">Download SVG · Vector</button></div><div id="results" class="table"></div></section></div></div>
-</main><script>/*__TRUSS_ENGINE__*/</script><script>/*__TRUSS_UI__*/</script></body></html>
+</main><script>/*__TRUSS_ENGINE__*/</script><script>/*__TRUSS_STUDIO__*/</script><script>/*__TRUSS_UI__*/</script></body></html>

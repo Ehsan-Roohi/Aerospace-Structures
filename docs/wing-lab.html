@@ -1023,6 +1023,332 @@ nav.workspace-nav .workspace-link:focus-visible { outline: 3px solid var(--accen
   #foundations summary { cursor: pointer; }
 }
 
+/* ===================== Beam Lab, workbench look =====================
+   Laid out like a desktop analysis program: bar, ribbon, outline and input table at the left, light viewport with
+   legend, axes and status bar, results below. Flat panels with thin lines, no glow, no soft shadows.
+   beam_workbench.js moves the existing controls into these places; nothing here hides a value or a warning.
+   Print, PNG and SVG keep the paper colours. */
+
+/* solids of the viewport picture (beamSchematic with opts.stage) */
+.bl-stagesvg .bl-s-top { fill: #8fc3aa; stroke: #1f5a41; stroke-width: 0.7; stroke-linejoin: round; }
+.bl-stagesvg .bl-s-side { fill: #2b6b4e; stroke: #1f5a41; stroke-width: 0.7; stroke-linejoin: round; }
+.bl-stagesvg .bl-support .bl-s-front { fill: #4f9a77; stroke: #1f5a41; stroke-width: 0.9; stroke-linejoin: round; }
+.bl-stagesvg .bl-s-hatch .bl-hatch { stroke: #3c7a5d; stroke-width: 1.1; opacity: 0.9; }
+.bl-stagesvg .bl-s-axle { fill: none; stroke: #6b7782; stroke-linecap: round; }
+.bl-stagesvg .bl-roll { stroke: #38444f; stroke-width: 1; }
+.bl-stagesvg .bl-body-top, .bl-stagesvg .bl-body-end, .bl-stagesvg .bl-body-web { stroke: #38444f; stroke-width: 0.8; stroke-linejoin: round; }
+.bl-stagesvg .bl-body-web { fill: #7d8791; }
+.bl-stagesvg .bl-body-bore { fill: #4b5661; stroke: #2b3742; stroke-width: 0.8; }
+.bl-stagesvg .bl-beam { stroke: none; }
+.bl-stagesvg .bl-layer1 { fill: #7c8894; fill-opacity: 0.18; }
+.bl-stagesvg .bl-layer2 { fill: #c8963a; fill-opacity: 0.55; }
+.bl-stagesvg .bl-contour .bl-zero { fill: #cdd2d7; stroke: none; }
+.bl-stagesvg .bl-contour .bl-lit { fill: #ffffff; fill-opacity: 0.22; stroke: none; }
+.bl-stagesvg .bl-bond { stroke: #2b3742; stroke-width: 1.2; }
+.bl-stagesvg .bl-web { fill: #1b2733; fill-opacity: 0.16; }
+.bl-stagesvg .bl-ledge { fill: #ffffff; fill-opacity: 0.4; }
+.bl-stagesvg .bl-edge { fill: none; stroke: #2b3742; stroke-width: 1; }
+.bl-stagesvg .bl-solidarrow .bl-shaft-hi { stroke: #ffffff; stroke-opacity: 0.35; stroke-width: 0.8; stroke-linecap: round; }
+.bl-stagesvg .bl-solidarrow .bl-head-hi { fill: #ffffff; fill-opacity: 0.26; }
+.bl-stagesvg .bl-sw .bl-shaft-hi { display: none; }
+.bl-stagesvg .bl-defl-front { fill: #44617d; fill-opacity: 0.12; }
+.bl-stagesvg .bl-defl-top { fill: #44617d; fill-opacity: 0.08; }
+.bl-stagesvg .bl-defl-edge { fill: none; stroke: #44617d; stroke-opacity: 0.6; stroke-width: 0.9; }
+.bl-stagesvg .bl-defl-case { fill: none; stroke: #ffffff; stroke-opacity: 0.6; stroke-width: 4.6; stroke-linecap: round; }
+.bl-stagesvg .bl-hinge-c { stroke: #2b3742; stroke-width: 1.4; }
+.bl-stagesvg .bl-hinge-dot { fill: #2b3742; }
+.bl-stagesvg .bl-cut-plane { fill: #e08a3c; fill-opacity: 0.3; stroke: var(--bl-int); stroke-width: 1.1; }
+.bl-stagesvg .bl-flag-line { fill: none; stroke: #1e2a35; stroke-width: 1; }
+.bl-stagesvg .bl-flag-dot { fill: #1e2a35; stroke: #ffffff; stroke-width: 1; }
+.bl-stagesvg .bl-flag-box { fill: #ffffff; stroke: #1e2a35; stroke-width: 1; }
+.bl-stagesvg .bl-triad-x .bl-shaft { stroke: #c62f2f; stroke-width: 2.4; } .bl-stagesvg .bl-triad-x .bl-head { fill: #c62f2f; }
+.bl-stagesvg .bl-triad-z .bl-shaft { stroke: #2350c4; stroke-width: 2.4; } .bl-stagesvg .bl-triad-z .bl-head { fill: #2350c4; }
+.bl-stagesvg .bl-triad > circle { fill: #8fb9c4; stroke: #38444f; stroke-width: 0.8; }
+.bl-stagesvg .bl-triad .bl-shaft-hi { stroke-width: 0.7; }
+[data-beam-view="stress"] .bl-stagesvg [data-strength-overlay], [data-beam-view="material"] .bl-stagesvg [data-strength-overlay], [data-beam-view="material"] .bl-stagesvg .bl-contour, [data-beam-view="strength"] .bl-stagesvg .bl-contour, [data-beam-view="strength"] .bl-stagesvg .bl-flag, [data-beam-view="material"] .bl-stagesvg .bl-flag { display: none; }
+
+@media screen {
+  #foundations { --bk-ground: #171e25; --bk-panel: #1d262f; --bk-strip: #28333e; --bk-tray: #222c36; --bk-line: #3d4a57; --bk-ink: #e0e7ee; --bk-soft: #aebac6; --bk-accent: #3f86cc; --bk-hover: #2c3c4b; --bk-press: #2c4c69; --bk-press-line: #5b8fbf; --bk-press-ink: #ffffff; --bk-support: #7fcfa9; --bk-load: #e09be0; --bk-file: #dcb25a; --bk-danger: #ff9aa6; --bk-edit: #8cbcea; --bk-face: linear-gradient(#2b3743, #25303b); max-width: 1840px; padding: 0 10px 32px; }
+  :root:not([data-theme="dark"]) #foundations { --bk-ground: #dfe4e9; --bk-panel: #ffffff; --bk-strip: #e8ecf0; --bk-tray: #f4f6f8; --bk-line: #c3ccd5; --bk-ink: #1e2a35; --bk-soft: #4d5c6a; --bk-accent: #0f5ba8; --bk-hover: #e6f0fa; --bk-press: #cfe3f6; --bk-press-line: #7db0e0; --bk-press-ink: #0b3e73; --bk-support: #2a7553; --bk-load: #93258a; --bk-file: #94650a; --bk-danger: #b3303f; --bk-edit: #0f5ba8; --bk-face: linear-gradient(#ffffff, #f2f4f6); }
+  :root:not([data-theme="dark"]) body:has(> #foundations:not([hidden])) { background: #dfe4e9; }
+
+  /* bar */
+  #foundations.bl .bl-header { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0 6px; }
+  #foundations.bl .bl-start-guide { display: contents; }
+  #foundations.bl .bl-start-guide > .bl-btn { grid-area: 1 / 3; z-index: 1; align-self: center; min-height: 30px; padding: 0 12px; border: 1px solid rgba(169, 203, 232, 0.42); border-radius: 3px; background: #10273d; color: #e4eef7; font: 500 13px/1.2 var(--font-ui); letter-spacing: 0; filter: none; }
+  #foundations.bl .bl-start-guide > .bl-btn:hover { background: #24394f; color: #ffffff; }
+  #foundations.bl .bl-start-guide > span { grid-area: 3 / 1 / 4 / -1; margin: 6px 2px 0; color: var(--bk-soft); font-size: 12.5px; }
+  #foundations.bl .bl-header > .bl-intro { grid-area: 4 / 1 / 5 / -1; margin: 2px 2px 0; max-width: none; font-size: 12.5px; color: var(--bk-soft); }
+
+  /* panels, buttons, fields */
+  #foundations.bl .bl-app { gap: 6px; margin-top: 6px; grid-template-columns: 336px minmax(0, 1fr); }
+  #foundations.bl:has(.bl-ribbon) .bl-app { margin-top: 0; grid-template-areas: "ribbon ribbon" "hints hints" "side model" "side results"; }
+  #foundations .bl-card, #foundations .bl-side { border: 1px solid var(--bk-line); border-radius: 2px; background: var(--bk-panel); box-shadow: none; }
+  #foundations .bl-btn { min-height: 30px; padding: 0 12px; border: 1px solid var(--bk-line); border-radius: 3px; background: var(--bk-face); color: var(--bk-ink); font: 500 13px/1.2 var(--font-ui); letter-spacing: 0; }
+  #foundations .bl-btn-sm { min-height: 28px; padding: 0 9px; }
+  #foundations .bl-btn:not(.bl-btn-primary):hover:not(:disabled) { border-color: var(--bk-press-line); background: var(--bk-hover); color: var(--bk-press-ink); }
+  #foundations .bl-btn[aria-current="true"] { border-color: var(--bk-press-line); background: var(--bk-press); color: var(--bk-press-ink); }
+  #foundations .bl-btn-ghost { border-color: transparent; background: none; color: var(--bk-soft); }
+  #foundations .bl-btn-primary { border-color: #0c4a8a; background: #0f5ba8; color: #ffffff; font-weight: 600; }
+  #foundations .bl-btn-primary:hover:not(:disabled) { background: #0c4a8a; color: #ffffff; filter: none; }
+  #foundations .bl-btn-solve[data-pending="true"] { box-shadow: 0 0 0 2px var(--bk-panel), 0 0 0 4px #e2a52b; }
+  #foundations .bl-clear { border-width: 1px; font-weight: 500; }
+  #foundations h1, #foundations h2, #foundations h3, #foundations h4, #foundations .bl-mini { font-family: var(--font-ui); letter-spacing: 0; }
+  #foundations .bl-mini { color: var(--bk-soft); }
+  #foundations :is(.bl-input, .bl-select, .bl-notes, .bl-linkbox) { border-color: var(--bk-line); border-radius: 2px; background-color: var(--bk-panel); }
+  #foundations .bl-input input, #foundations .bl-input select, #foundations .bl-select { min-height: 30px; font: 500 13px var(--font-ui); font-variant-numeric: tabular-nums; }
+  #foundations .bl-input:focus-within { border-color: #0f5ba8; box-shadow: 0 0 0 1px #0f5ba8; }
+  #foundations .bl-input .bl-unit { padding: 0 8px; border-color: var(--bk-line); background: var(--bk-tray); color: var(--bk-soft); font-size: 12px; }
+  #foundations :is(.bl-box, .bl-stability, .bl-stat, .bl-eq, .bl-callout, .bl-notice, .bl-stale, .bl-list li, .bl-csv-mode) { border-radius: 2px; }
+  #foundations :is(.bl-box, .bl-stability, .bl-list li, .bl-stat) { border-color: var(--bk-line); }
+  #foundations .bl-tag { border-radius: 2px; font: 600 11px var(--font-ui); letter-spacing: 0; }
+  #foundations .bl-seg { border-color: var(--bk-line); border-radius: 3px; }
+  #foundations .bl-seg button { min-height: 28px; background: var(--bk-face); color: var(--bk-ink); font: 500 13px var(--font-ui); }
+  #foundations .bl-seg button[aria-pressed="true"] { background: var(--bk-press); color: var(--bk-press-ink); }
+  #foundations :is(input[type="checkbox"], input[type="radio"]) { accent-color: #0f5ba8; }
+
+  /* ribbon: groups of tools with their names below, analysis at the right */
+  #foundations .bl-ribbon { grid-area: ribbon; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0; padding: 5px 0 1px; border: 0; border-radius: 0; background: none; border-image: linear-gradient(var(--bk-panel) calc(100% - 1px), var(--bk-line) 0) fill 0 // 0 100vw; }
+  .bl-rgroups { display: flex; flex-flow: row wrap; align-items: stretch; gap: 4px 0; min-width: 0; }
+  #foundations .bl-rgroup { position: relative; display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 0 1px; margin: 0; padding: 0 7px 18px 0; }
+  #foundations .bl-rgroup + .bl-rgroup { padding-left: 7px; border-left: 1px solid var(--bk-line); }
+  #foundations .bl-rgroup > .bl-rname { position: absolute; left: 0; right: 0; bottom: 1px; margin: 0; text-align: center; color: var(--bk-soft); font: 400 11.5px/15px var(--font-ui); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+  #foundations .bl-ribbon .bl-tool { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; width: auto; min-width: 50px; height: 64px; min-height: 0; padding: 6px 6px 3px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--bk-ink); font: 500 12px/1.15 var(--font-ui); letter-spacing: 0; text-align: center; }
+  #foundations .bl-ribbon .bl-tool svg { flex: none; width: 25px; height: 25px; color: var(--tone, var(--bk-accent)); }
+  #foundations .bl-ribbon .bl-tool span { max-width: 62px; text-wrap: balance; }
+  .bl-ribbon [data-tone="support"] { --tone: var(--bk-support); } .bl-ribbon [data-tone="load"] { --tone: var(--bk-load); } .bl-ribbon [data-tone="danger"] { --tone: var(--bk-danger); } .bl-ribbon [data-tone="neutral"] { --tone: var(--bk-edit); } .bl-ribbon [data-tone="file"] { --tone: var(--bk-file); }
+  #foundations .bl-ribbon .bl-tool:hover:not(:disabled) { border-color: var(--bk-press-line); background: var(--bk-hover); }
+  #foundations .bl-ribbon .bl-tool[aria-pressed="true"] { border-color: var(--bk-press-line); background: var(--bk-press); color: var(--bk-press-ink); }
+  #foundations .bl-ribbon .bl-tool:disabled { opacity: 0.4; cursor: default; }
+  #foundations .bl-ribbon .bl-tool:disabled svg { color: var(--bk-soft); }
+  .bl-rpair { display: contents; }
+  .bl-analysis { display: grid; grid-template-columns: auto auto; grid-template-rows: 64px 18px; gap: 0 10px; align-items: stretch; padding-left: 12px; border-left: 1px solid var(--bk-line); }
+  .bl-analysis > .bl-rname { grid-area: 2 / 1 / 3 / 3; justify-self: center; align-self: end; margin-bottom: 1px; color: var(--bk-soft); font: 400 11.5px/15px var(--font-ui); }
+  .bl-analysis .bl-auto { display: flex; align-items: center; align-self: center; gap: 7px; max-width: 116px; color: var(--bk-ink); font-size: 12px; line-height: 1.3; cursor: pointer; }
+  .bl-analysis .bl-auto input { flex: none; width: 15px; height: 15px; margin: 0; }
+  .bl-analysis .bl-run-actions { grid-area: 1 / 2; }
+  #foundations .bl-btn-solve { gap: 6px; }
+  #foundations .bl-analysis .bl-btn-solve { flex-direction: column; gap: 3px; min-width: 74px; height: 62px; padding: 6px 12px 4px; font: 600 13.5px/1.15 var(--font-ui); }
+  #foundations .bl-btn-solve svg { width: 24px; height: 24px; }
+
+  /* line below the ribbon: the five steps, the rule about results, messages of open and save */
+  .bl-hints { grid-area: hints; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1px 28px; padding: 5px 4px 6px; border-image: linear-gradient(var(--bk-tray) calc(100% - 1px), var(--bk-line) 0) fill 0 // 0 100vw; }
+  #foundations .bl-hints > * { margin: 0; max-width: none; color: var(--bk-soft); font-size: 12.5px; line-height: 1.45; }
+  #foundations .bl-hints > #beamFileStatus { flex: 1 1 100%; font-size: 12px; }
+
+  /* left panel: state, outline, input table */
+  #foundations .bl-side { top: 6px; max-height: calc(100vh - 12px); scrollbar-width: thin; }
+  #foundations .bl-run { border-radius: 0; padding: 8px 10px; background: var(--bk-panel); border-color: var(--bk-line); }
+  #foundations .bl-run:not(:has(.bl-btn-solve)) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  #foundations .bl-status { flex-flow: row wrap; align-items: baseline; gap: 3px 10px; font-size: 12.5px; }
+  #foundations .bl-chip { padding: 0; border: 0; border-radius: 0; font: 600 13px/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; }
+  #foundations .bl-chip::before { width: 9px; height: 9px; border-radius: 2px; }
+  #foundations .bl-outline h2, #foundations .bl-acc > summary { display: flex; align-items: center; gap: 8px; min-height: 28px; margin: 0; padding: 4px 10px; border: solid var(--bk-line); border-width: 0 0 1px; background: var(--bk-strip); color: var(--bk-ink); font: 600 13px/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; }
+  #foundations .bl-acc { border-color: var(--bk-line); }
+  #foundations .bl-acc:not([open]) > summary { border-bottom: 0; }
+  #foundations .bl-acc > summary:hover { background: var(--bk-hover); }
+  #foundations .bl-acc > summary::after { width: 6px; height: 6px; border-width: 0 1.6px 1.6px 0; border-color: var(--bk-soft); }
+  #foundations .bl-acc > summary .bl-badge { font: 400 12px var(--font-ui); color: var(--bk-soft); }
+  #foundations .bl-step { width: 18px; height: 18px; border-radius: 2px; background: #51606e; color: #ffffff; font: 600 11.5px var(--font-ui); }
+  #foundations .bl-acc-body { padding: 8px 10px 12px; gap: 9px; }
+  .bl-outline { border-bottom: 1px solid var(--bk-line); }
+  .bl-outline ul { list-style: none; margin: 0; padding: 5px 6px 6px 4px; }
+  .bl-outline li { position: relative; padding-left: 17px; }
+  .bl-outline li::before { content: ""; position: absolute; left: 9px; top: 0; bottom: 0; border-left: 1px dotted var(--bk-soft); }
+  .bl-outline li:last-child::before { bottom: 50%; }
+  .bl-outline li::after { content: ""; position: absolute; left: 9px; top: 50%; width: 8px; border-top: 1px dotted var(--bk-soft); }
+  #foundations .bl-outline button { display: grid; grid-template-columns: 13px 17px auto minmax(0, 1fr); gap: 6px; align-items: center; width: 100%; min-height: 24px; padding: 1px 6px 1px 4px; border: 1px solid transparent; border-radius: 2px; background: none; color: var(--bk-ink); font: 500 13px/1.3 var(--font-ui); text-align: left; cursor: pointer; }
+  #foundations .bl-outline button:hover { border-color: var(--bk-press-line); background: var(--bk-hover); }
+  .bl-outline svg { width: 17px; height: 17px; color: var(--bk-soft); }
+  .bl-outline small { overflow: hidden; color: var(--bk-soft); font-size: 12px; font-weight: 400; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+  .bl-outline i { display: grid; place-items: center; width: 13px; height: 13px; color: #1d7a4c; font: 700 13px/1 system-ui, sans-serif; }
+  .bl-outline i::before { content: "✓"; }
+  .bl-outline [data-state="todo"] i { color: #a06400; } .bl-outline [data-state="todo"] i::before { content: "?"; }
+  .bl-outline [data-state="run"] i { color: #a06400; } .bl-outline [data-state="run"] i::before { content: "▸"; font-size: 15px; }
+  .bl-outline [data-state="bad"] i { color: #c2293d; } .bl-outline [data-state="bad"] i::before { content: "!"; }
+  .bl-outline [data-state="info"] i { color: var(--bk-soft); } .bl-outline [data-state="info"] i::before { content: "–"; }
+
+  /* inputs as a table: name at the left, value at the right */
+  #foundations :is(.bl-side, .bl-load-editor) .bl-grid2 { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--bk-line); }
+  #foundations :is(.bl-side, .bl-load-editor) .bl-grid2:empty { display: none; }
+  #foundations :is(.bl-side, .bl-load-editor) .bl-field:not(:has(textarea, input[type="file"])) { grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); gap: 0; align-items: stretch; font-size: 12.5px; }
+  #foundations :is(.bl-side, .bl-load-editor) .bl-field:not(:has(textarea, input[type="file"])) > span:first-child { display: block; align-self: center; padding: 3px 8px; color: var(--bk-ink); font-weight: 400; line-height: 1.25; }
+  #foundations :is(.bl-side, .bl-load-editor) .bl-field > :is(.bl-input, .bl-select) { border-width: 0 0 0 1px; border-radius: 0; }
+  #foundations :is(.bl-side, .bl-load-editor) .bl-field > :is(.bl-input:focus-within, .bl-select:focus-visible) { box-shadow: inset 0 0 0 2px #0f5ba8; outline: 0; }
+  #foundations :is(.bl-side, .bl-load-editor) .bl-field > .bl-input[data-invalid="true"] { box-shadow: inset 0 0 0 2px var(--bl-bad); }
+  #foundations :is(.bl-side, .bl-load-editor) .bl-grid2 > * + * { border-top: 1px solid var(--bk-line); }
+  #foundations :is(.bl-side, .bl-load-editor) .bl-grid2 > .bl-field { background: var(--bk-tray); }
+  #foundations .bl-side .bl-acc-body > .bl-field:not(:has(textarea, input[type="file"])) { border: 1px solid var(--bk-line); background: var(--bk-tray); }
+  #foundations .bl-side .bl-inline { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto; }
+  #foundations .bl-side .bl-help { font-size: 12px; }
+  #foundations .bl-load-editor { border: 1px solid #6d7a86; border-top: 3px solid var(--bl-load); border-radius: 3px; background: var(--bk-panel); box-shadow: 0 6px 18px rgba(20, 32, 44, 0.24); }
+  #foundations .bl-load-editor > .bl-btn.bl-editor-close { border: 0; background: none; font-weight: 400; }
+  #foundations .bl-load-editor h3 { font-size: 14px; }
+
+  /* message line above the viewport */
+  #foundations .bl-model { padding: 0; }
+  #foundations .bl-model > :not(#beamStatus, .bl-stage, #beamKpis, .bl-load-editor) { margin-left: 12px; margin-right: 12px; }
+  #foundations .bl-model #beamStatus { display: flex; align-items: center; gap: 8px; min-height: 32px; margin: 0; padding: 5px 10px; border-bottom: 1px solid var(--bk-line); background: var(--bk-panel); color: var(--bk-ink); font-size: 13px; line-height: 1.4; }
+  #foundations .bl-model #beamStatus::before { content: "i"; display: grid; flex: none; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: #0f5ba8; color: #ffffff; font: 700 11px/1 Georgia, serif; }
+  #foundations .bl-stage ~ *, #foundations .bl-model #beamStatus { max-width: none; }
+  #foundations #beamStatus:empty::after { content: "Choose a support or load tool above and click the beam, or select an item in the drawing."; color: var(--bk-soft); }
+
+  /* viewport: light in both themes, with its own inks */
+  .bl-stage { position: relative; background: var(--bk-strip); }
+  #foundations .bl-stage-view { --fg: #1e2a35; --muted: #45535f; --line: #a9b4bf; --accent: #0f5ba8; --bl-halo: #e6ebf1; --bl-card: #ffffff; --bl-inset: #e6ebf1; --bl-load: #93258a; --bl-support: #2a7553; --bl-support-fill: #d9f0e4; --bl-react: #0f6b43; --bl-int: #a14505; --bl-accent-text: #0a5bb5; --bl-beam-fill: #cdd2d7; --bl-beam-stroke: #38444f; display: grid; grid-template-columns: 158px minmax(0, 1fr); align-items: center; min-height: 300px; background-color: #d5deE9; background-image: linear-gradient(180deg, #d5dee9 0%, #e6ebf1 50%, #fafbfc 100%); color: #1e2a35; }
+  #foundations .bl-picture { margin: 0; padding: 6px 0; border: 0; border-radius: 0; background: none; color: #1e2a35; }
+  #foundations .bl-picture .bl-load-handle circle { fill: #93258a; stroke: #ffffff; stroke-width: 1.4; }
+  #foundations .bl-picture .bl-load-handle text { fill: #ffffff; stroke: none; font-weight: 600; }
+  #foundations .bl-picture .bl-load-link { stroke: #93258a; }
+  #foundations .bl-picture .bl-load-fill { opacity: 0.1; }
+  #foundations .bl-picture .bl-sw-fill { opacity: 0.08; }
+  #foundations .bl-picture .bl-selection rect { fill: #0f5ba8; fill-opacity: 0.14; stroke: #0f5ba8; }
+  #foundations .bl-picture .bl-load-handle:focus circle { stroke: #e2a52b; stroke-width: 3.5; }
+  #foundations .bl-picture [data-strength-marks] { color: #1e2a35; }
+  #foundations .bl-picture .bl-ghost { opacity: 0.6; }
+  #foundations .bl-picture .bl-triad text { font-weight: 600; }
+
+  /* title block and colour scale at the left of the viewport */
+  .bl-legend { align-self: start; padding: 11px 0 12px 12px; color: #1e2a35; font-size: 12px; line-height: 1.42; }
+  .bl-legend > b { display: block; font-size: 13px; font-weight: 600; }
+  .bl-legend > span { display: block; color: #45535f; }
+  .bl-legend > ul { list-style: none; margin: 9px 0 0; padding: 0; display: grid; gap: 6px; }
+  .bl-legend > ul li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 7px; }
+  .bl-legend > ul li::before { content: ""; width: 14px; height: 13px; margin-top: 2px; border: 1px solid #38444f; background: var(--key); }
+  .bl-scale { position: relative; height: 142px; margin: 13px 0 6px; font-variant-numeric: tabular-nums; }
+  .bl-scale > i { position: absolute; left: 0; top: 0; bottom: 0; width: 17px; border: 1px solid #38444f; background: linear-gradient(to top, var(--ramp)); }
+  .bl-scale ol { position: absolute; inset: 0 0 0 18px; list-style: none; margin: 0; padding: 0; }
+  .bl-scale li { position: absolute; bottom: var(--p); left: 0; transform: translateY(50%); padding-left: 9px; line-height: 14px; white-space: nowrap; }
+  .bl-scale li::before { content: ""; position: absolute; left: 0; top: 50%; width: 5px; border-top: 1px solid #38444f; }
+  .bl-scale li small { margin-left: 5px; color: #45535f; font-size: 11px; font-weight: 400; }
+
+  /* tool bar of the viewport and status bar */
+  .bl-stage-bar, .bl-stage-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 4px 8px; background: var(--bk-strip); color: var(--bk-ink); font-size: 12.5px; }
+  .bl-stage-bar { border-bottom: 1px solid var(--bk-line); }
+  .bl-stage-foot { min-height: 27px; gap: 3px 0; padding: 0 2px; border-top: 1px solid var(--bk-line); }
+  .bl-stage-foot > * { padding: 4px 11px; line-height: 1.4; }
+  .bl-views { display: inline-flex; gap: 1px; }
+  #foundations .bl-stage-bar button { min-height: 27px; padding: 0 10px; border: 1px solid transparent; border-radius: 3px; background: transparent; color: var(--bk-ink); font: 500 12.5px/1.2 var(--font-ui); letter-spacing: 0; cursor: pointer; }
+  #foundations .bl-stage-bar button:hover:not(:disabled) { border-color: var(--bk-press-line); background: var(--bk-hover); }
+  #foundations .bl-stage-bar .bl-views button[aria-pressed="true"] { border-color: var(--bk-press-line); background: var(--bk-press); color: var(--bk-press-ink); }
+  #foundations .bl-stage-bar #beamShowDefl { display: inline-flex; align-items: center; gap: 7px; }
+  #foundations .bl-stage-bar #beamShowDefl::before { content: ""; display: grid; place-items: center; box-sizing: border-box; width: 14px; height: 14px; border: 1px solid #6d7a86; border-radius: 2px; background: #ffffff; color: #ffffff; font: 700 11px/1 system-ui, sans-serif; }
+  #foundations .bl-stage-bar #beamShowDefl[aria-pressed="true"]::before { content: "✓"; border-color: #0f5ba8; background: #0f5ba8; }
+  .bl-stage-bar label { display: inline-flex; align-items: center; gap: 7px; }
+  #foundations .bl-stage-bar .bl-select { width: auto; max-width: 206px; min-height: 26px; padding: 1px 6px; font: 400 12.5px var(--font-ui); }
+  .bl-stage-state { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+  .bl-stage-state::before { content: ""; width: 9px; height: 9px; border-radius: 2px; background: #d18f12; }
+  .bl-stage-state[data-state="solved"]::before { background: #1d8a55; }
+  .bl-stage-state[data-state="bad"]::before { background: #c2293d; }
+  #foundations .bl-stage-foot #beamSelection { flex: 1 1 200px; margin: 0; border: solid var(--bk-line); border-width: 0 1px; color: var(--bk-soft); font-size: 12.5px; }
+  .bl-stage-units { color: var(--bk-soft); white-space: nowrap; }
+  #foundations .bl-stage ~ .bl-picture-note { margin-top: 9px; color: var(--bk-soft); }
+  #foundations .bl-stage ~ #beamGraphicHelp { margin-top: 3px; margin-bottom: 12px; color: var(--bk-soft); font-size: 12.5px; }
+  .bl-empty-model { padding: 34px 24px; text-align: center; } .bl-empty-model p { color: #45535f; }
+
+  /* key results, strength, tabs */
+  #foundations .bl-kpis { gap: 1px; margin: 0; padding: 0; border: solid var(--bk-line); border-width: 1px 0; background: var(--bk-line); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #foundations .bl-kpis div { padding: 7px 11px 8px; border: 0; border-radius: 0; background: var(--bk-panel); color: var(--bk-soft); font-size: 12px; }
+  #foundations .bl-kpis b { font: 600 17px/1.25 var(--font-ui); letter-spacing: 0; }
+  #foundations .bl-model :is(.bl-strength, .bl-strength-inspector) { margin-top: 0; margin-bottom: 12px; padding: 12px; border-color: var(--bk-line); border-radius: 2px; background: var(--bk-tray); }
+  #foundations :is(.bl-strength, .bl-strength-inspector) label:not(.bl-field) { display: inline-flex; align-items: center; gap: 8px; color: var(--bk-soft); font-size: 13px; }
+  #foundations :is(.bl-strength, .bl-strength-inspector) label:not(.bl-field) .bl-select { width: auto; }
+  #foundations :is(#strengthStationX, #mohrDepth) { min-height: 30px; padding: 0 8px; border: 1px solid var(--bk-line); border-radius: 2px; background: var(--bk-panel); color: var(--bk-ink); font: 500 13px var(--font-ui); }
+  #foundations .bl-strength summary { cursor: pointer; font: 600 13px/1.4 var(--font-ui); }
+  #foundations :is(.bl-strength-material, .bl-strength-status) { border-color: var(--bk-line); border-radius: 2px; background: var(--bk-panel); }
+  #foundations .bl-strength-material legend { font: 600 13px/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--bk-ink); }
+  #foundations :is([data-strength-overlay], #beamStrengthResult svg) rect { shape-rendering: crispEdges; }
+  #foundations .bl-table { font-size: 13px; }
+  #foundations .bl-table th { border-color: var(--bk-line); background: var(--bk-tray); color: var(--bk-ink); font: 600 12.5px/1.3 var(--font-ui); }
+  #foundations .bl-table td { border-color: var(--bk-line); }
+  #foundations :is(.bl-badge, .bl-stat-k, .bl-stat-v) { font-family: var(--font-ui); letter-spacing: 0; }
+  #foundations .bl-stat-v { font-size: 17px; font-weight: 600; } #foundations .bl-stat-lim { font-size: 14px; } #foundations .bl-stat-lim.is-sel { font-size: 17px; }
+  #foundations .bl-tabpanel { padding: 12px 14px 18px; }
+  #foundations .bl-tabpanel h3 { font-size: 15.5px; font-weight: 600; } #foundations .bl-tabpanel h4 { font-size: 14px; font-weight: 600; }
+  #foundations .bl-tabs { gap: 1px; padding: 5px 6px 0; border-color: var(--bk-line); background: var(--bk-strip); }
+  #foundations .bl-tabs button { min-height: 31px; margin-bottom: -1px; padding: 0 14px; border: 1px solid transparent; border-bottom: 0; border-radius: 3px 3px 0 0; color: var(--bk-soft); font: 500 13px/1 var(--font-ui); letter-spacing: 0; text-transform: none; }
+  #foundations .bl-tabs button:hover { background: var(--bk-hover); color: var(--bk-ink); }
+  #foundations .bl-tabs button[aria-selected="true"] { border-color: var(--bk-line); background: var(--bk-panel); color: var(--bk-ink); font-weight: 600; box-shadow: inset 0 2px 0 #0f5ba8; }
+  #foundations :focus-visible { outline-color: #0f5ba8; border-radius: 2px; }
+}
+@media screen and (min-width: 1101px) {
+  .bl-rpair { display: grid; grid-template-rows: 31px 31px; gap: 2px; }
+  #foundations .bl-ribbon .bl-rpair .bl-tool { flex-direction: row; justify-content: flex-start; gap: 6px; width: 100%; height: 31px; min-width: 0; padding: 0 8px 0 5px; text-align: left; white-space: nowrap; }
+  #foundations .bl-ribbon .bl-rpair .bl-tool svg { width: 18px; height: 18px; }
+  #foundations .bl-ribbon .bl-rpair .bl-tool span { max-width: none; }
+}
+@media screen and (min-width: 1240px) { #foundations .bl-kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media screen and (max-width: 1460px) and (min-width: 1024px) {
+  #foundations .bl-ribbon .bl-tool { min-width: 42px; padding-left: 3px; padding-right: 3px; font-size: 11.5px; }
+  #foundations .bl-ribbon .bl-tool span { max-width: 56px; }
+  #foundations .bl-rgroup { padding-right: 5px; } #foundations .bl-rgroup + .bl-rgroup { padding-left: 5px; }
+  #foundations .bl-ribbon .bl-rpair .bl-tool { gap: 5px; }
+  .bl-analysis { padding-left: 9px; } .bl-analysis .bl-auto { max-width: 100px; }
+}
+@media screen and (max-width: 1350px) and (min-width: 1241px) {
+  #foundations .bl-ribbon .bl-tool { min-width: 38px; padding-left: 1px; padding-right: 1px; font-size: 11px; }
+  #foundations .bl-ribbon .bl-tool span { max-width: 48px; }
+  #foundations .bl-ribbon .bl-rpair .bl-tool { padding-right: 3px; }
+  .bl-analysis { gap: 0 6px; padding-left: 6px; } #foundations .bl-analysis .bl-btn-solve { min-width: 64px; }
+}
+@media screen and (max-width: 1240px) {
+  /* two rows of tools: the loads get the second one */
+  #foundations .bl-rgroups > .bl-load-tools { order: 5; padding-left: 0; border-left: 0; }
+}
+@media screen and (max-width: 1180px) { #foundations.bl .bl-app { grid-template-columns: 310px minmax(0, 1fr); } #foundations .bl-stage-view { grid-template-columns: 146px minmax(0, 1fr); } }
+@media screen and (max-width: 1100px) {
+  #foundations :is(.bl-btn, .bl-seg button, .bl-tabs button, .bl-stage-bar button, .bl-stage-bar .bl-select, .bl-outline button, .bl-input input, .bl-input select, .bl-select, .bl-acc > summary, #strengthStationX, #mohrDepth) { min-height: 44px; }
+  #foundations :is(.bl-stage-bar .bl-select, .bl-input input, .bl-input select, .bl-select, #strengthStationX, #mohrDepth) { font-size: 16px; }
+  #foundations.bl .bl-start-guide > .bl-btn { min-height: 44px; }
+}
+@media screen and (max-width: 1023px) {
+  #foundations.bl .bl-header::before { grid-area: 1 / 1 / 3 / -1; }
+  #foundations.bl .bl-header > .bl-nav { grid-area: 2 / 1 / 3 / -1; }
+  #foundations.bl .bl-app { grid-template-columns: minmax(0, 1fr); }
+  #foundations.bl:has(.bl-ribbon) .bl-app { grid-template-areas: "ribbon" "hints" "model" "side" "results"; }
+  #foundations .bl-ribbon { grid-template-columns: minmax(0, 1fr); }
+  #foundations .bl-side { max-height: none; }
+  #foundations .bl-run { grid-template-columns: minmax(0, 1fr) auto; border-radius: 0; }
+}
+@media screen and (max-width: 640px) {
+  #foundations { padding: 0 8px 36px; }
+  #foundations.bl .bl-header { gap: 0 10px; padding: 0; }
+  #foundations.bl .bl-brand small { display: none; }
+  #foundations.bl .bl-navtoggle { min-height: 40px; padding: 0 12px; border-radius: 3px; font: 500 13px/1 var(--font-ui); }
+  #foundations.bl .bl-start-guide > .bl-btn { grid-area: 1 / 3; width: 40px; min-height: 40px; padding: 0; font-size: 0; }
+  #foundations.bl .bl-start-guide > .bl-btn::before { content: "?"; font-size: 17px; font-weight: 700; }
+  .bl-rgroups { gap: 6px 0; }
+  #foundations .bl-rgroup { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); flex: 1 1 100%; padding: 0 0 18px; border: 0; }
+  #foundations .bl-rgroup + .bl-rgroup { padding-left: 0; border-left: 0; }
+  #foundations .bl-ribbon .bl-tool { min-width: 0; padding: 6px 2px 3px; font-size: 11.5px; }
+  #foundations .bl-ribbon .bl-tool span { max-width: 100%; }
+  #foundations .bl-rgroups > .bl-file-tools { order: 6; flex: 2 1 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #foundations .bl-rgroups > .bl-edit-tools { order: 7; flex: 4 1 0; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-left: 6px; border-left: 1px solid var(--bk-line); }
+  .bl-stage-bar { padding: 6px; }
+  .bl-views { display: grid; grid-template-columns: repeat(3, 1fr); flex: 1 1 100%; } #foundations .bl-stage-bar .bl-views button { padding: 0 4px; }
+  .bl-stage-bar label { flex: 1 1 100%; min-width: 0; } #foundations .bl-stage-bar .bl-select { flex: 1 1 0; min-width: 0; max-width: none; }
+  #foundations .bl-stage-view { grid-template-columns: minmax(0, 1fr); min-height: 0; background-image: linear-gradient(180deg, #d5dee9 0%, #e6ebf1 40%, #fafbfc 100%); }
+  .bl-legend { order: 2; padding: 2px 12px 12px; }
+  .bl-legend > ul { grid-template-columns: 1fr 1fr; gap: 5px 10px; margin-top: 6px; }
+  .bl-scale { height: 36px; margin: 7px 0 0; }
+  .bl-scale > i { right: 0; bottom: auto; width: auto; height: 13px; background: linear-gradient(to right, var(--ramp)); }
+  .bl-scale ol { inset: 0; }
+  .bl-scale li { left: var(--p); top: 20px; bottom: auto; padding: 0; transform: translateX(-50%); }
+  .bl-scale li::before { left: 50%; top: -7px; width: 0; height: 5px; border: 0; border-left: 1px solid #38444f; }
+  .bl-scale li:first-child { transform: translateX(-100%); } .bl-scale li:last-child { transform: none; }
+  .bl-scale li:first-child::before { left: calc(100% - 1px); } .bl-scale li:last-child::before { left: 0; }
+  .bl-scale li small { display: none; }
+  #foundations .bl-stage-foot #beamSelection { flex: 1 1 100%; order: 3; border-width: 1px 0 0; }
+  .bl-stage-units { margin-left: auto; }
+  #foundations .bl-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media screen and (max-width: 380px) { #foundations.bl .bl-brand svg { display: none; } #foundations.bl .bl-scale li:is(:nth-child(2), :nth-child(4)) { font-size: 0; } }
+
+/* Paper: the page prints as a plain sheet, without the tools of the workbench. The printed report has its own rules in beam_lab.css. */
+@media print {
+  #foundations :is(.bl-ribbon, .bl-outline, .bl-stage-bar, .bl-stage-foot, .bl-legend, .bl-navtoggle, .bl-start-guide > .bl-btn) { display: none !important; }
+}
+
 .stl-reference-active #anatomyKey,.stl-reference-active #aircraftAxes,.stl-reference-active #wingModelAxes,.stl-reference-active #wingMassReadout,.stl-reference-active #ribLabels,.stl-reference-active #legend,.stl-reference-active #stressPeaks,.stl-reference-active #plotinfo{visibility:hidden!important}
 </style>
 <script>
@@ -1050,115 +1376,116 @@ window.downloadNamedLabFile = (defaultName, blob, doc = document) => {
 };
 </script>
 <style id="wingModern">
-/* Wing Lab, modern look. Part 1 (stage) fits every page built from the Wing Lab template; part 2 fits the compact header page (#app.wx).
+/* Wing Lab, look of a desktop analysis program: light viewport, flat panels with thin lines, one blue accent.
+   Part 1 (viewport) fits every page built from the Wing Lab template; part 2 fits the compact header page (#app.wx).
    Loaded last. Nothing here hides a control or a warning of the page. */
 
-/* ---------- 1. the 3-D stage and everything drawn over it ---------- */
+/* ---------- 1. the 3-D viewport and everything drawn over it ---------- */
 #app > main.view {
-  --st-glass: rgba(13, 34, 54, 0.74); --st-line: rgba(169, 203, 232, 0.24); --st-ink: #ecf3f9; --st-soft: #b3cadd; --st-hot: #ffb860;
-  background: radial-gradient(118% 100% at 54% 42%, #3a6184 0%, #244866 34%, #142e47 70%, #0c1d2e 100%);
-  border: 0; box-shadow: 0 12px 34px rgba(12, 32, 52, 0.20);
+  --st-panel: rgba(255, 255, 255, 0.94); --st-line: #aeb9c4; --st-ink: #1e2a35; --st-soft: #45535f; --st-hot: #0f5ba8;
+  background: linear-gradient(180deg, #d5dee9 0%, #e6ebf1 50%, #fafbfc 100%);
+  border: 1px solid #c3ccd5; border-radius: 0; box-shadow: none;
 }
 #app > main.view > :is(.viewport-views, .aircraft-axes, .anatomy-key, .modeplayer, .infocol, .footline, .wing-model-axes, .wx-selection) {
-  --panel: var(--st-glass); --panel-2: rgba(169, 203, 232, 0.13); --raise: #1b3d5c; --line: var(--st-line); --fg: var(--st-ink); --muted: var(--st-soft);
-  --vp-ink: var(--st-ink); --peak-hi: #ffa392; --peak-lo: #93c6ff; --accent: var(--st-hot); --accent-soft: rgba(255, 184, 96, 0.17); color: var(--st-ink);
+  --panel: var(--st-panel); --panel-2: #f4f6f8; --raise: #ffffff; --line: var(--st-line); --fg: var(--st-ink); --muted: var(--st-soft);
+  --vp-ink: var(--st-ink); --accent: var(--st-hot); --accent-soft: #e6f0fa; color: var(--st-ink);
 }
-#app > main.view > :is(.viewport-views, .aircraft-axes, .anatomy-key, .modeplayer, .wx-selection) { background: var(--st-glass); border: 1px solid var(--st-line); border-radius: 12px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-#app > main.view > .viewport-views { padding: 4px; gap: 2px; }
-#app > main.view > .viewport-views button { min-height: 32px; padding: 6px 12px; border: 0; border-radius: 8px; font: 600 13px/1 var(--font-ui); color: var(--st-soft); }
-#app > main.view > .viewport-views button:hover { color: #ffffff; background: rgba(169, 203, 232, 0.14); }
-#app > main.view > .viewport-views button[aria-pressed="true"] { color: #10273d; background: var(--st-hot); }
-#app > main.view > .viewport-views button:focus-visible { outline: 2px solid #ffffff; outline-offset: 1px; }
-#app > main.view > .aircraft-axes { width: 124px; height: 122px; }
+#app > main.view > :is(.viewport-views, .aircraft-axes, .anatomy-key, .modeplayer, .wx-selection) { background: var(--st-panel); border: 1px solid var(--st-line); border-radius: 2px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#app > main.view > .viewport-views { padding: 2px; gap: 1px; }
+#app > main.view > .viewport-views button { min-height: 28px; padding: 4px 11px; border: 1px solid transparent; border-radius: 2px; font: 500 13px/1 var(--font-ui); color: var(--st-ink); }
+#app > main.view > .viewport-views button:hover { background: #e6f0fa; border-color: #7db0e0; color: #0b3e73; }
+#app > main.view > .viewport-views button[aria-pressed="true"] { background: #cfe3f6; border-color: #7db0e0; color: #0b3e73; }
+#app > main.view > .viewport-views button:focus-visible { outline: 2px solid var(--st-hot); outline-offset: 0; }
+#app > main.view > .aircraft-axes { width: 118px; height: 116px; background: none; border: 0; }
 #app > main.view > .aircraft-axes small { color: var(--st-soft); font: 500 10.5px/1 var(--font-ui); }
-#app > main.view > .aircraft-axes text, #app > main.view > .wing-model-axes text { stroke: #10273d; stroke-width: 3.5px; }
-#app > main.view > .anatomy-key { padding: 10px 14px; font: 500 12.5px/1.5 var(--font-ui); }
-#app > main.view > .anatomy-key b { margin-bottom: 5px; font-weight: 600; color: #ffffff; }
+#app > main.view > .aircraft-axes text, #app > main.view > .wing-model-axes text { stroke: #f2f5f8; stroke-width: 3px; font-weight: 700; }
+#app > main.view > .anatomy-key { padding: 8px 12px; font: 500 12.5px/1.5 var(--font-ui); }
+#app > main.view > .anatomy-key b { margin-bottom: 4px; font-weight: 600; color: var(--st-ink); }
 #app > main.view > .anatomy-key span { color: var(--st-soft); margin-right: 14px; }
-#app > main.view > .anatomy-key i { width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22); }
-#app > main.view > .infocol { gap: 8px; }
-#app > main.view > .infocol > #wingMassReadout { padding: 0 !important; background: none !important; font: 700 17px/1.3 var(--font-ui) !important; color: #ffffff; text-shadow: 0 1px 6px rgba(6, 18, 30, 0.6); }
-#app > main.view > .infocol > .plotinfo { font: 500 12.5px/1.6 var(--font-ui); color: var(--st-ink); text-shadow: 0 1px 5px rgba(6, 18, 30, 0.6); }
+#app > main.view > .anatomy-key i { width: 12px; height: 12px; border-radius: 0; margin-right: 6px; vertical-align: -1px; box-shadow: 0 0 0 1px #46525e; }
+#app > main.view > .infocol { gap: 6px; }
+#app > main.view > .infocol > #wingMassReadout { padding: 0 !important; background: none !important; font: 600 14.5px/1.35 var(--font-ui) !important; color: var(--st-ink); text-shadow: none; }
+#app > main.view > .infocol > .plotinfo { font: 500 12.5px/1.55 var(--font-ui); color: var(--st-ink); text-shadow: none; }
 #app > main.view > .infocol > .plotinfo b { color: var(--st-soft); opacity: 1; font-weight: 500; }
-#app > main.view > .infocol > .legend-title { margin-top: 4px; font: 600 13px/1.25 var(--font-ui); letter-spacing: 0; color: #ffffff; text-shadow: 0 1px 5px rgba(6, 18, 30, 0.6); }
+#app > main.view > .infocol > .legend-title { margin-top: 6px; font: 600 13px/1.25 var(--font-ui); letter-spacing: 0; color: var(--st-ink); text-shadow: none; }
 #app > main.view > .infocol > .legend { position: relative; width: fit-content; margin: 0; font: 500 12px/1 var(--font-data); color: var(--st-ink); }
-#app > main.view > .infocol > .legend .bar-c { width: 14px; border: 0; border-radius: 7px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28); }
-#app > main.view > .infocol > .legend .ws-zero { position: absolute; left: -4px; width: 22px; height: 0; border-top: 2px solid #ffffff; pointer-events: none; }
-#app > main.view > .infocol > .legend .ws-zero::before { content: "0"; position: absolute; right: 26px; top: -7px; display: none; }
+#app > main.view > .infocol > .legend .bar-c { width: 17px; border: 0; border-radius: 0; overflow: hidden; box-shadow: 0 0 0 1px #38444f; }
+#app > main.view > .infocol > .legend .ws-zero { position: absolute; left: -4px; width: 25px; height: 0; border-top: 2px solid #1e2a35; pointer-events: none; }
 #app > main.view > .infocol { bottom: 42px; }
 #app > main.view > .infocol > #stressPeaks:not([hidden]) { display: flex; flex-wrap: wrap; gap: 4px 22px; align-items: baseline; margin-top: auto; max-width: min(700px, calc(100vw - 200px)) !important; }
 #app > main.view > .infocol > #stressPeaks > div:last-child { flex-basis: 100%; color: var(--st-soft); }
 #app > main.view > .infocol > #stressPeaks br { display: none; }
 #app > main.view > .infocol > #stressPeaks b { margin-right: 8px; }
-#app > main.view > .infocol > #stressPeaks { padding: 10px 14px !important; background: var(--st-glass) !important; border: 1px solid var(--st-line); border-radius: 12px !important; font: 500 12.5px/1.55 var(--font-ui) !important; color: var(--st-ink); }
-#app > main.view > .infocol > #stressPeaks .btn { min-height: 0; border: 1px solid var(--st-line); border-radius: 6px; background: rgba(169, 203, 232, 0.13); color: #ffffff; }
-#app > main.view > .infocol > #stressPeaks .btn:hover { background: var(--st-hot); color: #10273d; }
+#app > main.view > .infocol > #stressPeaks { padding: 8px 12px !important; background: var(--st-panel) !important; border: 1px solid var(--st-line); border-radius: 2px !important; font: 500 12.5px/1.55 var(--font-ui) !important; color: var(--st-ink); }
+#app > main.view > .infocol > #stressPeaks .btn { min-height: 0; border: 1px solid var(--st-line); border-radius: 2px; background: linear-gradient(#ffffff, #f2f4f6); color: var(--st-ink); }
+#app > main.view > .infocol > #stressPeaks .btn:hover { background: #e6f0fa; border-color: #7db0e0; color: #0b3e73; }
 #app > main.view > .footline { font: 500 12px/1.4 var(--font-ui); color: var(--st-soft); opacity: 1; }
-#app > main.view .rib-label { padding: 3px 8px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.94); color: #12304b; font: 700 11.5px/1 var(--font-ui); box-shadow: 0 2px 8px rgba(6, 18, 30, 0.35); }
-#app > main.view > #wingResultLabels > div { border: 0 !important; border-radius: 999px !important; padding: 5px 10px !important; background: rgba(255, 255, 255, 0.96) !important; font: 600 12px/1.1 var(--font-ui) !important; box-shadow: 0 3px 12px rgba(6, 18, 30, 0.35) !important; }
-#app > main.view > .probe { border: 0; border-radius: 10px; background: #ffffff; color: #142130; box-shadow: 0 8px 26px rgba(6, 18, 30, 0.38); }
-#app > main.view > canvas:focus-visible { outline: 2px solid var(--st-hot); outline-offset: -3px; }
+#app > main.view .rib-label { padding: 2px 5px; border: 1px solid #6d7a86; border-radius: 2px; background: #ffffff; color: var(--st-ink); font: 600 11.5px/1.1 var(--font-ui); box-shadow: none; }
+#app > main.view > #wingResultLabels > div { border: 1px solid #6d7a86 !important; border-radius: 2px !important; padding: 4px 8px !important; background: #ffffff !important; font: 600 12px/1.1 var(--font-ui) !important; box-shadow: none !important; }
+#app > main.view > .probe { border: 1px solid #6d7a86; border-radius: 2px; background: #ffffff; color: var(--st-ink); box-shadow: 0 3px 10px rgba(20, 32, 44, 0.22); }
+#app > main.view > canvas:focus-visible { outline: 2px solid var(--st-hot); outline-offset: -2px; }
 
-/* ---------- 2. page around the stage ---------- */
+/* ---------- 2. page around the viewport ---------- */
 :is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav { min-height: 46px; padding: 0 16px; gap: 0; align-items: stretch; background: #10273d; border-bottom: 0; box-shadow: none; }
-:is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav::before { content: "Wing Lab"; display: flex; flex: none; align-items: center; white-space: nowrap; margin-right: 14px; padding-left: 42px; color: #ffffff; font: 700 17px/1 var(--font-ui); letter-spacing: -0.005em;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 44'%3E%3Cpath d='M3 24C12 8 40 6 73 21v2C40 30 14 32 3 24Z' fill='none' stroke='%23a9cbe8' stroke-width='3.4'/%3E%3Cpath d='M24 13v16' stroke='%23f2a03d' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 34px 20px no-repeat; }
+:is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav::before { content: "Wing Lab"; display: flex; flex: none; align-items: center; white-space: nowrap; margin-right: 14px; padding-left: 44px; color: #ffffff; font: 700 16.5px/1 var(--font-ui); letter-spacing: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 44'%3E%3Cpath d='M3 24C12 8 40 6 73 21v2C40 30 14 32 3 24Z' fill='%23a9cbe8' fill-opacity='.18' stroke='%23a9cbe8' stroke-width='3.4'/%3E%3Cpath d='M22 12.5v17M42 12.5v15' stroke='%23a9cbe8' stroke-width='3'/%3E%3C/svg%3E") 0 50% / 36px 21px no-repeat; }
 :is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav .workspace-link { display: inline-flex; align-items: center; min-height: 46px; height: auto; padding: 0 13px; border: 0; border-radius: 0; background: transparent; color: #bcd1e4; font: 600 13.5px/1 var(--font-ui); box-shadow: inset 0 -3px 0 transparent; text-decoration: none; }
-:is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav .workspace-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.07); }
-:is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav .workspace-link[aria-current="page"] { color: #ffffff; box-shadow: inset 0 -3px 0 #f2a03d; }
-:is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav .workspace-link:focus-visible { outline: 2px solid #f2a03d; outline-offset: -4px; }
+:is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav .workspace-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+:is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav .workspace-link[aria-current="page"] { color: #ffffff; box-shadow: inset 0 -3px 0 #7db9ee; }
+:is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav .workspace-link:focus-visible { outline: 2px solid #ffffff; outline-offset: -4px; }
 
-:root:not([data-theme="dark"]) body.wx-wing-on.wx-wing-on { --bg: #f1f5f8; --line: #d9e2ea; --panel-2: #f3f7fa; --accent: #0f5ba8; --wl-accent-text: #0f5ba8; --accent-soft: rgba(15, 91, 168, 0.08); --shadow: 0 18px 48px rgba(16, 39, 61, 0.20); }
-#app.wx.wx { padding: 0 14px 28px !important; gap: 12px !important; --wx-view-h: clamp(400px, calc(100dvh - 176px), 1040px); }
-#app.wx.wx > header.wx-bar { margin: 0 -14px; padding: 7px 14px; min-height: 52px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--panel); box-shadow: 0 6px 18px rgba(16, 39, 61, 0.05); }
-#app.wx.wx > main.view { border-radius: 16px; }
-#app.wx.wx .wx-top, #app.wx.wx #wingInputHelp > summary { height: 36px; min-height: 36px; padding: 0 10px; border-radius: 9px; font: 600 14px/1 var(--font-ui); }
+:root:not([data-theme="dark"]) body.wx-wing-on.wx-wing-on { --bg: #dfe4e9; --fg: #1e2a35; --line: #c3ccd5; --panel-2: #f4f6f8; --accent: #0f5ba8; --wl-accent-text: #0f5ba8; --accent-soft: #e6f0fa; --shadow: 0 6px 20px rgba(20, 32, 44, 0.26); }
+#app.wx.wx { padding: 0 10px 24px !important; gap: 6px !important; --wx-view-h: clamp(400px, calc(100dvh - 160px), 1040px); }
+#app.wx.wx > header.wx-bar { margin: 0 -10px; padding: 5px 10px; min-height: 44px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--panel); box-shadow: none; }
+#app.wx.wx > main.view { border-radius: 0; }
+#app.wx.wx .wx-top, #app.wx.wx #wingInputHelp > summary { height: 32px; min-height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 3px; font: 600 13.5px/1 var(--font-ui); }
 #app.wx.wx .wx-top::after, #app.wx.wx #wingInputHelp > summary::after { width: 5px; height: 5px; border-width: 0 1.6px 1.6px 0; opacity: 0.55; }
-#app.wx.wx .wx-top:hover, #app.wx.wx #wingInputHelp > summary:hover { border-color: transparent; background: #eaf1f7; }
-#app.wx.wx .wx-top[aria-expanded="true"], #app.wx.wx #wingInputHelp[open] > summary { border-color: transparent; background: #dfeaf5; color: #0d4a8a; }
-#app.wx.wx #wxAeroBtn.wx-aero-command { border-color: transparent; background: transparent; color: var(--fg); }
-#app.wx.wx #wxAeroBtn.wx-aero-command:hover { background: #eaf1f7; }
-#app.wx.wx #wxAeroBtn.wx-aero-command[aria-expanded="true"] { background: #dfeaf5; color: #0d4a8a; }
+#app.wx.wx :is(.wx-top, #wxAeroBtn.wx-aero-command):hover, #app.wx.wx #wingInputHelp > summary:hover { border-color: #7db0e0; background: #e6f0fa; color: #0b3e73; }
+#app.wx.wx :is(.wx-top, #wxAeroBtn.wx-aero-command)[aria-expanded="true"], #app.wx.wx #wingInputHelp[open] > summary { border-color: #7db0e0; background: #cfe3f6; color: #0b3e73; }
+#app.wx.wx #wxAeroBtn.wx-aero-command:not(:hover, [aria-expanded="true"]) { border-color: transparent; background: transparent; color: var(--fg); }
 /* the beam page has its title in the same row: the dark strip is as high as that row, at any width */
 #foundations .bl-header { position: relative; z-index: 20; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 18px; padding: 0 0 12px; border-bottom: 0; }
 #foundations .bl-header::before { content: ""; grid-area: 1 / 1 / 2 / -1; align-self: stretch; background: #10273d; box-shadow: 0 0 0 100vmax #10273d; clip-path: inset(0 -100vmax); }
+#foundations .bl-header > :is(.bl-brand, .bl-nav, .bl-navtoggle) { background: #10273d; }
 #foundations .bl-header > .bl-brand { grid-area: 1 / 1; z-index: 1; min-height: 46px; }
 #foundations .bl-header > .bl-brand svg { color: #a9cbe8; }
-#foundations .bl-header > .bl-brand b { font: 700 17px/1.15 var(--font-ui); letter-spacing: -0.005em; color: #ffffff; }
+#foundations .bl-header > .bl-brand b { font: 700 16.5px/1.15 var(--font-ui); letter-spacing: 0; color: #ffffff; }
 #foundations .bl-header > .bl-brand small { font: 500 11.5px/1.3 var(--font-ui); letter-spacing: 0; text-transform: none; color: #a9cbe8; }
-#foundations .bl-header > .bl-navtoggle { grid-area: 1 / 2; z-index: 1; align-self: center; justify-self: end; border-color: rgba(169, 203, 232, 0.45); color: #ffffff; }
+#foundations .bl-header > .bl-navtoggle { grid-area: 1 / 2; z-index: 1; align-self: center; justify-self: end; border-color: rgba(169, 203, 232, 0.45); border-radius: 3px; color: #ffffff; }
 #foundations .bl-header > .bl-navtoggle::after { color: #a9cbe8; }
 #foundations .bl-header > .bl-nav { grid-area: 1 / 2; z-index: 1; margin: 0; gap: 0; align-items: stretch; }
 #foundations .bl-header > .bl-nav.workspace-nav .workspace-link { min-height: 46px; padding: 0 13px; border: 0; border-radius: 0; background: transparent; color: #bcd1e4; font: 600 13.5px/1 var(--font-ui); box-shadow: inset 0 -3px 0 transparent; }
-#foundations .bl-header > .bl-nav.workspace-nav .workspace-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.07); }
-#foundations .bl-header > .bl-nav.workspace-nav .workspace-link:is([aria-pressed="true"], [aria-current="page"]) { color: #ffffff; box-shadow: inset 0 -3px 0 #f2a03d; }
-#foundations .bl-header > .bl-nav.workspace-nav .workspace-link:focus-visible { outline: 2px solid #f2a03d; outline-offset: -4px; }
+#foundations .bl-header > .bl-nav.workspace-nav .workspace-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+#foundations .bl-header > .bl-nav.workspace-nav .workspace-link:is([aria-pressed="true"], [aria-current="page"]) { color: #ffffff; box-shadow: inset 0 -3px 0 #7db9ee; }
+#foundations .bl-header > .bl-nav.workspace-nav .workspace-link:focus-visible { outline: 2px solid #ffffff; outline-offset: -4px; }
 #foundations .bl-header > .bl-nav .bl-companion > summary::after { color: #8fb0cc; }
 #foundations .bl-header > .bl-start-guide { grid-area: 3 / 1 / 4 / -1; margin-top: 14px; }
 #foundations .bl-header > .bl-intro { grid-area: 4 / 1 / 5 / -1; margin-top: 10px; }
+@media (min-width: 641px) and (max-width: 1120px) { #foundations .bl-header > .bl-nav.workspace-nav .workspace-link { padding: 0 7px; font-size: 13px; } }
 @media (max-width: 640px) {
   #foundations .bl-header::before { grid-area: 1 / 1 / 3 / -1; }
   #foundations .bl-header > .bl-nav { grid-area: 2 / 1 / 3 / -1; }
 }
-/* result switch: one segmented control */
-#app.wx.wx header.wx-bar > #wxResults { gap: 8px; }
-#app.wx.wx #wxResults .wx-plots { gap: 2px; padding: 3px; border-radius: 11px; background: #e9eff5; }
-#app.wx.wx #wxResults .wx-plots .tool { height: 30px; min-height: 30px; padding: 0 11px; border: 0; border-radius: 8px; background: transparent; color: #33495e; font: 600 13.5px/1 var(--font-ui); }
-#app.wx.wx #wxResults .wx-plots .tool:hover { background: rgba(255, 255, 255, 0.7); color: var(--fg); }
-#app.wx.wx #wxResults .wx-plots .tool[aria-pressed="true"] { background: #10273d; color: #ffffff; box-shadow: 0 2px 6px rgba(16, 39, 61, 0.28); }
-#app.wx.wx #wxResults.wx-aero-active .wx-plots .tool[aria-pressed="true"] { background: transparent; color: #33495e; box-shadow: none; }
-#app.wx.wx #wxResults #wingMoreResults { max-width: 146px; padding: 0 6px; }
-#app.wx.wx #wxResults:not(.wx-aero-active) #wingMoreResults:has(option:not([value=""]):checked) { background: #10273d; color: #ffffff; }
-#app.wx.wx #wxResults #wxAeroView, #app.wx.wx #wxResults #defBtn, #app.wx.wx #wxResults > .btn, #app.wx.wx #wxResults .wx-aero-sel ~ .btn { height: 36px; min-height: 36px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--fg); font: 600 13.5px/1 var(--font-ui); }
+/* result switch: one group of flat buttons */
+#app.wx.wx header.wx-bar > #wxResults { gap: 6px; }
+#app.wx.wx #wxResults .wx-plots { gap: 0; padding: 0; border: 1px solid var(--line); border-radius: 3px; background: linear-gradient(#ffffff, #f2f4f6); }
+#app.wx.wx #wxResults .wx-plots .tool { height: 30px; min-height: 30px; padding: 0 11px; border: 0; border-radius: 0; background: transparent; color: var(--fg); font: 500 13.5px/1 var(--font-ui); }
+#app.wx.wx #wxResults .wx-plots .tool + .tool { border-left: 1px solid var(--line); }
+#app.wx.wx #wxResults .wx-plots .tool:hover { background: #e6f0fa; color: #0b3e73; }
+#app.wx.wx #wxResults .wx-plots .tool[aria-pressed="true"] { background: #cfe3f6; color: #0b3e73; font-weight: 600; box-shadow: inset 0 0 0 1px #7db0e0; }
+#app.wx.wx #wxResults.wx-aero-active .wx-plots .tool[aria-pressed="true"] { background: transparent; color: var(--fg); font-weight: 500; box-shadow: none; }
+#app.wx.wx #wxResults #wingMoreResults { max-width: 146px; height: 30px; min-height: 30px; padding: 0 6px; border: 0; border-left: 1px solid var(--line); border-radius: 0; }
+#app.wx.wx #wxResults:not(.wx-aero-active) #wingMoreResults:has(option:not([value=""]):checked) { background: #cfe3f6; color: #0b3e73; }
+#app.wx.wx #wxResults #wxAeroView, #app.wx.wx #wxResults #defBtn, #app.wx.wx #wxResults > .btn, #app.wx.wx #wxResults .wx-aero-sel ~ .btn { height: 32px; min-height: 32px; border: 1px solid var(--line); border-radius: 3px; background: linear-gradient(#ffffff, #f2f4f6); color: var(--fg); font: 500 13.5px/1 var(--font-ui); }
 #app.wx.wx #wxResults #wxAeroView { max-width: 152px; }
-#app.wx.wx #wxResults #defBtn[aria-pressed="true"] { background: #fff1de; border-color: #f2a03d; color: #7a4300; }
-#app.wx.wx #wxResults.wx-aero-active #wxAeroView.wx-aero-sel, #app.wx.wx #wxResults.wx-aero-active #wxAeroView { max-width: 260px; background: #10273d; border-color: #10273d; color: #ffffff; }
-#app.wx.wx #wxResults .wx-disp input[type="range"] { accent-color: #10273d; }
+#app.wx.wx #wxResults #defBtn:hover, #app.wx.wx #wxResults > .btn:hover { border-color: #7db0e0; background: #e6f0fa; color: #0b3e73; }
+#app.wx.wx #wxResults #defBtn[aria-pressed="true"] { background: #cfe3f6; border-color: #7db0e0; color: #0b3e73; }
+#app.wx.wx #wxResults.wx-aero-active #wxAeroView.wx-aero-sel, #app.wx.wx #wxResults.wx-aero-active #wxAeroView { max-width: 260px; background: #cfe3f6; border-color: #7db0e0; color: #0b3e73; }
+#app.wx.wx #wxResults .wx-disp input[type="range"] { accent-color: #0f5ba8; }
 @media (max-width: 1620px) { #app.wx.wx #wxResults .wx-disp label { font-size: 0; gap: 0; } #app.wx.wx #wxResults .wx-disp input[type="range"] { width: 72px; } }
 @media (max-width: 1500px) {
   #app.wx.wx header.wx-bar > .wx-menubar { gap: 0; }
   #app.wx.wx .wx-top, #app.wx.wx #wingInputHelp > summary { padding: 0 7px; font-size: 13.5px; }
-  #app.wx.wx header.wx-bar > #wxResults { gap: 6px; }
   #app.wx.wx #wxResults .wx-plots .tool { padding: 0 9px; font-size: 13px; }
   #app.wx.wx #wxResults #wingMoreResults { max-width: 132px; }
   #app.wx.wx #wxResults #wxAeroView { max-width: 122px; }
@@ -1175,52 +1502,67 @@ window.downloadNamedLabFile = (defaultName, blob, doc = document) => {
   #app.wx.wx #wxResults .wx-disp input[type="range"] { width: 48px; }
   #app.wx.wx #wxResults #defBtn, #app.wx.wx #wxResults > .btn, #app.wx.wx #wxResults .wx-aero-sel ~ .btn { padding: 0 7px; }
 }
-/* solve buttons: the one warm colour of the interface */
-#app#app #runBtn, #app#app .wx-foot #aeroRun, #app#app #wxFoilSolve { border: 0; border-radius: 10px; background: #f2a03d; color: #10273d; box-shadow: 0 2px 8px rgba(196, 112, 12, 0.28); }
-#app#app #runBtn:hover, #app#app .wx-foot #aeroRun:hover, #app#app #wxFoilSolve:hover { background: #ffb65c; filter: none; }
-#app#app #runBtn:disabled, #app#app .wx-foot #aeroRun:disabled { background: #e8dccb; color: #6b5f50; box-shadow: none; }
-/* other main buttons are dark, links use the page's own blue */
-#app#app .btn.primary:not(#runBtn, #aeroRun, #wxFoilSolve) { background: #10273d; border-color: #10273d; color: #ffffff; }
-#app#app .btn.primary:not(#runBtn, #aeroRun, #wxFoilSolve):hover { background: #1d4468; filter: none; }
+/* main buttons: the accent */
+#app#app #runBtn, #app#app .wx-foot #aeroRun, #app#app #wxFoilSolve, #app#app .btn.primary { border: 1px solid #0c4a8a; border-radius: 3px; background: #0f5ba8; color: #ffffff; box-shadow: none; filter: none; }
+#app#app #runBtn:hover, #app#app .wx-foot #aeroRun:hover, #app#app #wxFoilSolve:hover, #app#app .btn.primary:hover { background: #0c4a8a; filter: none; }
+#app#app :is(#runBtn, #aeroRun, #wxFoilSolve, .btn.primary):disabled { background: #d9dfe5; border-color: #c3ccd5; color: #5b6875; }
+#app#app .btn:not(.primary, #stressPeaks .btn) { border-radius: 3px; }
 #app#app :is(#wingInputHelp, .dock, #wingSide, .wx-menu) a:not(.btn) { color: var(--wl-accent-text); text-underline-offset: 2px; }
 /* menus and input panels */
-#app.wx.wx .wx-menu, #app.wx.wx > #wingSide.wx-panel, #app.wx.wx #wingInputHelp > .wing-help-content { border-radius: 16px !important; border-color: #dbe4ec; }
-#app.wx.wx .wx-cap { letter-spacing: 0; text-transform: none; font: 600 12.5px/1.3 var(--font-ui); }
-#app.wx.wx th { letter-spacing: 0; text-transform: none; font: 600 12.5px/1.3 var(--font-ui); }
+#app.wx.wx .wx-menu, #app.wx.wx > #wingSide.wx-panel, #app.wx.wx #wingInputHelp > .wing-help-content { border-radius: 3px !important; border-color: #6d7a86; }
+#app#app :is(.wx-menu, #wingSide, #wingStatusDetails, .wing-help-content) :is(button, .btn, .wio-btn, fieldset, details, .callout, .wle-empty, .wing-status-popover, .wl-readout, svg, input[type="file"], .chip) { border-radius: 3px; }
+#app#app :is(.wx-menu, #wingSide) .seg button { border-radius: 0; }
+#app.wx.wx .wx-cap, #app.wx.wx th { letter-spacing: 0; text-transform: none; font: 600 12.5px/1.3 var(--font-ui); }
 #app.wx.wx .wl-vlabel, #app.wx.wx .wl-acc-body h4, #app.wx.wx .panel-head, #app.wx.wx legend { letter-spacing: 0; text-transform: none; font: 600 13px/1.3 var(--font-ui); }
 #app.wx.wx label[for="secY"] { white-space: nowrap; }
-#app.wx.wx .wx-panel-head { padding: 16px 14px 10px 20px; border-bottom: 0; }
-#app.wx.wx .wx-panel-head h2 { font: 700 19px/1.2 var(--font-ui); letter-spacing: -0.005em; }
-#app.wx.wx .wx-panel-state { padding: 8px 20px; border: 0; }
-#wingSide .wl-acc > summary { padding: 11px 20px; font: 600 14.5px/1.25 var(--font-ui); }
-#wingSide .wl-acc-body { padding: 4px 20px 16px; }
-#app.wx.wx .wx-foot { padding: 12px 20px 14px; }
+#app.wx.wx .wx-panel-head { padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); background: #e8ecf0; }
+#app.wx.wx .wx-panel-head h2 { font: 600 15px/1.2 var(--font-ui); letter-spacing: 0; }
+#app.wx.wx .wx-panel-state { padding: 7px 14px; border: 0; border-bottom: 1px solid var(--line); }
+#wingSide .wl-acc > summary { padding: 8px 14px; font: 600 13.5px/1.25 var(--font-ui); background: #f4f6f8; }
+#wingSide .wl-acc-body { padding: 6px 14px 14px; }
+#app.wx.wx .wx-foot { padding: 10px 14px; border-top: 1px solid var(--line); background: #f4f6f8; }
 #wingSide .field { align-items: center; }
-#wingSide :is(input[type="number"], input[type="text"], select, textarea), .wx-menu :is(input[type="number"], input[type="text"], select) { border-radius: 9px !important; }
-#wingSide :is(input, select, textarea):focus-visible, .wx-menu :is(input, select):focus-visible { outline: 2px solid #f2a03d; outline-offset: 1px; }
-#app.wx.wx :is(input[type="range"], input[type="checkbox"], input[type="radio"]) { accent-color: #10273d; }
-#app.wx.wx #wxViewMenu :is(.hud-row, .wx-row) > button[aria-pressed="true"]:not(#shearCentreBtn) { background: #10273d; border-color: #10273d; color: #ffffff; }
+#wingSide :is(input[type="number"], input[type="text"], select, textarea), .wx-menu :is(input[type="number"], input[type="text"], select) { border-radius: 2px !important; }
+#wingSide :is(input, select, textarea):focus-visible, .wx-menu :is(input, select):focus-visible { outline: 2px solid #0f5ba8; outline-offset: 0; }
+#app.wx.wx :is(input[type="range"], input[type="checkbox"], input[type="radio"]) { accent-color: #0f5ba8; }
+#app.wx.wx #wxViewMenu :is(.hud-row, .wx-row) > button[aria-pressed="true"]:not(#shearCentreBtn) { background: #cfe3f6; border-color: #7db0e0; color: #0b3e73; }
 /* floating editors (loads, ribs, spars, print options) */
-body.wx-wing-on .wing-editor-pop.wing-editor-pop, body.wx-wing-on .wing-context-menu.wing-context-menu, body.wx-wing-on .wing-print-dialog.wing-print-dialog { border: 1px solid #dbe4ec; border-radius: 16px; box-shadow: 0 24px 70px rgba(16, 39, 61, 0.30); }
-body.wx-wing-on .wing-editor-pop.wing-editor-pop .btn.primary { background: #10273d; border-color: #10273d; color: #ffffff; }
-body.wx-wing-on .wing-editor-pop.wing-editor-pop :is(input, select):focus-visible { outline: 2px solid #f2a03d; outline-offset: 1px; }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop, body.wx-wing-on .wing-context-menu.wing-context-menu, body.wx-wing-on .wing-print-dialog.wing-print-dialog { border: 1px solid #6d7a86; border-radius: 3px; box-shadow: 0 6px 20px rgba(20, 32, 44, 0.26); }
+body.wx-wing-on .wing-context-menu.wing-context-menu { gap: 1px; padding: 4px; }
+body.wx-wing-on .wing-context-menu.wing-context-menu button { min-height: 28px; margin: 0; padding: 5px 12px; border: 0; border-radius: 2px; background: transparent; color: #1e2a35; font: 500 13.5px/1.3 var(--font-ui); text-align: left; }
+body.wx-wing-on .wing-context-menu.wing-context-menu button:is(:hover, :focus-visible) { background: #e6f0fa; color: #0b3e73; }
+body.wx-wing-on .wing-context-menu.wing-context-menu :is(p, small, div):not(:has(button)) { padding: 6px 12px 4px; }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop > h3 { font: 600 15.5px/1.3 var(--font-ui); letter-spacing: 0; color: #1e2a35; }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop :is(.btn, button, select, input:not([type="checkbox"], [type="radio"], [type="range"]), fieldset, .help, .callout, div) { border-radius: 3px; }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) { border: 1px solid #c3ccd5; background-color: #ffffff; color: #1e2a35; }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select) { height: auto; min-height: 30px; padding: 4px 7px; font: 500 13.5px/1.3 var(--font-ui); font-variant-numeric: tabular-nums; }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop select { padding-right: 2px; text-overflow: ellipsis; }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop .field:has(> select) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop label > select { display: block; width: 100%; margin: 3px 0 8px; }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop .wing-quick-form > .note { margin: 6px 0 10px; line-height: 1.45; }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop .btn.primary { background: #0f5ba8; border-color: #0c4a8a; color: #ffffff; }
+body.wx-wing-on .wing-editor-pop.wing-editor-pop :is(input, select):focus-visible { outline: 2px solid #0f5ba8; outline-offset: 0; }
 /* results area */
-#app#app > .dock { border: 0; border-radius: 16px; box-shadow: 0 1px 2px rgba(16, 39, 61, 0.06), 0 10px 28px rgba(16, 39, 61, 0.06); }
-#app#app > .dock > .tabs { gap: 4px; padding: 6px 14px 0; border-bottom: 1px solid var(--line); }
-#app#app > .dock > .tabs [role="tab"] { padding: 11px 12px 12px; border: 0; border-bottom: 3px solid transparent; background: none; color: #4e6377; font: 600 14.5px/1 var(--font-ui); letter-spacing: 0; text-transform: none; }
-#app#app > .dock > .tabs [role="tab"]:hover { color: var(--fg); }
-#app#app > .dock > .tabs [role="tab"][aria-selected="true"] { color: #10273d; border-bottom-color: #f2a03d; }
+#app#app > .dock { border: 1px solid var(--line); border-radius: 0; box-shadow: none; }
+#app#app > .dock > .tabs { gap: 0; padding: 0; border-bottom: 1px solid var(--line); background: #e8ecf0; }
+#app#app > .dock > .tabs [role="tab"] { margin: 0; padding: 9px 14px; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: none; color: #45535f; font: 500 13.5px/1 var(--font-ui); letter-spacing: 0; text-transform: none; }
+#app#app > .dock > .tabs [role="tab"]:hover { background: #e6f0fa; color: #0b3e73; }
+#app#app > .dock > .tabs [role="tab"][aria-selected="true"] { background: #ffffff; color: #1e2a35; font-weight: 600; box-shadow: inset 0 3px 0 #0f5ba8, 0 1px 0 #ffffff; }
 #app#app .charts { gap: 20px 32px; padding: 6px 6px 4px; }
 #app#app .chart h4 { letter-spacing: 0; text-transform: none; font: 600 14px/1.3 var(--font-ui); color: var(--fg); }
-#app#app .seg button[aria-pressed="true"] { background: #10273d; color: #ffffff; }
-#app#app #loading h3 { letter-spacing: 0; font: 700 17px/1.3 var(--font-ui); }
+#app#app > .dock :is(.crow, .callout, .chip, #secCanvas, #report) { border-radius: 3px; }
+#app#app .seg { border-radius: 3px; }
+#app#app .seg button { border-radius: 0; }
+#app#app .seg button[aria-pressed="true"] { background: #cfe3f6; color: #0b3e73; box-shadow: inset 0 0 0 1px #7db0e0; }
+#app#app #loading h3 { letter-spacing: 0; font: 600 15.5px/1.3 var(--font-ui); }
 #app#app #loading p { font: 500 13.5px/1.45 var(--font-ui); }
-#app#app #loading .progress div { background: #f2a03d; }
+#app#app #loading .progress div { background: #0f5ba8; }
+#app#app #wxAeroResult :is(select, .btn, button) { border-radius: 3px; }
 /* waiting card */
-#app#app .view > #loading { background: rgba(16, 39, 61, 0.12); }
-#app#app #loading .card, .wx-aero-busy.wx-aero-busy { border: 0; border-radius: 16px; box-shadow: 0 24px 70px rgba(16, 39, 61, 0.34); }
-.wx-aero-spinner.wx-aero-spinner { border-color: #dde7f0; border-top-color: #f2a03d; }
-.wx-aero-busy.wx-aero-busy progress { accent-color: #f2a03d; }
+#app#app .view > #loading { background: rgba(30, 42, 53, 0.10); }
+#app#app #loading .card, .wx-aero-busy.wx-aero-busy { border: 1px solid #6d7a86; border-radius: 3px; box-shadow: 0 6px 20px rgba(20, 32, 44, 0.26); }
+.wx-aero-spinner.wx-aero-spinner { border-color: #d5dde5; border-top-color: #0f5ba8; }
+.wx-aero-busy.wx-aero-busy progress { accent-color: #0f5ba8; }
 
 @media (max-width: 1000px) {
   :is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -1230,34 +1572,31 @@ body.wx-wing-on .wing-editor-pop.wing-editor-pop :is(input, select):focus-visibl
   :is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav { padding: 0 10px; min-height: 42px; }
   :is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav::before { flex: none; margin-right: 6px; font-size: 15px; padding-left: 36px; background-size: 30px 18px; }
   :is(#wingNavigation, #metalNav).workspace-nav.workspace-nav.workspace-nav .workspace-link { min-height: 42px; font-size: 13px; }
-  #app.wx.wx { padding: 0 8px 20px !important; }
-  #app.wx.wx > header.wx-bar { margin: 0 -8px; padding: 6px 8px; }
+  #app.wx.wx { padding: 0 6px 20px !important; }
+  #app.wx.wx > header.wx-bar { margin: 0 -6px; padding: 5px 6px; }
   #app.wx.wx .wx-top, #app.wx.wx #wingInputHelp > summary { padding: 0 8px; font-size: 13.5px; }
-  #app.wx.wx > main.view { border-radius: 12px; }
-  #app > main.view > .infocol > #wingMassReadout { font-size: 14px !important; }
+  #app > main.view > .infocol > #wingMassReadout { font-size: 13.5px !important; }
   #app > main.view > .infocol > #stressPeaks:not([hidden]) { max-width: calc(100vw - 44px) !important; font-size: 11.5px !important; gap: 2px 14px; }
   #app > main.view > .anatomy-key { max-width: none !important; max-height: none !important; left: 8px; right: 8px; bottom: 30px; font-size: 11.5px; padding: 7px 10px; }
   #app > main.view > .infocol { bottom: 30px; }
   #app > main.view > .aircraft-axes { display: none; }   /* the axes are also drawn on the wing itself */
 }
 
-/* the page's optional dark palette (data-theme="dark") */
-:root[data-theme="dark"] #app.wx.wx #wxResults .wx-plots { background: var(--panel-2); }
-:root[data-theme="dark"] #app.wx.wx #wxResults .wx-plots .tool:not([aria-pressed="true"]) { color: var(--fg); }
-:root[data-theme="dark"] #app.wx.wx :is(#wxResults .wx-plots .tool[aria-pressed="true"], .seg button[aria-pressed="true"], .btn.primary:not(#runBtn, #aeroRun, #wxFoilSolve)) { background: #3a6184; border-color: #3a6184; }
-:root[data-theme="dark"] #app#app > .dock > .tabs [role="tab"], :root[data-theme="dark"] #app#app > .dock > .tabs [role="tab"][aria-selected="true"] { color: var(--fg); }
-:root[data-theme="dark"] #app.wx.wx :is(.wx-top, #wxAeroBtn.wx-aero-command):is(:hover, [aria-expanded="true"]), :root[data-theme="dark"] #app.wx.wx #wingInputHelp > summary:hover, :root[data-theme="dark"] #app.wx.wx #wingInputHelp[open] > summary { background: var(--panel-2); color: var(--fg); }
-:root[data-theme="dark"] #app.wx.wx :is(input[type="range"], input[type="checkbox"], input[type="radio"]) { accent-color: #f2a03d; }
+/* the page's optional dark palette (data-theme="dark"): the viewport stays light, the controls follow the palette */
+:root[data-theme="dark"] #app.wx.wx #wxResults :is(.wx-plots, #wxAeroView, #defBtn, .btn), :root[data-theme="dark"] #app.wx.wx > header.wx-bar { background: var(--panel-2); }
+:root[data-theme="dark"] #app.wx.wx :is(.wx-panel-head, .wx-foot), :root[data-theme="dark"] #wingSide .wl-acc > summary, :root[data-theme="dark"] #app#app > .dock > .tabs { background: var(--panel-2); }
+:root[data-theme="dark"] #app#app > .dock > .tabs [role="tab"] { color: var(--fg); }
+:root[data-theme="dark"] #app#app > .dock > .tabs [role="tab"][aria-selected="true"] { background: var(--panel); color: var(--fg); box-shadow: inset 0 3px 0 #7db9ee; }
+:root[data-theme="dark"] #app.wx.wx :is(input[type="range"], input[type="checkbox"], input[type="radio"]) { accent-color: #7db9ee; }
 
 /* ---------- 3. the classic page: toolbars above, inputs at the left ---------- */
-:root:not([data-theme="dark"]) #app:not(.wx) { --line: #d9e2ea; --accent: #0f5ba8; --accent-soft: rgba(15, 91, 168, 0.08); --wl-accent-text: #0f5ba8; }
-#app:not(.wx) > :is(header, aside, section, details, div).panel, #app:not(.wx) > .wing-quick-tools, #app:not(.wx) > .wing-display-drawer { border-radius: 14px; box-shadow: 0 1px 2px rgba(16, 39, 61, 0.05), 0 8px 22px rgba(16, 39, 61, 0.05); }
-#app:not(.wx) > main.view { border-radius: 16px; }
-#app:not(.wx) > header.bar .tool[data-plot] { border-radius: 9px; }
-#app:not(.wx) > header.bar .tool[data-plot][aria-pressed="true"] { background: #10273d; border-color: #10273d; color: #ffffff; }
-#app:not(.wx) input[type="range"], #app:not(.wx) input[type="checkbox"] { accent-color: #10273d; }
+:root:not([data-theme="dark"]) #app:not(.wx) { --line: #c3ccd5; --accent: #0f5ba8; --accent-soft: #e6f0fa; --wl-accent-text: #0f5ba8; }
+#app:not(.wx) > :is(header, aside, section, details, div).panel, #app:not(.wx) > .wing-quick-tools, #app:not(.wx) > .wing-display-drawer { border-radius: 2px; box-shadow: none; }
+#app:not(.wx) > header.bar .tool[data-plot] { border-radius: 3px; }
+#app:not(.wx) > header.bar .tool[data-plot][aria-pressed="true"] { background: #cfe3f6; border-color: #7db0e0; color: #0b3e73; }
+#app:not(.wx) input[type="range"], #app:not(.wx) input[type="checkbox"] { accent-color: #0f5ba8; }
 #app:not(.wx) :is(legend, h3, h4, .hud > span, .wl-cap) { text-transform: none; letter-spacing: 0; }
-@media print { #app > main.view { background: #ffffff; } }
+@media print { #app > main.view { background: #ffffff; } #foundations .bl-header::before { display: none; } #foundations .bl-header > .bl-brand { background: none; } #foundations .bl-header > .bl-brand :is(b, small, svg) { color: #111111; } }
 </style>
 </head>
 <body>
@@ -1367,8 +1706,8 @@ body.wx-wing-on .wing-editor-pop.wing-editor-pop :is(input, select):focus-visibl
     <div class="probe" id="probe" hidden></div>
     <div class="anatomy-key" id="anatomyKey">
       <b>Undeformed project geometry · select “Inside wing” to reveal the ribs</b>
-      <span><i style="background:#8ea6bd"></i>PLA skin</span><span><i style="background:#e4edf5"></i>Ribs</span><span><i style="background:#f2a03d"></i>Spars</span><span><i style="background:#63b7b0"></i>Printed sleeves</span><span><i style="background:#4aa3e0"></i>Carbon rods</span>
-      <span><i style="background:#4fc79a"></i>Clamped root · hatched support, not a force</span>
+      <span><i style="background:#b7c1ca"></i>PLA skin</span><span><i style="background:#e3e7eb"></i>Ribs</span><span><i style="background:#e08a2a"></i>Spars</span><span><i style="background:#58a79f"></i>Printed sleeves</span><span><i style="background:#2f7fc4"></i>Carbon rods</span>
+      <span><i style="background:#2f8f6b"></i>Clamped root · hatched support, not a force</span>
     </div>
     <div class="overlay footline" id="footline"></div>
     <div class="modeplayer" id="modeplayer" hidden>
@@ -3435,20 +3774,20 @@ const BeamDiagrams = (() => {
    */
   function drawLoads(loads, X, yTop, opts={}) {
     loads=loads.map(normLoad);
-    const dist=loads.filter(isDist), lanes=lanesFor(dist), laneH=opts.laneH||LANE;
+    const dist=loads.filter(isDist), lanes=lanesFor(dist), laneH=opts.laneH||LANE, band=opts.band||30, draw=opts.arrow||arrow, half=opts.half||6;
     const qmax=Math.max(...dist.map(v=>v.kind==='distributed'?Math.max(Math.abs(v.qStart),Math.abs(v.qEnd)):LDS().peak(v)),1e-12);
     let svg='';
     dist.forEach((v,i)=>{
       if(v.kind!=='distributed') {
         // Curved and table loads: envelope through sampled intensities (drawing only; results use exact integrals).
-        const L=LDS(), [a,b]=spanOf(v), base=yTop-4-lanes[i]*laneH, h=30, x0=X(a), x1=X(b), denom=opts.scaleMode==='independent'?Math.max(L.peak(v),1e-30):qmax, hq=q=>h*Math.abs(q)/denom, cls='bl-load';
+        const L=LDS(), [a,b]=spanOf(v), base=yTop-4-lanes[i]*laneH, h=band, x0=X(a), x1=X(b), denom=opts.scaleMode==='independent'?Math.max(L.peak(v),1e-30):qmax, hq=q=>h*Math.abs(q)/denom, cls='bl-load';
         const pts=L.samples(v,a,b);
         svg+=`<path d="M${r1(x0)} ${r1(base)}${pts.map(([x,q])=>`L${r1(X(x))} ${r1(base-hq(q))}`).join('')}L${r1(x1)} ${r1(base)}Z" class="${cls}-fill" data-load-kind="${v.kind}"/>`;
         const n=Math.max(2,Math.round((x1-x0)/26));
         for(let k=0;k<=n;k++) {
           const x=a+(b-a)*k/n,q=L.value(v,x),hh=hq(q),xx=X(x);
           if(hh<3) continue;
-          svg+=q>=0?arrow(xx,base-hh,xx,base,cls,6):arrow(xx,base,xx,base-hh,cls,6);
+          svg+=q>=0?draw(xx,base-hh,xx,base,cls,6):draw(xx,base,xx,base-hh,cls,6);
         }
         svg+=`<polyline points="${pts.map(([x,q])=>`${r1(X(x))},${r1(base-hq(q))}`).join(' ')}" class="${cls} bl-env" fill="none"/>`;
         const part=L.portion(v,a,b,0), F=part.W;
@@ -3457,7 +3796,7 @@ const BeamDiagrams = (() => {
         svg+=text(Math.min(Math.max((x0+x1)/2,90),opts.width-90),base-h-6,label,'bl-tx-s bl-tx-load');
         return;
       }
-      const base=yTop-4-lanes[i]*laneH, h=30, x0=X(v.start), x1=X(v.end);
+      const base=yTop-4-lanes[i]*laneH, h=band, x0=X(v.start), x1=X(v.end);
       const denom=opts.scaleMode==='independent'?Math.max(Math.abs(v.qStart),Math.abs(v.qEnd),1e-30):qmax;
       const hq=q=>h*Math.abs(q)/denom;
       const cls=v.selfWeight?'bl-sw':'bl-load';
@@ -3467,7 +3806,7 @@ const BeamDiagrams = (() => {
       for(let k=0;k<=n;k++) {
         const t=k/n,q=v.qStart+(v.qEnd-v.qStart)*t,x=x0+(x1-x0)*t,hh=hq(q);
         if(hh<3) continue;
-        svg+=q>=0?arrow(x,base-hh,x,base,cls,6):arrow(x,base,x,base-hh,cls,6);
+        svg+=q>=0?draw(x,base-hh,x,base,cls,6):draw(x,base,x,base-hh,cls,6);
       }
       svg+=`<path d="M${r1(x0)} ${r1(base-hq(v.qStart))}L${r1(x1)} ${r1(base-hq(v.qEnd))}" class="${cls} bl-env"/>`;
       const label=v.selfWeight?`self-weight ρgA = ${fmt(v.qStart)} N/mm`:v.qStart===v.qEnd?`q = ${fmt(v.qStart)} N/mm`:`q = ${fmt(v.qStart)} → ${fmt(v.qEnd)} N/mm`;
@@ -3476,26 +3815,27 @@ const BeamDiagrams = (() => {
     // Point forces and couples in front of the distributed loads; labels alternate rows if crowded.
     const rows=[-1e9,-1e9];
     const topOfLoads=yTop-4-Math.max(0,...lanes.map(k=>k+1))*laneH;
-    const len=Math.max(48,yTop-topOfLoads+8);
+    const len=Math.max(opts.minLen||48,yTop-topOfLoads+8);
     for(const v of loads.filter(p=>p.kind==='point')) {
       const x=X(v.position);
-      svg+=v.force>=0?arrow(x,yTop-len,x,yTop-1,'bl-load bl-point',9):arrow(x,yTop-1,x,yTop-len,'bl-load bl-point',9);
+      svg+=v.force>=0?draw(x,yTop-len,x,yTop-1,'bl-load bl-point',9):draw(x,yTop-1,x,yTop-len,'bl-load bl-point',9);
       const row=x-rows[0]>96?0:1;rows[row]=x;
-      svg+=text(Math.min(Math.max(x,48),opts.width-48),yTop-len-8-row*16,`P = ${fmt(Math.abs(v.force))} N ${v.force>=0?'↓':'↑'}`,'bl-tx-s bl-tx-load bl-tx-b');
+      const label=`P = ${fmt(Math.abs(v.force))} N ${v.force>=0?'↓':'↑'}`, near=Number.isFinite(opts.clear)&&Math.abs(x-opts.clear)<label.length*3.6+4, left=near&&(x<opts.clear||x>opts.width-label.length*7.2-20)&&x>label.length*7.2+20;   // clear: x of a line the label must not stand on
+      svg+=near?text(opts.clear+(left?-9:9),yTop-len-8-row*16,label,'bl-tx-s bl-tx-load bl-tx-b',left?'end':'start'):text(Math.min(Math.max(x,48),opts.width-48),yTop-len-8-row*16,label,'bl-tx-s bl-tx-load bl-tx-b');
     }
     for(const v of loads.filter(p=>p.kind==='moment')) {
       const x=X(v.position);
-      svg+=coupleArrow(x,yTop+6,17,v.moment>=0,'bl-load bl-couple');
+      svg+=coupleArrow(x,yTop+half,opts.coupleR||17,v.moment>=0,'bl-load bl-couple');
       svg+=text(Math.min(Math.max(x,60),opts.width-60),yTop-18,`C = ${fmt(Math.abs(v.moment))} N·mm ${v.moment>=0?'↻':'↺'}`,'bl-tx-s bl-tx-load bl-tx-b');
     }
     return {svg,height:len+40};
   }
 
-  function loadHeight(loads) {
+  function loadHeight(loads, lane=LANE, min=48) {
     const dist=loads.filter(isDist), lanes=lanesFor(dist);
-    const top=Math.max(0,...lanes.map(k=>k+1))*LANE;
+    const top=Math.max(0,...lanes.map(k=>k+1))*lane;
     // Point-force labels need two rows above the arrows; without point forces only a small margin.
-    return Math.max(48,top+12)+(loads.some(v=>v.kind==='point')?44:4);
+    return Math.max(min,top+12)+(loads.some(v=>v.kind==='point')?44:4);
   }
 
   function stationList(model) {
@@ -3522,9 +3862,10 @@ const BeamDiagrams = (() => {
 
   /**
    * Physical supported beam (supports + applied loads; never reactions).
-   * opts: width, result (deflected shape when showDeflection), cut:{x}, ghost:{x,kind}, selfWeight:{q}
+   * opts: width, result (deflected shape when showDeflection), cut:{x}, ghost:{x,kind}, selfWeight:{q}; stage: solid parts for the screen
    */
   function beamSchematic(model, opts={}) {
+    if(opts.stage) return stageSchematic(model,opts);
     const W=clampWidth(opts.width), L=model.length, pad=58;
     const X=x=>pad+(W-2*pad)*x/L;
     const loads=[...model.loads];
@@ -3572,6 +3913,180 @@ const BeamDiagrams = (() => {
     if(opts.cut&&Number.isFinite(opts.cut.x)) {
       const cx=X(opts.cut.x);
       svg+=`<g class="bl-cutline" data-cut-handle="1">${line(cx,8,cx,yDim-12,'bl-cut')}<circle cx="${r1(cx)}" cy="14" r="9" class="bl-cut-handle"/>${text(cx+(cx>W-120?-14:14),18,`cut x = ${fmt(opts.cut.x)} mm`,'bl-tx-s bl-tx-cut',cx>W-120?'end':'start')}</g>`;
+    }
+    return svg+'</svg>';
+  }
+
+  /* ------------------------------------------- stage: the interactive picture as a solid model */
+
+  /** Arrow like arrow(), with a lit shaft and a cone head. */
+  function solidArrow(x1,y1,x2,y2,cls,head=8) {
+    const L=Math.hypot(x2-x1,y2-y1)||1, ux=(x2-x1)/L, uy=(y2-y1)/L, h=Math.min(head*1.35,L), bx=x2-ux*h, by=y2-uy*h, w=h*0.5;
+    const nx=uy>0||(uy===0&&ux<0)?uy:-uy, ny=uy>0||(uy===0&&ux<0)?-ux:ux;   // normal on the lit (left or upper) side
+    const p=(a,b)=>`${r1(a)} ${r1(b)}`;
+    return `<g class="${cls} bl-solidarrow">${line(x1,y1,bx,by,'bl-shaft')}${line(x1-nx*.8,y1-ny*.8,bx-nx*.8,by-ny*.8,'bl-shaft-hi')}<path d="M${p(x2,y2)}L${p(bx-nx*w,by-ny*w)}L${p(bx+nx*w,by+ny*w)}Z" class="bl-head"/><path d="M${p(x2,y2)}L${p(bx-nx*w,by-ny*w)}L${p(bx,by)}Z" class="bl-head-hi"/></g>`;
+  }
+
+  /**
+   * Bending stress as paint: sigma(x, z) = -M(x) z / I is a product, so a gradient along x (|M|/max, sign as colour)
+   * under a mask through the depth (|z|/c, or the two slopes of a bonded section) is the exact field of stressMap.
+   */
+  function stressPaint(result, id, x0, x1, yTop, T) {
+    const SEC=typeof BeamSections!=='undefined'?BeamSections:require('./beam_sections.js'), p=SEC.properties(result.section), c=p.depth/2, zn=p.zNA||0;
+    const M=result.moment, peak=Math.max(...M.map(Math.abs)), L=result.input.length, n=M.length;
+    if(!(peak>0)) return {defs:'',top:0,zero:true};
+    const breaks=[[c,0],[zn,0],[-c,0]]; if(p.shape==='layered') breaks.push([p.interfaceZ,1],[p.interfaceZ,-1]);
+    breaks.sort((a,b)=>b[0]-a[0]||b[1]-a[1]);
+    const g=([z,side])=>Math.abs(SEC.normalStress(p,1,z,side)), most=Math.max(...breaks.map(g));
+    const ramp=(name,on)=>`<linearGradient id="${id}${name}r" x1="0" y1="0" x2="0" y2="1">${breaks.map(b=>`<stop offset="${((c-b[0])/p.depth).toFixed(4)}" stop-color="#fff" stop-opacity="${on(b[0])?(g(b)/most).toFixed(4):0}"/>`).join('')}</linearGradient><mask id="${id}${name}" maskUnits="userSpaceOnUse" x="${r1(x0)}" y="${r1(yTop)}" width="${r1(x1-x0)}" height="${r1(T)}"><rect x="${r1(x0)}" y="${r1(yTop)}" width="${r1(x1-x0)}" height="${r1(T)}" fill="url(#${id}${name}r)"/></mask>`;
+    // Stations: a regular choice plus every jump and kink of M, and its zeros.
+    const step=Math.ceil(n/64), picks=[];
+    for(let i=0;i<n;i++) {
+      const jump=(i+1<n&&result.x[i+1]===result.x[i])||(i>0&&result.x[i-1]===result.x[i]);
+      if(i%step===0||i===n-1||jump||(i>0&&i+1<n&&Math.abs(M[i+1]-2*M[i]+M[i-1])>.004*peak)) picks.push(i);
+    }
+    const stops=(above)=>{
+      let s='';const add=(x,m)=>{s+=`<stop offset="${(x/L).toFixed(5)}" stop-color="${(m>0)===above?'#265eb8':'#c4303e'}" stop-opacity="${(Math.abs(m)/peak).toFixed(4)}"/>`;};
+      picks.forEach((i,k)=>{
+        const j=picks[k-1];
+        if(k&&M[i]*M[j]<0&&result.x[i]>result.x[j]) {const x=result.x[j]+(result.x[i]-result.x[j])*Math.abs(M[j])/(Math.abs(M[i])+Math.abs(M[j]));add(x,0*M[j]);add(x,0);}
+        add(result.x[i],M[i]);
+      });
+      return s;
+    };
+    const along=(name,above)=>`<linearGradient id="${id}${name}" gradientUnits="userSpaceOnUse" x1="${r1(x0)}" y1="0" x2="${r1(x1)}" y2="0">${stops(above)}</linearGradient>`;
+    return {defs:along('u',true)+along('l',false)+ramp('mu',z=>z>=zn)+ramp('ml',z=>z<=zn),top:g([c,0])/most,zero:false};
+  }
+
+  /**
+   * Screen form of the interactive picture (opts.stage): the model, positions, handles and data attributes of
+   * beamSchematic, drawn as shaded solids with thin edges for the viewport of beam_lab.css. x is to scale; the depth and the width
+   * of the beam are schematic. The body carries the bending stress of a current result; the attribute data-beam-view
+   * of an ancestor chooses stress, strength or plain material in the stylesheet. Report and Solution do not use it.
+   */
+  function stageSchematic(model, opts) {
+    const SEC=typeof BeamSections!=='undefined'?BeamSections:require('./beam_sections.js');
+    const W=clampWidth(opts.width), L=model.length, pad=58, X=x=>pad+(W-2*pad)*x/L, x0=X(0), x1=X(L);
+    const loads=[...model.loads];
+    if(opts.selfWeight&&opts.selfWeight.q>0) loads.push({kind:'distributed',start:0,end:L,qStart:opts.selfWeight.q,qEnd:opts.selfWeight.q,selfWeight:true});
+    const u=Math.max(0,Math.min(1,(W-360)/640)), T=Math.round(26+16*u), k=1+.3*u, amp=Math.round(30+16*u), band=Math.round(30+8*u), lane=band+22, minLen=Math.round(48+12*u);
+    const P=SEC.properties(model.section), round=P.shape==='circle'||P.shape==='tube';
+    const D=T*(.3+.22*Math.max(.35,Math.min(2.6,P.width/P.depth))), ex=D*.86, ey=D*.5;   // how far a solid reaches back
+    const yTop=16+loadHeight(loads,lane,minLen), yAxis=yTop+T/2, yBottom=yTop+T, yText=yBottom+Math.round(31*k+25), yDim=yText+18, H=yDim+44;
+    const id=nextId('blk'), url=n=>`style="fill:url(#${id}${n})"`, r=opts.result||null;
+    const pt=(a,b)=>`${r1(a)} ${r1(b)}`, poly=(pts,cls,extra='')=>`<path d="M${pts.map(q=>pt(q[0],q[1])).join('L')}Z" class="${cls}" ${extra}/>`;
+    const slab=(a,b,c,d,paint)=>poly([[a,b],[c,b],[c+ex,b-ey],[a+ex,b-ey]],'bl-s-top')+poly([[c,b],[c+ex,b-ey],[c+ex,d-ey],[c,d]],'bl-s-side')+`<rect x="${r1(a)}" y="${r1(b)}" width="${r1(c-a)}" height="${r1(d-b)}" class="bl-s-front" ${url(paint)}/>`;
+    const stop=(o,c)=>`<stop offset="${o}" stop-color="${c}"/>`;
+    const paint=r?stressPaint(r,id,x0,x1,yTop,T):null;
+    let svg=svgOpen(W,H,opts.label||`Physical beam: ${model.supports.length} support(s), ${model.loads.length} applied load(s), span ${fmt(L)} mm`,'bl-schematic bl-stagesvg')
+      .replace('<svg ',`<svg data-x0="${r1(x0)}" data-x1="${r1(x1)}" data-length="${L}" data-w="${r1(W)}" `);
+    svg+=`<defs><linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1">${stop(0,'#c6ccd2')+stop(1,'#aab2ba')}</linearGradient><linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1">${stop(0,'#d3d8dc')+stop(1,'#e4e7ea')}</linearGradient><linearGradient id="${id}e" x1="0" y1="0" x2="1" y2="1">${stop(0,'#97a1ab')+stop(1,'#7e8994')}</linearGradient><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1">${stop(0,'#6db393')+stop(1,'#3f8a67')}</linearGradient><linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1">${stop(0,'#62a988')+stop(1,'#4a9371')}</linearGradient><radialGradient id="${id}s" cx=".36" cy=".3" r=".85">${stop(0,'#ffffff')+stop(.45,'#d5dade')+stop(1,'#87929d')}</radialGradient><linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2733" stop-opacity=".34"/><stop offset="1" stop-color="#1b2733" stop-opacity="0"/></linearGradient><linearGradient id="${id}o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2733" stop-opacity=".2"/><stop offset=".27" stop-color="#ffffff" stop-opacity=".42"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#1b2733" stop-opacity=".38"/></linearGradient>${paint?paint.defs:''}${paint&&!paint.zero&&!round?`<linearGradient id="${id}ut" href="#${id}u" gradientTransform="matrix(1 0 ${(-ex/ey).toFixed(4)} 1 ${(yTop*ex/ey).toFixed(2)} 0)"/>`:''}</defs>`;
+    svg+=`<rect x="0" y="0" width="${r1(W)}" height="${r1(H)}" class="bl-hit" data-beam-hit="1"/>`;
+
+    const cut=opts.cut&&Number.isFinite(opts.cut.x)?X(opts.cut.x):null;
+    if(cut!==null) svg+=`<g data-cut-handle="1">${line(cut,8,cut,yDim-12,'bl-cut')}</g>`;
+
+    // Deflected body behind the beam: same depth, exaggerated by the factor given in the caption.
+    let defl='';
+    if(r&&opts.showDeflection) {
+      const peak=Math.max(...r.deflection.map(Math.abs));
+      if(peak>0) {
+        const at=i=>[X(r.x[i]),yAxis+amp*r.deflection[i]/peak], step=Math.ceil(r.x.length/140), some=r.x.map((x,i)=>i).filter(i=>i%step===0||i===r.x.length-1||r.nodes.includes(r.x[i])).map(at);
+        const edge=(dy,dx=0)=>some.map(q=>pt(q[0]+dx,q[1]+dy)).join('L');
+        svg=svg.replace('<svg ',`<svg data-exaggeration="${fmt(amp/(peak*(W-2*pad)/L),2)}" `);
+        svg+=`<g class="bl-defl-body" aria-hidden="true" pointer-events="none"><path d="M${edge(-T/2)}L${some.slice().reverse().map(q=>pt(q[0],q[1]+T/2)).join('L')}Z" class="bl-defl-front"/>${round?'':`<path d="M${edge(-T/2)}L${some.slice().reverse().map(q=>pt(q[0]+ex,q[1]-T/2-ey)).join('L')}Z" class="bl-defl-top"/>`}<path d="M${edge(-T/2)}M${edge(T/2)}" class="bl-defl-edge"/></g>`;
+        defl=`<polyline points="${r.x.map((x,i)=>at(i).map(r1).join(',')).join(' ')}" class="bl-defl-case"/><polyline points="${r.x.map((x,i)=>at(i).map(r1).join(',')).join(' ')}" class="bl-defl"/>`;
+      }
+    }
+
+    // Supports: what carries the beam from below or at the left stands behind it, a right wall or a collar in front.
+    const support=(kind,x,end,attrs)=>{
+      const g=s=>`<g class="bl-support" data-support-kind="${kind}" ${attrs}>${s}</g>`;
+      const w=14*k, h=21*k, hatchTo=(a,y,b)=>`<g class="bl-s-hatch">${hatch(a+5,y,b,1,7,6)}</g>`;
+      if(kind==='fixed') {
+        const e=[x-4,3], wall=(a,b)=>`<g>${slab(a,yTop-17*k,b,yBottom+20*k,'g').replaceAll('bl-s-front','bl-s-front bl-wall')}</g><g class="bl-s-hatch">${hatchV(a+1,yTop-15*k,yBottom+19*k)}${b-a>14?hatchV(a+9,yTop-15*k,yBottom+19*k):''}</g>`;
+        if(end==='left') return {behind:g(wall(e[0]-17,e[0]))};
+        if(end==='right') return {front:g(wall(e[0],e[0]+17))};
+        return {front:g(slab(x-10*k,yTop-7,x+10*k,yBottom+26*k,'g')+slab(x-22*k,yBottom+26*k,x+22*k,yBottom+26*k+5,'p')+hatchTo(x-22*k,yBottom+26*k+6,x+22*k))};
+      }
+      const roller=kind!=='pin', y=yBottom+h, base=y+(roller?10*k:0), wheel=cx=>`<path d="M${pt(cx,y+5*k)}L${pt(cx+ex,y+5*k-ey)}" class="bl-s-axle" style="stroke-width:${r1(9.4*k)}"/><circle cx="${r1(cx)}" cy="${r1(y+5*k)}" r="${r1(4.8*k)}" class="bl-roll" ${url('s')}/>`;
+      return {behind:g(slab(x-w-7,base,x+w+7,base+5,'p')+hatchTo(x-w-7,base+6,x+w+7)+(roller?wheel(x-7*k)+wheel(x+7*k):'')
+        +poly([[x,yBottom],[x+ex,yBottom-ey],[x+w+ex,y-ey],[x+w,y]],'bl-s-side')+poly([[x,yBottom],[x-w,y],[x+w,y]],'bl-s-front bl-sup',url('g')))};
+    };
+    let behind='', front='';
+    model.supports.forEach((s,i)=>{
+      const end=s.x===0?'left':s.x===L?'right':'interior', drag=end==='interior'?` data-draggable="support" tabindex="-1"`:'';
+      const part=support(s.kind,X(s.x),end,`data-support-index="${i}" data-x="${s.x}"${drag}`);
+      behind+=part.behind||''; front+=part.front||'';
+      front+=text(end==='left'?X(s.x)-6:end==='right'?X(s.x)+6:X(s.x),yText,s.kind,'bl-tx-s bl-tx-m',end==='left'?'start':end==='right'?'end':'middle');
+    });
+    svg+=behind;
+
+    // Body: end face, top face, front face (rect.bl-beam), then layers, stress and edges on the front face.
+    const w=x1-x0, face=(y,z)=>[x1+(y/P.width+.5)*ex,yTop+(.5-z/P.depth)*T-(y/P.width+.5)*ey], b=P.width/2, c=P.depth/2, sec=P.section, rect=(y,h,cls,more='')=>`<rect x="${r1(x0)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" class="${cls}" ${more}/>`;
+    const shades=(what)=>`<g class="bl-contour" aria-hidden="true" pointer-events="none">${what}</g>`, quad=(y0,z0,y1,z1,cls,more)=>poly([face(y0,z0),face(y1,z0),face(y1,z1),face(y0,z1)],cls,more);
+    if(round) {
+      const rx=T*.17, cap=(cx,q)=>`<ellipse cx="${r1(cx)}" cy="${r1(yAxis)}" rx="${r1(rx*q)}" ry="${r1(T/2*q)}"`;
+      svg+=`${cap(x0,1)} class="bl-body-end" ${url('f')}/>${cap(x1,1)} class="bl-body-end" ${url('e')}/>`;
+      if(P.shape==='tube') front=`${cap(x1,1-2*sec.thickness/sec.outerDiameter)} class="bl-body-bore"/>`+front;
+      front=`${cap(x1,1)} class="bl-body-end" ${url('e')}/>`+front;
+    } else {
+      const top=[[x0,yTop],[x1,yTop],[x1+ex,yTop-ey],[x0+ex,yTop-ey]];
+      svg+=poly(top,'bl-body-top',url('t'))+(paint?shades(poly(top,'bl-zero')+(paint.zero?'':poly(top,'bl-hue',`style="fill:url(#${id}ut);fill-opacity:${paint.top.toFixed(4)}"`))+poly(top,'bl-lit')):'');
+      if(P.shape==='ibeam') {
+        const {flangeThickness:tf,webThickness:tw}=sec;
+        svg+=poly([face(-b,c-tf),face(-tw/2,c-tf),face(-tw/2,-c+tf),face(-b,-c+tf)],'bl-body-web')
+          +poly([[-b,c],[b,c],[b,c-tf],[tw/2,c-tf],[tw/2,-c+tf],[b,-c+tf],[b,-c],[-b,-c],[-b,-c+tf],[-tw/2,-c+tf],[-tw/2,c-tf],[-b,c-tf]].map(q=>face(...q)),'bl-body-end',url('e'));
+      } else {
+        svg+=quad(-b,c,b,-c,'bl-body-end',url('e'));
+        if(P.shape==='box') svg+=quad(-b+sec.thickness,c-sec.thickness,b-sec.thickness,-c+sec.thickness,'bl-body-bore');
+        if(P.shape==='layered') svg+=`<g class="bl-layers">${quad(-b,c,b,P.interfaceZ,'bl-layer2')+quad(-b,P.interfaceZ,b,-c,'bl-layer1')}</g>`;
+      }
+    }
+    svg+=rect(yTop,T,'bl-beam',url('f'));
+    if(P.shape==='layered') {const y=yTop+(c-P.interfaceZ)/P.depth*T;svg+=`<g class="bl-layers" pointer-events="none">${rect(yTop,y-yTop,'bl-layer2')+rect(y,yBottom-y,'bl-layer1')}</g>`;}
+    if(paint) svg+=shades(rect(yTop,T,'bl-zero')+(paint.zero?'':rect(yTop,T,'bl-hue',`style="fill:url(#${id}u)" mask="url(#${id}mu)"`)+rect(yTop,T,'bl-hue',`style="fill:url(#${id}l)" mask="url(#${id}ml)"`)));
+    svg+='<g class="bl-body-edges" aria-hidden="true" pointer-events="none">';
+    if(P.shape==='ibeam') {const t=sec.flangeThickness/P.depth*T,hw=T-2*t;svg+=rect(yTop+t,hw,'bl-web')+rect(yTop+t,Math.min(12,hw*.5),'bl-under',url('d'))+rect(yBottom-t-2.5,2.5,'bl-ledge');}
+    if(P.shape==='layered') {const y=yTop+(c-P.interfaceZ)/P.depth*T;svg+=line(x0,y,x1,y,'bl-bond');}
+    if(round) svg+=rect(yTop,T,'bl-round',url('o'));
+    svg+=`<path d="M${pt(x0,yTop)}V${r1(yBottom)}H${r1(x1)}V${r1(yTop)}Z" class="bl-edge"/></g>`;
+    svg+=front;
+    model.hinges.forEach((h,i)=>{svg+=`<g class="bl-hinge" data-hinge="1" data-hinge-index="${i}" data-x="${h}" data-draggable="hinge"><circle cx="${r1(X(h))}" cy="${r1(yAxis)}" r="${r1(T*.3)}" class="bl-hinge-c" ${url('s')}/><circle cx="${r1(X(h))}" cy="${r1(yAxis)}" r="${r1(T*.09)}" class="bl-hinge-dot"/></g>`;});
+
+    svg+=defl+drawLoads(loads,X,yTop,{width:W,scaleMode:opts.loadScale,laneH:lane,band,minLen,arrow:solidArrow,half:T/2,coupleR:T/2+9,clear:cut===null?NaN:cut}).svg;
+    const handleLanes=lanesFor(loads.filter(isDist)), taken=[];
+    let distributedHandle=0;
+    if(opts.interactive) model.loads.forEach((v,i)=>{
+      const a=v.kind==='table'?v.points[0][0]:isDist(v)?v.start:v.position, e=v.kind==='table'?v.points.at(-1)[0]:isDist(v)?v.end:v.position;
+      const row=isDist(v)?handleLanes[distributedHandle++]:0, x=X((a+e)/2);
+      let y=yTop-(isDist(v)?15+row*lane:v.kind==='point'?34:-T/2);
+      while(taken.some(q=>Math.abs(q[0]-x)<22&&Math.abs(q[1]-y)<22)) y-=23;
+      taken.push([x,y]);
+      svg+=`<g class="bl-load-handle" data-load-handle="${i}" tabindex="0" role="button" aria-label="Load ${i+1}: click to select, Delete to remove, drag to move, Enter or double-click to edit"><title>Load ${i+1}: click to select; Delete to remove; drag to move; Enter or double-click to edit magnitude and position</title>${y<yTop-12?line(x,y+10,x,yTop-2,'bl-load-link'):''}<circle cx="${r1(x)}" cy="${r1(y)}" r="10.5"/>${text(x,y+4,String(i+1),'bl-tx-s')}</g>`;
+    });
+    if(opts.loadPreview) {
+      const a=X(opts.loadPreview.start),e=X(opts.loadPreview.end);
+      svg+=`<g class="bl-selection" aria-label="Selected load position, not applied"><rect x="${r1(a-2)}" y="${r1(yTop-10)}" width="${r1(Math.max(4,e-a+4))}" height="${T+20}"/>${text((a+e)/2,yTop-16,'Selection only — enter magnitude','bl-tx-s')}</g>`;
+    }
+    if(opts.ghost&&Number.isFinite(opts.ghost.x)) {
+      const gx=X(opts.ghost.x), part=opts.ghost.kind==='hinge'?null:support(opts.ghost.kind,gx,opts.ghost.x===0?'left':opts.ghost.x===L?'right':'interior','');
+      svg+=`<g class="bl-ghost">${part?((part.behind||'')+(part.front||'')).replace('data-support-kind','data-ghost-kind'):`<circle cx="${r1(gx)}" cy="${r1(yAxis)}" r="${r1(T*.34)}" class="bl-hinge-c"/>`}${text(gx,yText,`${opts.ghost.kind} at x = ${fmt(opts.ghost.x)} mm`,'bl-tx-s bl-tx-b')}</g>`;
+    }
+    svg+=dimensionLine(model,X,yDim,W);
+    if(W>=560) {   // axes: x along the beam, z up
+      const o=[18,yDim+6];
+      svg+=`<g class="bl-triad" aria-hidden="true" pointer-events="none">${solidArrow(o[0],o[1],o[0]+27,o[1],'bl-triad-x',5)}${solidArrow(o[0],o[1],o[0],o[1]-27,'bl-triad-z',5)}<circle cx="${o[0]}" cy="${o[1]}" r="3.8"/>${text(o[0]+22,o[1]+14,'x','bl-tx-xs bl-tx-m')+text(o[0]+11,o[1]-19,'z','bl-tx-xs bl-tx-m')}</g>`;
+    }
+    if(paint&&!paint.zero) {   // where |sigma| is largest: a flag below the beam, clear of supports and their names
+      const i=r.extremes.bendingStress.index, fx=X(r.x[i]), s=`Max |σ| ${fmt(r.maxima.bendingStress,4)} MPa`, bw=18+7.1*s.length, y=yBottom+13, blocked=a=>a<4||a+bw>W-4||(cut!==null&&cut>a-6&&cut<a+bw+6)||model.supports.some(q=>Math.abs(X(q.x)+ex/2-(a+bw/2))<bw/2+24*k+ex/2);
+      const tries=[fx-bw/2,fx+30*k+ex,fx-bw-30*k];for(let d=30;d<W*.45;d+=12) tries.push(fx+d+ex,fx-bw-d);
+      const a=tries.find(q=>!blocked(q))??Math.max(4,Math.min(W-bw-4,fx-bw/2)), near=Math.max(a+9,Math.min(a+bw-9,fx));
+      svg+=`<g class="bl-flag" pointer-events="none"><path d="M${pt(fx,yBottom-1)}L${pt(near,y)}" class="bl-flag-line"/><circle cx="${r1(fx)}" cy="${r1(yBottom)}" r="3" class="bl-flag-dot"/><rect x="${r1(a)}" y="${r1(y)}" width="${r1(bw)}" height="21" class="bl-flag-box"/>${text(a+bw/2,y+15,s,'bl-tx-s bl-tx-b')}</g>`;
+    }
+    if(cut!==null) {
+      const cx=cut, a=yTop-13, e=yBottom+13, right=cx>W-120;
+      svg+=`<g class="bl-cutline" data-cut-handle="1">${poly([[cx,a],[cx+ex*1.25,a-ey*1.25],[cx+ex*1.25,e-ey*1.25],[cx,e]],'bl-cut-plane')}<circle cx="${r1(cx)}" cy="14" r="9" class="bl-cut-handle"/>${text(cx+(right?-14:14),18,`cut x = ${fmt(opts.cut.x)} mm`,'bl-tx-s bl-tx-cut',right?'end':'start')}</g>`;
     }
     return svg+'</svg>';
   }
@@ -3976,7 +4491,7 @@ const BeamDiagrams = (() => {
     const s=Math.min((W-130)/width,150/depth), H=opts.height||Math.max(150,depth*s+86), cx=W/2-10, cy=(H-8)/2+(section.shape==='ibeam'?8:0);
     let svg=svgOpen(W,H,`${props.label}: dimensioned cross-section`,'bl-section');
     svg+=`<path d="${sectionPaths(section,cx,cy,s)}" class="bl-sec" fill-rule="evenodd"/>`;
-    svg+=line(cx-width/2*s-18,cy,cx+width/2*s+18,cy,'bl-na')+text(cx-width/2*s-20,cy+4,'NA','bl-tx-xs bl-tx-m','end');
+    svg+=line(cx-width/2*s-18,cy,cx+width/2*s+18,cy,'bl-na')+text(cx-width/2*s-20,cy+15,'NA','bl-tx-xs bl-tx-m','end');
     svg+=`<circle cx="${r1(cx)}" cy="${r1(cy)}" r="2.5" class="bl-ext"/>`;
     const top=cy-depth/2*s, bot=cy+depth/2*s, left=cx-width/2*s, right=cx+width/2*s;
     const f=v=>fmt(v,3);
@@ -4969,7 +5484,7 @@ const Lecture03BeamCases = Object.freeze({
     const bounds=svg.getBoundingClientRect();if(!bounds.width)return;
     const k=$('#beamLoadKind').value,a=Number($('#beamLoadA').value),b=Number($('#beamLoadB').value),station=k==='point'||k==='moment'?a:(a+b)/2;
     const vb=svg.getAttribute('viewBox').split(/\s+/).map(Number),L=+svg.dataset.length;
-    const beam=svg.querySelector('.bl-beam'),beamY=Number(beam?.getAttribute('y')||0)+6;
+    const beam=svg.querySelector('.bl-beam'),beamY=Number(beam?.getAttribute('y')||0)+Number(beam?.getAttribute('height')||12)/2;
     let anchor={left:bounds.left+(+svg.dataset.x0+(+svg.dataset.x1-+svg.dataset.x0)*Math.max(0,Math.min(L,station||0))/L)/vb[2]*bounds.width,
       top:bounds.top+beamY/vb[3]*bounds.height};anchor.right=anchor.left;anchor.bottom=anchor.top;
     const circle=st.editorLoad!==null&&svg.querySelector(`[data-load-handle="${st.editorLoad}"] circle`);if(circle)anchor=circle.getBoundingClientRect();
@@ -5179,6 +5694,7 @@ const Lecture03BeamCases = Object.freeze({
     $$('[data-export], [data-png], [data-svg]',host).forEach(b=>{b.disabled=stale||!st.solved;});
     for(const id of ['#beamExportStatus','#beamDiagExportStatus']) $(id).textContent=stale&&st.solved?'Exports are disabled until the current inputs are solved.':$(id).dataset.msg||'';
     if(window.BeamStrengthUI)window.BeamStrengthUI.refresh();
+    if(window.BeamWorkbench)window.BeamWorkbench.update();
   }
 
   function message(text){st.message=text;$('#beamStatus').textContent=text;}
@@ -5295,7 +5811,7 @@ const Lecture03BeamCases = Object.freeze({
     }
     const sw=current&&r&&r.selfWeight.enabled?{q:r.selfWeight.q}:(!current&&model.selfWeight?{q:SEC.selfWeightLine(SEC.properties(model.section),model.density,B.GRAVITY)}:null);
     pic.innerHTML=D.beamSchematic(model,{width:width(pic)-2,result:current?r:null,showDeflection:current&&st.showDeflection,
-      cut:cutTab()&&current?{x:st.cut.x}:null,ghost,selfWeight:sw,interactive:true,loadPreview:st.graphicPreview,loadScale:$('#beamLoadScale').value,
+      cut:cutTab()&&current?{x:st.cut.x}:null,ghost,selfWeight:sw,interactive:true,stage:true,loadPreview:st.graphicPreview,loadScale:$('#beamLoadScale').value,
       label:`Physical beam with supports and applied loads${current?'':' (edited inputs, not solved yet)'}`});
     decorateSelection();positionBeamEditor();
     if(st.placing) pic.dataset.placing=st.placing; else delete pic.dataset.placing;
@@ -5308,6 +5824,7 @@ const Lecture03BeamCases = Object.freeze({
     const sup=model.supports, left=(sup.find(s=>s.x===0)||{kind:'free'}).kind, right=(sup.find(s=>s.x===model.length)||{kind:'free'}).kind, interior=sup.filter(s=>s.x>0&&s.x<model.length).length;
     $('#beamModelTitle').title=`${left} / ${right}${interior?` + ${interior} interior supports`:''}`;
     if(window.BeamStrengthUI)window.BeamStrengthUI.updatePicture();
+    if(window.BeamWorkbench)window.BeamWorkbench.update();
   }
 
   function svgX(evt) {
@@ -6457,14 +6974,14 @@ const Lecture03BeamCases = Object.freeze({
  $('#beamKpis').after(panel);let latest=null,lastResult=null,lastKey='',timer=0,stationX=null,stationSide='right';
  const inspector=document.createElement('section');inspector.className='bl-box bl-strength-inspector';inspector.id='beamStrengthInspector';inspector.innerHTML='<h3>Inspect strength on the beam</h3><p class="bl-help">Beam colours: green = within entered criteria; amber = required margin unproven / model warning; red = material limit reached; grey = not checked. Click the beam body to inspect a station. Colours summarize each section, not individual fibres. Placement and item-selection tools keep their normal behaviour.</p><div class="bl-row"><label>Station x (mm) <input id="strengthStationX" type="number" min="0" step="any" style="width:110px"></label><label>At a jump <select id="strengthStationSide" class="bl-select"><option value="right">Right limit x⁺</option><option value="left">Left limit x⁻</option></select></label></div><div id="strengthStationResult" role="status" aria-live="polite"></div>';$('#beamLoadEditor').after(inspector);
  function stationReadout(){const target=$('#strengthStationResult');if(!latest){target.textContent='NOT CHECKED — solve current inputs and enter valid material limits.';return;}if(stationX===null){target.textContent='Choose a station on the beam, or enter x above.';return;}const r=window.BeamLab.state().solved.result;stationX=Math.max(0,Math.min(r.input.length,stationX));$('#strengthStationX').value=Number(stationX.toPrecision(10));$('#strengthStationX').max=r.input.length;$('#strengthStationSide').value=stationSide;const a=BeamStrength.evaluate(r,latest.config,{x:stationX,side:stationSide}),c=a.selected;if(c.outside){target.textContent=`x=${fmt(c.x)} mm · ${c.side} limit is outside the beam. No material stress or FoS is checked here. Select the inward limit to inspect the material.`;return;}target.innerHTML=`<p style="border-left:5px solid ${colors[c.status]};padding-left:10px"><b>x=${fmt(c.x)} mm · ${c.side} limit · ${labels[c.status]}</b><br>Most utilized evaluated depth: z=${fmt(c.z)} mm from mid-depth · material ${c.layer+1}. σ=${fmt(c.sigma)} MPa; τ=${fmt(c.tau)} MPa at that same point.<br>Section FoS (evaluated depth samples): <b>${c.fos===null?'NOT CHECKED — incomplete material data':fmt(c.fos)}</b>. V=${fmt(c.V)} N; M=${fmt(c.M)} N·mm.</p><p class="bl-help">This is the selected cross-section, with the governing evaluated fibre reported. The global interval map uses conservative bounds, so its colour can be more cautious. At a support, point force, couple or hinge, compare both limits; no finite distance separates x⁻ and x⁺.${a.missing.length?' Missing: '+esc(a.missing.join('; '))+'. Stresses shown without a complete strength assessment.':''}</p>`;}
- function decorateBeam(){const svg=$('#beamPicture svg');if(!svg)return;svg.querySelector('[data-strength-overlay]')?.remove();const body=svg.querySelector('rect.bl-beam');if(!body)return;const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');g.dataset.strengthOverlay='1';g.style.pointerEvents='none';const x0=+svg.dataset.x0,x1=+svg.dataset.x1,L=+svg.dataset.length,y=+body.getAttribute('y'),h=+body.getAttribute('height'),X=x=>x0+(x1-x0)*x/L;const shape=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);g.append(e);return e;};for(const c of latest?latest.cells:[{a:0,b:L,status:'unchecked'}])shape('rect',{x:X(c.a),y:y+1,width:Math.max(.1,X(c.b)-X(c.a)+.1),height:h-2,fill:colors[c.status]});if(latest?.critical&&latest.maxRatio>0){const x=X(latest.critical.x),mark=shape('path',{d:`M${x-5} ${y-8}L${x+5} ${y-8}L${x} ${y-1}Z`,fill:colors.exceeded,stroke:'currentColor','stroke-width':1,'data-strength-critical':'1'});const title=document.createElementNS(ns,'title');title.textContent=`Critical evaluated x=${fmt(latest.critical.x)} mm`;mark.append(title);shape('text',{x:Math.max(x0+40,Math.min(x1-40,x)),y:y+35,'text-anchor':'middle',fill:'currentColor',style:'font-size:11px'}).textContent=`Critical x=${fmt(latest.critical.x)}`;}if(latest&&stationX!==null)shape('path',{d:`M${X(stationX)} ${y-5}v${h+10}`,stroke:'#0078cf','stroke-width':3,'data-strength-station':'1'});body.after(g);}
+ function decorateBeam(){const svg=$('#beamPicture svg');if(!svg)return;svg.querySelectorAll('[data-strength-overlay],[data-strength-marks]').forEach(e=>e.remove());const body=svg.querySelector('rect.bl-beam');if(!body)return;const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');g.dataset.strengthOverlay='1';g.style.pointerEvents='none';const marks=document.createElementNS(ns,'g');marks.dataset.strengthMarks='1';marks.style.pointerEvents='none';const x0=+svg.dataset.x0,x1=+svg.dataset.x1,L=+svg.dataset.length,y=+body.getAttribute('y'),h=+body.getAttribute('height'),X=x=>x0+(x1-x0)*x/L;const shape=(tag,attrs)=>{const e=document.createElementNS(ns,tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,v);(tag==='rect'?g:marks).append(e);return e;};for(const c of latest?latest.cells:[{a:0,b:L,status:'unchecked'}])shape('rect',{x:X(c.a),y:y+1,width:Math.max(.1,X(c.b)-X(c.a)+.1),height:h-2,fill:colors[c.status]});if(latest?.critical&&latest.maxRatio>0){const x=X(latest.critical.x),mark=shape('path',{d:`M${x-5} ${y-8}L${x+5} ${y-8}L${x} ${y-1}Z`,fill:colors.exceeded,stroke:'currentColor','stroke-width':1,'data-strength-critical':'1'});const title=document.createElementNS(ns,'title');title.textContent=`Critical evaluated x=${fmt(latest.critical.x)} mm`;mark.append(title);shape('text',{x:Math.max(x0+72,Math.min(x1-72,x)),y:y+h+23,'text-anchor':'middle',fill:'currentColor',style:'font-size:11px'}).textContent=`Critical x=${fmt(latest.critical.x)}`;}if(latest&&stationX!==null)shape('path',{d:`M${X(stationX)} ${y-5}v${h+10}`,stroke:'#0078cf','stroke-width':3,'data-strength-station':'1'});body.after(g);const top=svg.querySelector('.bl-cutline');if(top)top.before(marks);else svg.append(marks);}
  const mohrPanel=document.createElement('section');mohrPanel.className='bl-box bl-strength';mohrPanel.id='beamMohr';mohrPanel.innerHTML='<h3>Mohr’s circle · selected section and depth</h3><p class="bl-help">Uses the x station and left/right limit selected on the beam above. Choose one depth z; all stresses in this circle belong to that same material point. x runs along the beam; z is positive upward from geometric mid-depth.</p><div class="bl-row"><label>Depth z (mm) <input id="mohrDepth" type="number" step="any" value="0" style="width:100px"></label><label>At a material interface <select id="mohrDepthSide" class="bl-select"><option value="1">Upper side z⁺</option><option value="-1">Lower side z⁻</option></select></label><button id="mohrGoverning" class="bl-btn bl-btn-sm" type="button">Use section’s governing evaluated depth</button></div><div id="beamMohrResult" role="status" aria-live="polite"></div>';$('#beamCharts').before(mohrPanel);
  function renderMohr(){const out=$('#beamMohrResult');if(!latest){out.innerHTML='<p>NOT CHECKED — solve the current beam before displaying stresses.</p>';return;}const st=window.BeamLab.state(),r=st.solved.result,x=stationX??st.cut.x,side=stationX===null?st.cut.limit:stationSide,zText=$('#mohrDepth').value.trim(),z=Number(zText);try{if((x===0&&side==='left')||(x===r.input.length&&side==='right'))throw Error('Selected limit is outside the beam; choose the inward limit.');if(!zText)throw Error('Enter a depth within the section.');const c=BeamStrength.evaluate(r,latest.config,{x,side:side==='left'?'left':'right',z,depthSide:Number($('#mohrDepthSide').value)}).selected,m=BeamStrength.mohr(c.sigma,0,-c.tau),R=m.radius,s=R>0?110/R:1,X=v=>360+(v-m.center)*s,Y=v=>155-v*s;const dot=(sx,tau,label,color)=>`<circle cx="${X(sx)}" cy="${Y(tau)}" r="5" fill="${color}"/><text x="${X(sx)+9}" y="${Y(tau)-9}" fill="${color}" style="font-size:13px">${label}</text>`;out.innerHTML=`<p><b>x=${fmt(c.x)} mm (${c.side} limit), z=${fmt(z)} mm · material ${c.layer+1}</b></p><svg viewBox="0 0 760 310" role="img" aria-label="Mohr circle of plane stress at the selected beam station and depth; all stresses in MPa" style="width:100%;max-width:760px"><g stroke="currentColor" fill="none" stroke-width="1"><path d="M180 155H560M${X(0)} 20V285" opacity=".5"/><circle cx="360" cy="155" r="${R>0?110:0}" stroke="#237cc0" stroke-width="2"/><path d="M${X(m.sigmaX)} ${Y(m.tauXZ)}L${X(m.sigmaZ)} ${Y(-m.tauXZ)}" stroke="#b17918"/><circle cx="360" cy="155" r="3" fill="currentColor"/></g><g fill="currentColor" font-family="system-ui" style="font-size:13px"><text x="565" y="160">σ (MPa)</text><text x="${X(0)+9}" y="24">τ (MPa), + up</text><text x="348" y="177">C</text>${dot(m.sigmaX,m.tauXZ,'X','#b53570')}${dot(m.sigmaZ,-m.tauXZ,'Z','#16815c')}<text x="250" y="300" text-anchor="middle">σ₂=${fmt(m.sigma2)}</text><text x="470" y="300" text-anchor="middle">σ₁=${fmt(m.sigma1)}</text></g></svg><dl class="bl-props"><dt>σx · longitudinal normal stress</dt><dd>${fmt(m.sigmaX)} MPa</dd><dt>σz · transverse normal stress (plane-stress assumption)</dt><dd>0 MPa</dd><dt>τxz · signed shear on the +x face toward +z</dt><dd>${fmt(m.tauXZ)} MPa</dd><dt>Principal stress σ₁</dt><dd>${fmt(m.sigma1)} MPa</dd><dt>Principal stress σ₂ (in plane)</dt><dd>${fmt(m.sigma2)} MPa</dd><dt>Out-of-plane principal stress</dt><dd>0 MPa (lies between σ₁ and σ₂ in this beam model)</dd><dt>Circle centre C=(σx+σz)/2</dt><dd>${fmt(m.center)} MPa</dd><dt>Maximum in-plane shear R</dt><dd>${fmt(m.tauMax)} MPa</dd><dt>Principal direction θ₁ · +x toward +z</dt><dd>${m.thetaDeg===null?'Indeterminate: equal principal stresses':fmt(m.thetaDeg)+'° (modulo 180°)'}</dd><dt>von Mises equivalent at this point</dt><dd>${fmt(m.vm)} MPa</dd><dt>Point FoS · entered criterion</dt><dd>${c.fos===null?'NOT CHECKED — incomplete limits':fmt(c.fos)}</dd></dl><p class="bl-help">X=(σx,τxz), Z=(σz,−τxz). σx=−M(z−zNA)Eᵢ/(EI transformed); τxz=−VQ/(Ib), because positive V acts downward on the +x cut face while +z is upward. R=√[((σx−σz)/2)²+τxz²]; σ₁,₂=C±R. θ₁=½ atan2(2τxz,σx−σz). Physical rotation θ corresponds to a −2θ rotation on this τ-up diagram. For zero stress the circle collapses to a point. No material strength is needed to calculate the circle.</p><p class="bl-help">Nominal beam-theory plane stress only; no support/contact concentration, transverse normal stress, torsional shear or local shell stress is resolved. Hollow-section shear remains width-averaged. At layer interfaces choose the upper/lower side; stresses may differ. The circle is a stress transformation, not itself a fracture criterion.${latest.modelWarning?' '+esc(latest.modelWarning):''}</p>`;}catch(e){out.innerHTML=`<p class="bl-err">NOT CHECKED — ${esc(e.message)}</p>`;}}
  $('#mohrDepth').addEventListener('input',renderMohr);$('#mohrDepth').addEventListener('change',renderMohr);$('#mohrDepthSide').addEventListener('change',renderMohr);$('#mohrGoverning').onclick=()=>{if(!latest)return;const st=window.BeamLab.state(),c=BeamStrength.evaluate(st.solved.result,latest.config,{x:stationX??st.cut.x,side:stationSide}).selected;$('#mohrDepth').value=c.z;$('#mohrDepthSide').value=c.layer===1?'1':'-1';renderMohr();};
  const shearSignNote=document.createElement('p');shearSignNote.className='bl-help';shearSignNote.textContent='Shear τ in this section readout follows the app’s internal V sign. Mohr’s circle uses tensor shear τxz = −τ for z positive upward. Normal stress σ is tension-positive in both views.';inspector.append(shearSignNote);
  function updatePicture(){decorateBeam();stationReadout();renderMohr();}
  $('#strengthStationX').addEventListener('change',()=>{const value=$('#strengthStationX').value.trim(),x=Number(value);if(!value||!Number.isFinite(x)||x<0||x>window.BeamLab.state().model.length){$('#strengthStationResult').textContent='Enter a station within the beam span.';return;}stationX=x;updatePicture();});$('#strengthStationSide').addEventListener('change',()=>{stationSide=$('#strengthStationSide').value;updatePicture();});
- $('#beamPicture').addEventListener('click',e=>{const st=window.BeamLab.state();if(!latest||st.placing||st.drag||e.target.closest('[data-support-index],[data-hinge-index],[data-load-handle],[data-cut-handle]'))return;const svg=e.target.closest('svg'),body=svg?.querySelector('rect.bl-beam');if(!body)return;const box=svg.getBoundingClientRect(),W=+svg.dataset.w,H=svg.viewBox?.baseVal?.height||+svg.getAttribute('height'),u=(e.clientX-box.left)*W/box.width,v=(e.clientY-box.top)*H/box.height,y=+body.getAttribute('y');if(v<y-5||v>y+17||u<+svg.dataset.x0-2||u>+svg.dataset.x1+2)return;const L=+svg.dataset.length;stationX=Math.max(0,Math.min(L,(u-svg.dataset.x0)/(svg.dataset.x1-svg.dataset.x0)*L));for(const x of st.solved.result.nodes)if(Math.abs(x-stationX)<L*5/(svg.dataset.x1-svg.dataset.x0)){stationX=x;break;}stationSide=stationX===L?'left':'right';updatePicture();});
+ $('#beamPicture').addEventListener('click',e=>{const st=window.BeamLab.state();if(!latest||st.placing||st.drag||e.target.closest('[data-support-index],[data-hinge-index],[data-load-handle],[data-cut-handle]'))return;const svg=e.target.closest('svg'),body=svg?.querySelector('rect.bl-beam');if(!body)return;const box=svg.getBoundingClientRect(),W=+svg.dataset.w,H=svg.viewBox?.baseVal?.height||+svg.getAttribute('height'),u=(e.clientX-box.left)*W/box.width,v=(e.clientY-box.top)*H/box.height,y=+body.getAttribute('y');if(v<y-5||v>y+(+body.getAttribute('height'))+5||u<+svg.dataset.x0-2||u>+svg.dataset.x1+2)return;const L=+svg.dataset.length;stationX=Math.max(0,Math.min(L,(u-svg.dataset.x0)/(svg.dataset.x1-svg.dataset.x0)*L));for(const x of st.solved.result.nodes)if(Math.abs(x-stationX)<L*5/(svg.dataset.x1-svg.dataset.x0)){stationX=x;break;}stationSide=stationX===L?'left':'right';updatePicture();});
  for(const input of panel.querySelectorAll('input[type="number"]')){const wrap=document.createElement('span');wrap.className='bl-input';input.before(wrap);wrap.append(input);const unit=document.createElement('span');unit.className='bl-unit';unit.textContent=input.id==='strengthRequired'?'ratio':input.id==='strengthDeflection'?'mm':'MPa';wrap.append(unit);}
  const read=id=>{const s=$(id).value.trim();if(!s)return null;const n=Number(s);if(!Number.isFinite(n))throw Error('Strength entries must be finite numbers.');return n;};
  function config(){const layered=window.BeamLab.state().model.section.shape==='layered';return BeamStrength.normalize({criterion:$('#strengthCriterion').value,requiredFos:read('#strengthRequired'),deflectionLimit:read('#strengthDeflection'),layers:[0,1].map(i=>Object.fromEntries(['yield','tension','compression','shear'].map(k=>[k,i===1&&!layered?null:read(`#strength${i}_${k}`)])))});}
@@ -6503,6 +7020,164 @@ const Lecture03BeamCases = Object.freeze({
  $('#strengthStationX').addEventListener('input',()=>{const text=$('#strengthStationX').value.trim(),x=Number(text);if(text&&Number.isFinite(x)&&x>=0&&x<=window.BeamLab.state().model.length){stationX=x;updatePicture();}else $('#strengthStationResult').textContent='Enter a station within the beam span.';});
  function inspectAt(x){if(!latest)return;const r=window.BeamLab.state().solved.result,L=r.input.length;stationX=Math.max(0,Math.min(L,x));for(const t of r.nodes)if(Math.abs(t-stationX)<L*1e-3){stationX=t;break;}stationSide=stationX===L?'left':'right';updatePicture();}
  window.BeamStrengthUI={refresh,updatePicture,inspectAt,exportConfig,importConfig,assessment:()=>latest,reportHTML:()=>{refresh();return latest?`<section><h2>Nominal strength screening</h2>${reportBody(latest,window.BeamLab.state().solved.result)}<pre style="white-space:pre-wrap;overflow-wrap:anywhere">Inputs: ${esc(JSON.stringify(latest.config,null,2))}</pre><p>Not a fracture prediction. Buckling, joints, adhesive/interface failure, cracks and manufacturing defects are not checked.</p></section>`:'<section><h2>Strength: NOT CHECKED</h2><p>Current model/strength inputs are not assessable.</p></section>';}};refresh();
+})();
+</script>
+<script id="beamWorkbench">
+/* Beam workbench 1.1: ribbon, model outline and viewport of the Beam Lab.
+   It moves existing controls of foundations_ui.js to new places and shows values that the page already holds.
+   The only numbers made here are the two ends of the stress legend: the extreme fibres at the largest |M| of each sign. */
+(() => {
+  'use strict';
+  const host = document.querySelector('#foundations');
+  if (!host || !window.BeamLab || host.querySelector('.bl-ribbon')) return;
+  const $ = s => host.querySelector(s), SEC = BeamSections;
+  const make = (tag, cls, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const num = (v, k = 4) => String(Number(Number(v).toPrecision(k)));
+  const plural = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`;
+
+  // Inline engineering icons: thin outline, tinted faces, solid arrow heads.
+  const T = 'fill="currentColor" fill-opacity=".2"', S = 'fill="currentColor" stroke="none"', bar = `<path d="M3 18.500h18v3H3Z" ${T}/>`;
+  const down = (x, a, b = 16.5) => `<path d="M${x} ${a}V${b - 3}"/><path d="M${x} ${b}l-2.300-4.400h4.600Z" ${S}/>`;
+  const ART = {
+    pin: `<path d="m12 4-7 11.500h14Z" ${T}/><circle cx="12" cy="4" r="1.700" ${S}/><path d="M3 18.500h18M6 18.500l-2 3m7-3-2 3m7-3-2 3m7-3-2 3"/>`,
+    roller: `<path d="m12 3-6.500 10.500h13Z" ${T}/><circle cx="8.500" cy="16.500" r="2.200" ${T}/><circle cx="15.500" cy="16.500" r="2.200" ${T}/><path d="M3 21h18"/>`,
+    fixed: `<path d="M3.500 3H8v18H3.500Z" ${T}/><path d="M8 9.500h13v5H8Z" ${T}/><path d="m8 5-4 4m4 1-4 4m4 1-4 4"/>`,
+    hinge: `<path d="M2 10.500h6v3H2Zm14 0h6v3h-6Z" ${T}/><circle cx="12" cy="12" r="3.700" ${T}/><circle cx="12" cy="12" r="1" ${S}/>`,
+    point: `<path d="M12 2.500v9.500" stroke-width="2.400"/><path d="M12 17 7.800 10.500h8.400Z" ${S}/>${bar}`,
+    moment: `<path d="M6 16.500A7.600 7.600 0 1 1 17.600 16.900" stroke-width="2.200"/><path d="m15 20.500 6.200-3.300-5.900-4Z" ${S}/><circle cx="12" cy="11.500" r="1.500" ${S}/>`,
+    rectangle: `<path d="M4 4h16v9H4Z" ${T} stroke="none"/><path d="M4 4h16"/>${down(5, 4)}${down(12, 4)}${down(19, 4)}${bar}`,
+    triangle: `<path d="M3 14 20 3.500v10.500Z" ${T} stroke="none"/><path d="M3 14 20 3.500"/>${down(19, 4)}${down(12, 9)}${bar}`,
+    'triangle-root': `<path d="M21 14 4 3.500v10.500Z" ${T} stroke="none"/><path d="M21 14 4 3.500"/>${down(5, 4)}${down(12, 9)}${bar}`,
+    trapezoid: `<path d="M4 9 20 3.500V14H4Z" ${T} stroke="none"/><path d="M4 9 20 3.500"/>${down(5, 9)}${down(12, 6.4)}${down(19, 4)}${bar}`,
+    elliptic: `<path d="M4 14V3.500C12.500 3.500 19.500 7 20.500 14Z" ${T} stroke="none"/><path d="M4 3.500C12.500 3.500 19.500 7 20.500 14"/>${down(5, 4)}${down(12, 5.6)}${bar}`,
+    parabolic: `<path d="M4 3.500c2 6.500 8 10.500 17 10.500H4Z" ${T} stroke="none"/><path d="M4 3.500c2 6.500 8 10.500 17 10.500"/>${down(5, 5)}${down(12, 11.6)}${bar}`,
+    clear: `<path d="M6 8h12l-1 13H7Z" ${T}/><path d="M4 7.500h16M9.500 7V4h5v3M10 11v7m4-7v7"/>`,
+    remove: '<path d="m5.500 5.500 13 13m0-13-13 13" stroke-width="2.800"/>',
+    select: `<path d="m6 3 12.500 10-5.700.700 3.200 6.200-2.700 1.400-3.200-6.300L6 19Z" ${T}/>`,
+    undo: '<path d="M8.500 4.500 4 9l4.500 4.500M4.500 9H14a5.800 5.800 0 0 1 0 11.500h-3" stroke-width="2.200"/>',
+    redo: '<path d="M15.500 4.500 20 9l-4.500 4.500M19.500 9H10a5.800 5.800 0 0 0 0 11.500h3" stroke-width="2.200"/>',
+    open: `<path d="M3 19.500V5h6.500l2 2.500H19V11"/><path d="m3 19.500 3.500-8.500H22l-3.500 8.500Z" ${T}/>`,
+    save: `<path d="M4 4h13.500L20 6.500V20H4Z" ${T}/><path d="M8 4v5h7.500V4M7.500 20v-7h9v7"/>`,
+    solve: `<path d="m7 3.500 13 8.500-13 8.500Z" ${S}/>`,
+    geometry: `<path d="M3 9.500 6 6.500h15l-3 3Zm15 0 3-3v6l-3 3ZM3 9.500h15v6H3Z" ${T}/>`,
+    material: `<circle cx="12" cy="12" r="8.500" ${T}/><path d="M6 6a16 16 0 0 0 12 12M3.700 10.500a16 16 0 0 0 9.800 9.800M10.500 3.700a16 16 0 0 0 9.800 9.800"/>`,
+    section: `<path d="M5 4h14v4h-5v8h5v4H5v-4h5V8H5Z" ${T}/>`,
+    stability: `<path d="M12 3 20 6v6c0 5-3.500 7.700-8 9-4.500-1.300-8-4-8-9V6Z" ${T}/><path d="m8.500 12 2.700 2.700 4.600-5"/>`,
+    solution: `<path d="M3.500 4v16.500H21"/><path d="M6 17c3-11 6-11 8.500-5.500S19 14.500 21 7" stroke-width="2"/>`
+  };
+  const svg = kind => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ART[kind]}</svg>`;
+  function tool(button, kind, label, tone) {
+    button.className = 'bl-tool'; button.dataset.tone = tone; button.innerHTML = `${svg(kind)}<span>${label}</span>`;
+    return button;
+  }
+  const named = (box, name) => { if (typeof name === 'string') { const s = make('span', 'bl-rname'); s.textContent = name; name = s; } else name.classList.add('bl-rname'); box.append(name); return box; };
+  const pair = (...buttons) => { const e = make('div', 'bl-rpair'); e.append(...buttons); return e; };
+
+  const app = $('.bl-app'), model = $('.bl-model'), run = $('.bl-run'), picture = $('#beamPicture');
+  const file = $('.bl-file-tools'), place = $('[aria-label="Place on the beam"]'), loads = $('.bl-load-tools'), head = $('.bl-card-head');
+  const deflected = $('#beamShowDefl'), scale = $('#beamLoadScale').closest('label'), selected = $('#beamSelection'), selectedRow = selected.closest('.bl-row');
+
+  /* ribbon */
+  const ribbon = make('section', 'bl-card bl-ribbon'), groups = make('div', 'bl-rgroups'), edit = make('div', 'bl-toolbar bl-edit-tools'), analysis = make('div', 'bl-analysis', '<span class="bl-rname">Analysis</span>');
+  ribbon.setAttribute('aria-label', 'Tools and analysis'); edit.setAttribute('role', 'toolbar'); edit.setAttribute('aria-label', 'Edit the model');
+  const status = $('#beamFileStatus');
+  file.replaceChildren(pair(tool($('#beamOpenJson'), 'open', 'Open JSON', 'file'), tool($('#beamSaveJson'), 'save', 'Save JSON', 'neutral')));
+  named(file, 'Study file');
+  for (const [kind, label] of [['pin', 'Pin'], ['roller', 'Roller'], ['fixed', 'Fixed'], ['hinge', 'Hinge']]) tool($(`[data-place="${kind}"]`), kind, label, 'support');
+  tool($('#beamClearSupports'), 'clear', 'Clear all supports', 'support');
+  place.querySelector(':scope > span').className = 'sr-only';
+  named(place, $('#beamModelTitle'));
+  for (const [kind, label] of [['point', 'Point force'], ['moment', 'Couple'], ['rectangle', 'Uniform'], ['triangle', 'Triangle →'], ['triangle-root', 'Triangle ←'], ['trapezoid', 'Trapezoid'], ['elliptic', 'Elliptic'], ['parabolic', 'Parabolic']]) tool($(`[data-place="load:${kind}"]`), kind, label, 'load');
+  tool($('#beamClearPicture'), 'clear', 'Clear all loads', 'load');
+  edit.append(pair(tool($('#beamUndo'), 'undo', 'Undo', 'neutral'), tool($('#beamRedo'), 'redo', 'Redo', 'neutral')),
+    pair(tool($('#beamStopPlacing'), 'select', 'Cancel / select', 'neutral'), tool($('#beamDeleteSelected'), 'remove', 'Delete selected', 'danger')));
+  named(edit, 'Edit');
+  named(loads, loads.querySelector(':scope > span'));
+  groups.append(file, place, loads, edit); for (const g of groups.children) g.classList.add('bl-rgroup');
+  const hints = make('div', 'bl-hints'); hints.append($('.bl-start-guide > span'), $('.bl-intro'), status);
+  ribbon.append(groups, analysis); app.prepend(ribbon, hints);
+  $('#beamSolve').innerHTML = `${svg('solve')}<span>Solve</span>`;
+
+  /* Solve sits in the ribbon; on narrow windows it stays in the bar at the bottom, always in reach. */
+  const actions = $('.bl-run-actions'), auto = $('.bl-auto'), wide = window.matchMedia('(min-width: 1024px)');
+  const settle = () => { if (wide.matches) analysis.append(auto, actions); else run.append(actions, auto); analysis.hidden = !wide.matches; };
+  settle(); if (wide.addEventListener) wide.addEventListener('change', settle);
+
+  /* stage */
+  const stage = make('div', 'bl-stage'), tools = make('div', 'bl-stage-bar'), scene = make('div', 'bl-stage-view'), key = make('div', 'bl-legend'), foot = make('div', 'bl-stage-foot', '<span class="bl-stage-state"></span><span class="bl-stage-units">Units: mm, N, MPa</span>');
+  const views = make('div', 'bl-views', [['stress', 'Bending stress'], ['strength', 'Strength check'], ['material', 'Material']].map(([k, t]) => `<button type="button" data-view="${k}">${t}</button>`).join(''));
+  views.setAttribute('role', 'group'); views.setAttribute('aria-label', 'Colours of the beam');
+  picture.before($('#beamStatus'), stage); tools.append(views, deflected, scale); scene.append(key, picture); foot.lastElementChild.before(selected); stage.append(tools, scene, foot);
+  stage.after($('#beamKpis'), $('#beamPictureNote'), $('#beamGraphicHelp'));
+  deflected.className = ''; selectedRow.remove(); model.append($('#beamModelSub')); head.remove();
+  let view = 'stress', chosen = false;
+  function show(next) {
+    view = next; stage.dataset.beamView = view;
+    for (const b of views.children) b.setAttribute('aria-pressed', String(b.dataset.view === view));
+    update();
+  }
+  views.onclick = e => { const b = e.target.closest('[data-view]'); if (b) { chosen = true; show(b.dataset.view); } };
+  // Whoever enters a strength wants to see its colours; a view that was chosen by hand stays.
+  $('#beamStrength')?.addEventListener('change', e => { if (!chosen && view === 'stress' && e.target.matches('[data-strength-kind] input') && e.target.value) show('strength'); });
+
+  /* model outline */
+  const outline = make('section', 'bl-outline', '<h2>Outline</h2><ul>' + [['geometry', 'Geometry'], ['material', 'Material'], ['section', 'Cross-section'], ['supports', 'Supports', 'pin'], ['loads', 'Loads', 'point'], ['stability', 'Stability'], ['solution', 'Solution']]
+    .map(([k, t, icon = k]) => `<li data-row="${k}"><button type="button"><i aria-hidden="true"></i>${svg(icon)}<span>${t}</span><small></small></button></li>`).join('') + '</ul>');
+  outline.setAttribute('aria-label', 'Model outline'); run.after(outline);
+  const inputs = [...host.querySelectorAll('.bl-side > .bl-acc')];
+  const targets = { geometry: () => inputs[0], material: () => inputs[0], section: () => inputs[1], supports: () => inputs[2], loads: () => inputs[3], stability: () => $('#beamSupportStatus'), solution: () => $('.bl-results') };
+  outline.onclick = e => {
+    const row = e.target.closest('[data-row]'); if (!row) return;
+    const target = targets[row.dataset.row](), section = target.closest('details'); if (section) section.open = true;
+    target.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const focus = row.dataset.row === 'material' ? $('#beamGeometry [name="E"]') : target.querySelector('summary, [role="tab"][aria-selected="true"]'); if (focus) focus.focus({ preventScroll: true });
+  };
+
+  const text = s => { const e = $(s); return e ? e.value.trim() : ''; };
+  const title = (name, ...lines) => `<b>${name}</b>${lines.map(t => `<span>${t}</span>`).join('')}`, colours = rows => `<ul>${rows.map(([c, t]) => `<li style="--key:${c}">${t}</li>`).join('')}</ul>`;
+  /** Title block of the viewport with the colours in use. The scale is linear between the two extreme stresses. */
+  function legend(st, solved) {
+    if (view === 'material') {
+      const p = (() => { try { return SEC.properties(st.model.section); } catch (e) { return null; } })();
+      if (st.blankSetup || !p) return title('Material', 'Enter the material and the cross-section at the left.');
+      const E = v => `E ${esc(num(v))} MPa`;
+      return title('Material', esc(p.label)) + colours(p.shape === 'layered' ? [['#c9a86c', `Material 2, upper layer<br>${E(p.modulusRatio * st.model.E)}`], ['#a5aeb7', `Material 1, lower layer<br>${E(st.model.E)}`]] : [['#b8bfc6', E(st.model.E)]]);
+    }
+    if (view === 'strength') return title('Strength check', 'Longitudinal stress') + colours([['#19815c', 'within limits'], ['#bc7900', 'margin not shown'], ['#be3041', 'limit reached'], ['#748395', 'not checked']]);
+    if (!solved) return title('Bending stress σ', st.blankSetup ? 'Enter length, material, mesh and section at the left.' : st.model.supports.length ? 'The colours appear on the beam after Solve.' : 'Place supports and loads, then press Solve.');
+    const r = st.solved.result, p = SEC.properties(r.section), unit = SEC.stressProfile(p, 1, 3).map(q => q.sigma), M = [Math.min(...r.moment), Math.max(...r.moment)];
+    const ends = [Math.min(...unit), Math.max(...unit)].flatMap(s => M.map(m => s * m)), low = Math.min(0, ...ends), high = Math.max(0, ...ends), most = Math.max(-low, high);
+    if (!(most > 0)) return title('Bending stress σ', 'Unit: MPa', 'No bending stress: the beam carries no load.');
+    const decimals = 3 - Math.floor(Math.log10(most)), write = v => (v < 0 ? '−' : '') + (decimals > 6 || decimals < -1 ? Math.abs(v).toExponential(2) : Math.abs(v).toFixed(Math.max(0, decimals)));
+    const at = v => 100 * (v - low) / (high - low), mix = (c, t) => `color-mix(in srgb, ${c} ${(100 * t).toFixed(1)}%, #cdd2d7)`;
+    const tick = (v, t = '') => `<li style="--p:${at(v).toFixed(2)}%">${v === 0 ? '0' : write(v)}${t}</li>`, end = (v, a, b) => `<li style="--p:${at(v).toFixed(2)}%"><b>${v === 0 ? '0' : write(v)} ${a}</b><small>${b}</small></li>`;
+    return title('Bending stress σ', 'Unit: MPa', 'Last solved model') + `<div class="bl-scale" style="--ramp:${mix('#265eb8', -low / most)} 0%,#cdd2d7 ${at(0).toFixed(2)}%,${mix('#c4303e', high / most)} 100%"><i></i><ol>${end(high, 'Max', 'tension')}${high > 0 && low < 0 ? tick(high / 2) + tick(0) + tick(low / 2) : ''}${end(low, 'Min', 'compr.')}</ol></div>`;
+  }
+  function update() {
+    const st = window.BeamLab.state(), chip = $('#beamChip').classList, solved = chip.contains('ok') && !!st.solved, bad = chip.contains('bad');
+    const L = text('#beamGeometry [name="length"]'), E = text('#beamGeometry [name="E"]'), density = text('#beamGeometry [name="density"]'), mesh = text('#beamGeometry [name="elements"]');
+    const m = st.model, badge = $('#beamSectionBadge').textContent, held = m.supports.length, stability = $('#beamSupportStatus').classList, q = m.loads.length, own = $('#beamSelfWeight').checked;
+    let section = badge; try { if (badge) section = SEC.describe(m.section).replace(/ \(b × h\)| \(B × H\)/, ''); } catch (e) { /* the badge is enough */ }
+    const rows = {
+      geometry: [L && mesh ? 'ok' : 'todo', L ? `${L} mm${mesh ? ` · ${mesh} elements` : ''}` : 'enter the length'],
+      material: [E && density ? 'ok' : 'todo', E ? `E ${E} MPa` : 'enter E and density'],
+      section: [badge ? 'ok' : 'todo', section || 'choose a shape'],
+      supports: [held ? 'ok' : 'todo', [held > 2 ? plural(held, 'support') : m.supports.map(s => s.kind).join(' · '), m.hinges.length ? plural(m.hinges.length, 'hinge') : ''].filter(Boolean).join(' · ') || 'none'],
+      loads: [q || own ? 'ok' : 'info', [q ? plural(q, 'load') : '', own ? 'self-weight' : ''].filter(Boolean).join(' · ') || 'none'],
+      stability: stability.contains('ok') ? ['ok', 'stable'] : stability.contains('bad') ? ['bad', 'see message'] : ['info', 'waiting for supports'],
+      solution: solved ? ['ok', `max |v| ${num(st.solved.result.maxima.deflection)} mm`] : bad ? ['bad', 'not solved'] : ['run', st.solved ? 'inputs changed' : 'not solved']
+    };
+    for (const [key, [state, note]] of Object.entries(rows)) {
+      const row = outline.querySelector(`[data-row="${key}"]`), small = row.querySelector('small');
+      row.dataset.state = state; small.textContent = note; small.title = note;
+    }
+    const flag = foot.querySelector('.bl-stage-state'); flag.dataset.state = solved ? 'solved' : bad ? 'bad' : 'open'; flag.textContent = solved ? 'Solved' : 'Not solved';
+    key.innerHTML = legend(st, solved);
+  }
+  window.BeamWorkbench = { update, view: show };
+  show(view);
+  window.dispatchEvent(new Event('resize'));
 })();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -12949,8 +13624,9 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
 
 </script>
 <script id="wingStudio">
-/* Wing studio 1.0: the look of the 3-D wing view.
-   Printed-plastic materials, studio light, a soft floor shadow, solid load arrows and one colour ramp for the results.
+/* Wing studio 2.0: the look of the 3-D wing view.
+   Plain CAD shading: grey bodies with thin dark edges, even light, a faint shadow below, solid load arrows,
+   one colour ramp for the results.
    Display only. It reads the finished model; it never changes a solver input, a result or an exported geometry.
    The renderer keeps its plain (linear) output: only the lit materials below convert to screen colours themselves,
    so result colours, legends, lines and markers reach the screen exactly as the page defines them. */
@@ -12961,7 +13637,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
 
   // ---- colours -------------------------------------------------------------------------------------------------
   // One ramp for every result. Signed results put zero on the middle stop; the others use the full ramp from min to max.
-  const STOPS = [[0, '#1d4f9f'], [0.25, '#78b3de'], [0.5, '#f7efda'], [0.75, '#f2a03d'], [1, '#c22d1b']];
+  const STOPS = [[0, '#1f4fa3'], [0.25, '#6faedb'], [0.5, '#f2e7c4'], [0.75, '#ee9a35'], [1, '#bf2b1c']];
   const RGB = STOPS.map(([p, h]) => [p, [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)]);
   function ramp(d) {
     d = Math.min(1, Math.max(0, d));
@@ -12981,57 +13657,88 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
   const lin = (hex) => new T.Color(hex).convertSRGBToLinear();
 
   // ---- lit materials -------------------------------------------------------------------------------------------
-  // shininess 60 = carbon rods, 40 = spars, 28 = printed skin and sleeves (fine layer lines), 18 = cut plates
-  function surface(def, shell, layer) {
-    const s = def.shininess || 0, layers = s === 28, rod = s >= 60, skin = (layers && def.opacity === 1) || (s === 18 && def.color === shell);
-    const v = { layers, skin, joints: layers && skin, glass: layers || skin, rough: rod ? 0.3 : s === 40 ? 0.42 : 0.5, metal: rod ? 0.4 : 0, lift: s === 40 ? 0.26 : s === 18 && !skin ? 0.2 : 0 };
+  // shininess 60 = carbon rods, 28 = printed skin and sleeves; a skin or sleeve that the page makes transparent turns to glass
+  function surface(def, shell) {
+    const s = def.shininess || 0, skin = (s === 28 && def.opacity === 1) || (s === 18 && def.color === shell);
+    const v = { skin, glass: s === 28 || skin, rough: s >= 60 ? 0.38 : 0.55 };
     const m = new T.MeshStandardMaterial({ color: def.vertexColors ? 0xffffff : lin(def.color), vertexColors: !!def.vertexColors, side: T.DoubleSide, roughness: v.rough, metalness: 0,
       clippingPlanes: def.clippingPlanes || [], transparent: !!def.transparent, opacity: def.opacity === undefined ? 1 : def.opacity });
-    m.onBeforeCompile = (sh) => finish(sh, v, layer);
+    m.onBeforeCompile = (sh) => finish(sh, v);
     m.customProgramCacheKey = () => 'wing-studio ' + JSON.stringify(v);
     return m;
   }
-  // Studio light without any picture look-up: sky, floor and four soft boxes as smooth functions of direction (x span, y up, z aft).
+  // Even light from above and two soft sides, as smooth functions of direction (x span, y up, z aft); no picture look-up.
   const LIGHT = `
     vec3 wsSky(vec3 n){ float u=0.5+0.5*n.y, a=max(0.0,dot(n,vec3(0.72,0.30,0.62))), b=max(0.0,dot(n,vec3(-0.79,0.36,-0.49)));
-      return mix(vec3(0.09,0.14,0.21),vec3(0.20,0.25,0.31),u*u*(3.0-2.0*u))+vec3(0.20,0.24,0.29)*a*a+vec3(0.12,0.17,0.24)*b*b; }
-    vec3 wsGloss(vec3 r,float k){ return vec3(1.05,1.02,0.97)*exp(5.0*k*(dot(r,vec3(-0.17,0.97,-0.17))-1.0))+vec3(2.5,2.9,3.4)*exp(9.0*k*(dot(r,vec3(-0.79,0.36,-0.49))-1.0))
-      +vec3(2.4,2.1,1.7)*exp(9.0*k*(dot(r,vec3(0.58,0.25,-0.77))-1.0))+vec3(0.6,0.7,0.8)*exp(5.0*k*(dot(r,vec3(0.72,0.30,0.62))-1.0))+vec3(0.06,0.09,0.13); }
+      return vec3(mix(0.34,0.68,u*u*(3.0-2.0*u))+0.11*a*a+0.08*b*b); }
+    vec3 wsGloss(vec3 r,float k){ return vec3(1.1*exp(5.0*k*(dot(r,vec3(-0.17,0.97,-0.17))-1.0))+0.9*exp(9.0*k*(dot(r,vec3(-0.79,0.36,-0.49))-1.0))+0.3); }
   `;
-  function finish(sh, v, layer) {
-    const L = v.layers, J = v.joints, put = (text, chunk, code) => text.replace(`#include <${chunk}>`, code);
-    if (L) sh.uniforms.wsLayer = layer;
-    sh.vertexShader = (L ? 'attribute float span; varying float vSpan; varying vec3 vSpanDir;\n' : '') + (J ? 'attribute float joint; varying float vJoint;\n' : '') + sh.vertexShader;
-    if (L) sh.vertexShader = put(sh.vertexShader, 'begin_vertex', '#include <begin_vertex>\nvSpan=span; vSpanDir=normalMatrix*vec3(1.0,0.0,0.0);' + (J ? ' vJoint=joint;' : ''));
+  function finish(sh, v) {
+    const put = (text, chunk, code) => text.replace(`#include <${chunk}>`, code);
     let f = sh.fragmentShader;
     // the page writes screen colours into the vertices; light needs linear ones
     f = put(f, 'color_fragment', '#ifdef USE_COLOR\ndiffuseColor.rgb*=sRGBToLinear(vec4(vColor.rgb,1.0)).rgb;\n#endif');
-    f = put(f, 'normal_fragment_maps', (L ? `
-      float wsTurn=6.2831853*vSpan/wsLayer.x, wsWave=mix(cos(wsTurn),cos(0.5*wsTurn),wsLayer.y)*(1.0-smoothstep(0.2,0.45,fwidth(vSpan)/wsLayer.x));
-      normal=normalize(normal+normalize(vSpanDir)*0.07*wsWave);` : '') + (J ? `
-      diffuseColor.rgb*=1.0-0.62*(1.0-smoothstep(0.0,1.0,(vJoint-0.12)/max(fwidth(vJoint),1e-4)));` : '') + `
+    f = put(f, 'normal_fragment_maps', `
       float wsFace=abs(dot(normal,normalize(vViewPosition)));` + (v.glass ? `
-      if(opacity<0.9){${v.skin ? 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.40,0.60,0.80),0.75);' : ''}diffuseColor.a=mix(0.06,0.62,pow(1.0-wsFace,2.6));}` : ''));
+      if(opacity<0.9){${v.skin ? 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.26,0.37,0.49),0.7);' : ''}diffuseColor.a=mix(0.13,0.55,pow(1.0-wsFace,2.4));}` : ''));
     f = put(f, 'lights_fragment_end', `{
-      vec3 n=inverseTransformDirection(normal,viewMatrix), d=inverseTransformDirection(geometry.viewDir,viewMatrix), f0=mix(vec3(0.04),diffuseColor.rgb,${v.metal.toFixed(2)});
+      vec3 n=inverseTransformDirection(normal,viewMatrix), d=inverseTransformDirection(geometry.viewDir,viewMatrix);
       reflectedLight.indirectDiffuse+=wsSky(n)*diffuseColor.rgb;
-      reflectedLight.indirectSpecular+=wsGloss(reflect(-d,n),${(0.25 / (v.rough * v.rough)).toFixed(2)})*(f0+(${(1 - v.rough).toFixed(2)}-0.04)*pow(1.0-wsFace,5.0)); }`);
-    f = put(f, 'tonemapping_fragment', (v.glass ? `
-      if(opacity<0.9)gl_FragColor.a=min(0.9,gl_FragColor.a+0.22*dot(reflectedLight.directSpecular+reflectedLight.indirectSpecular,vec3(0.3333)));` : '') + (v.lift ? `
-      gl_FragColor.rgb+=${v.lift.toFixed(2)}*diffuseColor.rgb;` : '') + `
+      reflectedLight.indirectSpecular+=wsGloss(reflect(-d,n),${(0.25 / (v.rough * v.rough)).toFixed(2)})*(0.04+0.12*pow(1.0-wsFace,5.0)); }`);
+    // faces that turn away from the viewer get a little darker: the outline of a body stays clear on the light ground
+    f = put(f, 'tonemapping_fragment', `
+      gl_FragColor.rgb*=mix(0.62,1.0,smoothstep(0.0,0.32,wsFace));
       gl_FragColor.rgb=mix(gl_FragColor.rgb,0.62+0.38*(1.0-exp(-(gl_FragColor.rgb-0.62)/0.38)),step(0.62,gl_FragColor.rgb));`);
     f = put(f, 'encodings_fragment', 'gl_FragColor=LinearTosRGB(gl_FragColor);');
-    sh.fragmentShader = (L ? 'uniform vec2 wsLayer; varying float vSpan; varying vec3 vSpanDir;\n' : '') + (J ? 'varying float vJoint;\n' : '') + LIGHT + f;
+    sh.fragmentShader = LIGHT + f;
   }
-  // Result colours stay the legend's colours on every part that faces the viewer; only the outline is darkened a little.
+  // Result colours stay the legend's colours on every part that faces the viewer; only the outline is darkened.
   const FIELD = {
     vertexHead: 'varying vec3 vWsN; varying vec3 vWsP;\n',
     vertexBody: '\nvWsN=normalMatrix*normal; vWsP=-(modelViewMatrix*vec4(transformed,1.0)).xyz;',
     fragmentHead: 'uniform vec3 wsMap; varying vec3 vWsN; varying vec3 vWsP;\n' + RAMP_GLSL,
-    edge: '\ndiffuseColor.rgb*=mix(0.80,1.0,smoothstep(0.0,0.20,abs(dot(normalize(vWsN),normalize(vWsP)))));'
+    edge: '\ndiffuseColor.rgb*=mix(0.72,1.0,smoothstep(0.0,0.26,abs(dot(normalize(vWsN),normalize(vWsP)))));'
   };
 
-  // ---- floor with a soft shadow of the drawn wing -----------------------------------------------------------------
+  // ---- thin dark edges, as in a CAD view ----------------------------------------------------------------------------
+  class EdgeLines extends T.LineSegments { raycast() {} }                       // drawn only, never picked
+  function sharp(mesh) {                                                        // pairs of vertex numbers of the part itself, so the edges follow every deformation
+    const u = mesh.userData, out = [];
+    if (u.nP) {                                                                 // swept part: both end loops and the corners of its section along the span
+      const { nP, nS, bx, bz } = u, last = (nS - 1) * nP, q = [];
+      for (const s of [0, last]) for (let p = 0; p < nP; p++) out.push(s + p, s + (p + 1) % nP);
+      const far = (a, b) => Math.hypot(bx[a] - bx[b], bz[a] - bz[b]) > 1e-6;
+      for (let p = 0; p < nP; p++) if (!q.length || far(p, q[q.length - 1])) q.push(p);
+      if (q.length > 1 && !far(q[0], q[q.length - 1])) q.pop();
+      q.forEach((p, i) => {
+        const a = q[(i + q.length - 1) % q.length], b = q[(i + 1) % q.length], x = bx[p] - bx[a], z = bz[p] - bz[a], X = bx[b] - bx[p], Z = bz[b] - bz[p];
+        if (x * X + z * Z < 0.64 * Math.hypot(x, z) * Math.hypot(X, Z)) for (let s = 0; s < nS - 1; s++) out.push(s * nP + p, (s + 1) * nP + p);
+      });
+      return out;
+    }
+    const a = u.rawPositions; if (!a) return out;                               // plate: edges where two faces meet at more than 60 degrees
+    const ix = mesh.geometry.index && mesh.geometry.index.array, n = ix ? ix.length : a.length / 3, ids = new Map(), id = new Int32Array(a.length / 3), found = new Map();
+    for (let i = 0; i < id.length; i++) { const k = Math.round(a[3 * i] * 200) + '|' + Math.round(a[3 * i + 1] * 200) + '|' + Math.round(a[3 * i + 2] * 200); let v = ids.get(k); if (v === undefined) ids.set(k, v = i); id[i] = v; }
+    for (let t = 0; t < n; t += 3) {
+      const [i, j, k] = [0, 1, 2].map((d) => id[ix ? ix[t + d] : t + d]), e = [0, 1, 2].map((d) => a[3 * j + d] - a[3 * i + d]), h = [0, 1, 2].map((d) => a[3 * k + d] - a[3 * i + d]);
+      const m = [e[1] * h[2] - e[2] * h[1], e[2] * h[0] - e[0] * h[2], e[0] * h[1] - e[1] * h[0]], s = Math.hypot(m[0], m[1], m[2]); if (!(s > 1e-9)) continue;
+      for (const [p, r] of [[i, j], [j, k], [k, i]]) {
+        const key = Math.min(p, r) * id.length + Math.max(p, r), old = found.get(key);
+        if (!old) found.set(key, [m[0] / s, m[1] / s, m[2] / s, p, r]);
+        else { if (Math.abs(old[0] * m[0] + old[1] * m[1] + old[2] * m[2]) < 0.5 * s) out.push(p, r); old[5] = 1; }
+      }
+    }
+    for (const e of found.values()) if (!e[5]) out.push(e[3], e[4]);
+    return out;
+  }
+  function lineMaterial(planes, near) {                                        // near: drawn a little nearer to the eye than the faces
+    const m = new T.LineBasicMaterial({ color: 0x3a4651, clippingPlanes: planes || [] });
+    if (near) m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition=modelViewMatrix*vec4(transformed,1.0); mvPosition.xyz*=0.9985; gl_Position=projectionMatrix*mvPosition;'); };
+    m.customProgramCacheKey = () => 'wing-studio edge ' + !!near;
+    return m;
+  }
+
+  // ---- faint shadow of the drawn wing on a floor below it --------------------------------------------------------------
   const LAYER = 1, SIZE = 512;
   function floor(renderer, scene) {
     const make = () => new T.WebGLRenderTarget(SIZE, SIZE, { minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false });
@@ -13043,16 +13750,13 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
       fragmentShader: `uniform sampler2D map; uniform vec2 shift; varying vec2 vUv;
         void main(){ float s=0.0,w=0.0; for(int i=-8;i<=8;i++){ float x=float(i)/3.4, k=exp(-0.5*x*x); s+=k*texture2D(map,vUv+float(i)*shift).r; w+=k; } gl_FragColor=vec4(vec3(s/w),1.0); }` });
     flat.add(new T.Mesh(new T.PlaneGeometry(2, 2), blur));
-    const u = { map: { value: a.texture }, area: { value: new T.Vector4(0, 0, 1, 1) }, centre: { value: new T.Vector2() }, radius: { value: 1 }, fade: { value: 1 }, dark: { value: 0.52 }, grid: { value: 0.16 }, cell: { value: 50 } };
+    const u = { map: { value: a.texture }, area: { value: new T.Vector4(0, 0, 1, 1) }, fade: { value: 1 } };
     const geo = new T.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
-    const plane = new T.Mesh(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: u, extensions: { derivatives: true },
+    const plane = new T.Mesh(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: u,
       vertexShader: 'varying vec2 vP; void main(){vec4 p=modelMatrix*vec4(position,1.0); vP=p.xz; gl_Position=projectionMatrix*viewMatrix*p;}',
-      fragmentShader: `uniform sampler2D map; uniform vec4 area; uniform vec2 centre; uniform float radius,fade,dark,grid,cell; varying vec2 vP;
-        float line(vec2 p,float c){vec2 q=abs(fract(p/c-0.5)-0.5)*c/max(fwidth(p),vec2(1e-4)); return 1.0-min(min(q.x,q.y),1.0);}
-        void main(){ float r=length(vP-centre)/radius, soft=1.0-smoothstep(0.0,1.0,r);
-          vec2 q=vec2((vP.x-area.x)/area.z,(area.y-vP.y)/area.w)+0.5; vec2 e=min(q,1.0-q); float s=min(e.x,e.y)>0.0?texture2D(map,q).r*smoothstep(0.0,0.06,min(e.x,e.y)):0.0;
-          float g=grid*soft*(0.45*line(vP,cell)+0.55*line(vP,cell*4.0)), shade=dark*s, al=shade+g*(1.0-shade); if(al<0.004)discard;
-          gl_FragColor=vec4(mix(vec3(0.66,0.80,0.91),vec3(0.02,0.05,0.09),shade/al),al*fade); }` }));
+      fragmentShader: `uniform sampler2D map; uniform vec4 area; uniform float fade; varying vec2 vP;
+        void main(){ vec2 q=vec2((vP.x-area.x)/area.z,(area.y-vP.y)/area.w)+0.5, e=min(q,1.0-q); float m=min(e.x,e.y), s=m>0.0?texture2D(map,q).r*smoothstep(0.0,0.06,m):0.0;
+          float al=0.16*s*fade; if(al<0.003)discard; gl_FragColor=vec4(0.20,0.25,0.31,al); }` }));
     plane.renderOrder = -10; plane.frustumCulled = false; plane.raycast = () => {}; plane.name = 'Studio floor (display only)'; plane.visible = false; scene.add(plane);
     const box = new T.Box3(), part = new T.Box3(), mid = new T.Vector3(), size = new T.Vector3(), old = new T.Color();
     function refresh(model) {
@@ -13072,10 +13776,8 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
       const px = sigma / (2 * half) / 3.4;                                   // a sample step of the 17-tap filter in texture units
       for (const [from, to, x, y] of [[a, b, 1, 0], [b, a, 0, 1], [a, b, 0.4, 0], [b, a, 0, 0.4]]) { blur.uniforms.map.value = from.texture; blur.uniforms.shift.value.set(x * px, y * px); renderer.setRenderTarget(to); renderer.render(flat, eye); }
       renderer.setRenderTarget(target); renderer.setClearColor(old, alpha); renderer.autoClear = auto;
-      const y = Math.min(box.min.y - gap, -gap), R = 0.95 * reach + 2 * gap;
-      plane.position.set(mid.x, y, mid.z); plane.scale.set(2 * R, 1, 2 * R);
-      u.area.value.set(mid.x - 0.10 * gap, mid.z + 0.10 * gap, 2 * half, 2 * half); u.centre.value.set(mid.x, mid.z); u.radius.value = R;
-      u.cell.value = [5, 10, 25, 50, 100, 250, 500, 1000, 2500].find((v) => v * 14 >= reach) || 5000;
+      plane.position.set(mid.x, Math.min(box.min.y - gap, -gap), mid.z); plane.scale.set(2.2 * half, 1, 2.2 * half);
+      u.area.value.set(mid.x - 0.10 * gap, mid.z + 0.10 * gap, 2 * half, 2 * half);
       plane.userData.ready = true;
     }
     return { plane, u, refresh };
@@ -13083,54 +13785,49 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
 
   // ---- one studio per 3-D view -----------------------------------------------------------------------------------
   function install(renderer, scene, colours) {
-    for (const o of [...scene.children]) {                                    // of the page's three plain lights a key and a rim light remain
+    for (const o of [...scene.children]) {                                    // of the page's three plain lights a key and a side light remain
       if (o.isHemisphereLight) scene.remove(o);
-      else if (o.isDirectionalLight && o.position.y > 300) { o.color.set(0xfff4e6); o.intensity = 0.62; o.position.set(-260, 560, -420); }
-      else if (o.isDirectionalLight) { o.color.set(0xc4deff); o.intensity = 0.3; o.position.set(520, 240, 460); }
+      else if (o.isDirectionalLight && o.position.y > 300) { o.color.set(0xffffff); o.intensity = 0.42; o.position.set(-260, 560, -420); }
+      else if (o.isDirectionalLight) { o.color.set(0xffffff); o.intensity = 0.14; o.position.set(520, 240, 460); }
     }
     let ground = null; try { ground = floor(renderer, scene); } catch (e) { console.warn('Wing studio: no floor.', e); }
-    const inks = new Set(), shaft = new T.CylinderGeometry(1, 1, 1, 14).translate(0, 0.5, 0), head = new T.ConeGeometry(1, 1, 20).translate(0, 0.5, 0);
-    const layer = { value: new T.Vector2(0.8, 0) };
-    let seen = null, key = '', white = false;
-    const api = {
+    const shaft = new T.CylinderGeometry(1, 1, 1, 14).translate(0, 0.5, 0), head = new T.ConeGeometry(1, 1, 20).translate(0, 0.5, 0);
+    let seen = null, key = '';
+    return {
       colour, map, field: FIELD,
-      material: (def) => surface(def, colours.pla, layer),
-      // a line has a light colour for the dark stage and a dark one for a white page
-      ink(material, page) { const e = { material, stage: material.color.clone(), page: new T.Color(page) }; if (white) material.color.copy(e.page); inks.add(e); material.addEventListener('dispose', () => inks.delete(e)); return material; },
+      material: (def) => surface(def, colours.pla),
       // a solid arrow with its tail at the origin of the group, pointing along its own +y
       arrow(dir, origin, length, hex) {
         const g = new T.Group(), k = Math.min(1, length / 34), m = surface({ color: hex, shininess: 20 }), h = Math.min(11, 0.42 * length), s = new T.Mesh(shaft, m), c = new T.Mesh(head, m);
-        m.emissive.copy(lin(hex)).multiplyScalar(0.32); s.scale.set(0.75 * k, Math.max(1e-3, length - h), 0.75 * k); c.scale.set(2.8 * k, h, 2.8 * k); c.position.y = length - h;
+        s.scale.set(0.75 * k, Math.max(1e-3, length - h), 0.75 * k); c.scale.set(2.8 * k, h, 2.8 * k); c.position.y = length - h;
         g.add(s, c); g.position.copy(origin); g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.clone().normalize()); return g;
       },
+      // called once for each new model, before anything copies its parts
       adopt(model) {
-        for (const m of [...model.skins, ...model.sleeves, ...model.rods, ...(model.spars || []), ...model.rigid]) m.layers.enable(LAYER);
-        for (const m of model.skins) {
-          const s = m.userData.litMaterial || m.material, by = m.userData.by, ends = [by.reduce((a, b) => Math.min(a, b)), by.reduce((a, b) => Math.max(a, b))], inner = ends.map((y) => y > 1e-6 && y < model.g.semiSpan - 1e-6);
-          s.polygonOffset = true; s.polygonOffsetFactor = -1; s.polygonOffsetUnits = -2;                                                             // ribs end on the skin: the skin wins
-          m.geometry.setAttribute('joint', new T.BufferAttribute(Float32Array.from(by, (y) => Math.min(inner[0] ? y - ends[0] : 1e3, inner[1] ? ends[1] - y : 1e3)), 1));
+        const planes = model.skins[0] && model.skins[0].material.clippingPlanes, edge = lineMaterial(planes, true), inner = lineMaterial(planes, false), parts = [...model.skins, ...model.rods, ...(model.spars || []), ...model.rigid];
+        for (const m of [...parts, ...model.sleeves]) m.layers.enable(LAYER);
+        const shift = (m, k) => { m.material.polygonOffset = true; m.material.polygonOffsetFactor = k; m.material.polygonOffsetUnits = 2 * k; };
+        model.skins.forEach((m) => shift(m, -1)); model.rigid.forEach((m) => shift(m, 1));                      // ribs end on the skin: a closed skin hides them and their edges
+        for (const m of parts) {
+          if (!['skin', 'rod', 'spar', 'rib', 'face'].includes(m.userData.kind)) continue;
+          const pairs = sharp(m); if (!pairs.length) continue;
+          const geo = new T.BufferGeometry(); geo.setAttribute('position', m.geometry.attributes.position); geo.setIndex(pairs);
+          const line = new EdgeLines(geo, m.userData.rawPositions ? inner : edge); line.frustumCulled = false; line.name = 'Edges (display only)'; m.add(line);
         }
       },
-      frame(model, camera, target) {                                         // called once before each drawing of the view
-        const mm = 2 * camera.position.distanceTo(target) * Math.tan(camera.fov * Math.PI / 360) / Math.max(1, renderer.domElement.height), step = Math.max(0, Math.log2(mm * 6 / 0.8));
-        layer.value.set(0.8 * 2 ** Math.floor(step), step % 1);
-        if (!ground) { if (model && model !== seen) { seen = model; api.adopt(model); } return; }
+      frame(model, camera) {                                                  // called once before each drawing of the view
+        if (!ground) return;
         const p = ground.plane; if (!model) { p.visible = false; key = ''; return; }
-        if (model !== seen) { seen = model; api.adopt(model); key = ''; }
+        if (model !== seen) { seen = model; key = ''; }
         const k = [...model.skins, ...model.ribs, ...model.rods, ...(model.spars || [])].map((m) => m.geometry.attributes.position.version + (m.visible ? 'v' : 'h') + m.position.y.toFixed(3)).join() + '|' + !!(model.symmetry && model.symmetry.group.visible) +
           '|' + (model.skins[0].material.clippingPlanes || []).map((c) => c.constant).join() + '|' + model.modules.map((m) => m.position.x).join();
         if (k !== key) { key = k; ground.refresh(model); }
         const d = camera.position, up = (d.y - p.position.y) / Math.max(1, Math.hypot(d.x - p.position.x, d.y - p.position.y, d.z - p.position.z)), look = camera.getWorldDirection(new T.Vector3()).y;
         const fade = Math.min(Math.max(0, (up - 0.05) / 0.2), Math.max(0, (-look - 0.03) / 0.16), 1); ground.u.fade.value = fade; p.visible = !!p.userData.ready && fade > 0.01;
-      },
-      paper(on) {                                                            // a white page for exported figures: shadow only, dark lines
-        white = on; for (const e of inks) e.material.color.copy(on ? e.page : e.stage);
-        if (ground) { ground.u.grid.value = on ? 0 : 0.16; ground.u.dark.value = on ? 0.2 : 0.52; }
       }
     };
-    return api;
   }
-  root.WingStudio = Object.freeze({ version: '1.0', install, colour, map, ramp, STOPS });
+  root.WingStudio = Object.freeze({ version: '2.0', install, colour, map, ramp, STOPS });
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -13961,11 +14658,10 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
   let model = null, lastViewSet = false;
 
   // three.js axes: X = span (y), Y = up (z), Z = chord (x, from the leading edge)
-  const COLORS = { pla: 0x8ea6bd, rib: 0xe4edf5, sleeve: 0x63b7b0, rod: 0x4aa3e0, spar: 0xf2a03d, fixture: 0x4fc79a, load: 0xf08fd8, relief: 0x8fc0ef, seam: 0x7cc0ff };
+  const COLORS = { pla: 0xb7c1ca, rib: 0xe3e7eb, sleeve: 0x58a79f, rod: 0x2f7fc4, spar: 0xe08a2a, fixture: 0x2f8f6b, load: 0x93258a, relief: 0x4c7fb5, seam: 0x2f7fd0 };
   // Studio look (display only). Without it the page falls back to plain materials and the rainbow scale.
   let studio = null; try { studio = window.WingStudio?.install(renderer, scene, COLORS) || null; } catch (error) { console.warn('Plain 3-D view:', error); }
   const partMaterial = def => studio ? studio.material(def) : new THREE.MeshPhongMaterial(def);
-  const stageInk = (material, onPaper) => studio ? studio.ink(material, onPaper) : material;
 
   function clearRenderedWing() {
     if (model) {
@@ -13988,7 +14684,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
     svg.hidden=!model;svg.toggleAttribute?.('hidden',!model);if(!model){svg.innerHTML='';wingModelAxesKey='';return;}
     const rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;if(!(w>0&&h>0))return;
     const g=model.g,p=WingGeometry.transformPoint(g,0,[g.rootChord*.25,0]),origin=new THREE.Vector3(p[1],p[2],p[0]);
-    const length=.6*Math.min(g.rootChord,g.semiSpan*.4),ends=[['x',0,0,length*1.6,'#ff9a86'],['y',Math.min(g.semiSpan*.5,length*1.6),0,0,'#5fdca8'],['z',0,length*.75,0,'#86c4ff']];
+    const length=.6*Math.min(g.rootChord,g.semiSpan*.4),ends=[['x',0,0,length*1.6,'#c02a2a'],['y',Math.min(g.semiSpan*.5,length*1.6),0,0,'#1c7a37'],['z',0,length*.75,0,'#1559b0']];
     const project=v=>{const q=v.project(camera);return{x:(q.x+1)*w/2,y:(1-q.y)*h/2,z:q.z};},a=project(origin.clone());
     const axes=ends.map(([name,x,y,z,color])=>({name,color,b:project(origin.clone().add(new THREE.Vector3(x,y,z)))}));
     if(![a,...axes.map(v=>v.b)].every(v=>Object.values(v).every(Number.isFinite)&&v.z>=-1&&v.z<=1)){svg.hidden=true;svg.toggleAttribute?.('hidden',true);return;}
@@ -14009,7 +14705,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
   function renderAircraftAxes() {
     camera.updateMatrixWorld();
     renderWingModelAxes();
-    const axes = [['x',0,0,1,'#ff9a86'],['y',1,0,0,'#5fdca8'],['z',0,1,0,'#86c4ff']].map(([name,x,y,z,color]) => ({name,color,v:new THREE.Vector3(x,y,z).transformDirection(camera.matrixWorldInverse)}));
+    const axes = [['x',0,0,1,'#c02a2a'],['y',1,0,0,'#1c7a37'],['z',0,1,0,'#1559b0']].map(([name,x,y,z,color]) => ({name,color,v:new THREE.Vector3(x,y,z).transformDirection(camera.matrixWorldInverse)}));
     const key = axes.map(a=>[a.v.x,a.v.y,a.v.z].map(n=>Number(n).toFixed(4)).join(',')).join(';');
     if(key===aircraftAxesKey)return; aircraftAxesKey=key;
     $('#aircraftAxes svg').innerHTML = '<circle cx="62" cy="49" r="3" fill="currentColor"/>'+axes.map(({name,color,v})=>{
@@ -14034,7 +14730,6 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
     geo.setIndex(idx);
-    if (studio) geo.setAttribute('span', new THREE.BufferAttribute(by, 1));
     const mat = partMaterial({ vertexColors: true, side: THREE.DoubleSide, shininess: 28, clippingPlanes: [], ...matOpts });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.userData = { by, bx, bz, nP, nS };
@@ -14154,6 +14849,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
     marker.visible = false; root.add(marker);
     world.add(root);
     model = { g, root, modules, skins, sleeves, rods, ribs, rigid, loads, shearCentre, marker, fix,spars:sparMeshes };
+    studio?.adopt(model);
     applyClip();
     applyXray();
     $("#ribLabels").innerHTML = ribs.map((_, i) => `<span class="rib-label">R${i + 1}</span>`).join("");
@@ -14370,7 +15066,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
         for(const k of [0,Math.floor(u.nP/2)])for(let j=0;j<u.nS-1;j++)add(j*u.nP+k,(j+1)*u.nP+k);
       }
       const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
-      const outline=new THREE.LineSegments(geo,stageInk(new THREE.LineDashedMaterial({color:0xdfe9f2,dashSize:4,gapSize:3,depthTest:false,transparent:true,opacity:.7}),0x444444));outline.computeLineDistances();outline.renderOrder=900;model.root.add(outline);model.originalOutline=outline;
+      const outline=new THREE.LineSegments(geo,new THREE.LineDashedMaterial({color:0x444444,dashSize:4,gapSize:3,depthTest:false,transparent:true,opacity:.7}));outline.computeLineDistances();outline.renderOrder=900;model.root.add(outline);model.originalOutline=outline;
     }
     // Exploded parts are intentionally excluded: their offsets are a display operation.
     model.originalOutline.visible=resultDisplay.reference&&S.deformed&&S.plot!=='mode'&&!S.explode&&!geometryPreview;
@@ -14395,13 +15091,13 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
     const poster=document.createElement('canvas'); poster.width=scale*pageWidth; poster.height=scale*pageHeight;
     const ctx=poster.getContext('2d'); ctx.scale(scale,scale);ctx.fillStyle='#fff';ctx.fillRect(0,0,pageWidth,pageHeight);
     const oldRatio=renderer.getPixelRatio(),oldSize=renderer.getSize(new THREE.Vector2()),oldAspect=camera.aspect;
-    try{renderer.setPixelRatio(scale);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();studio?.paper(true);renderer.render(scene,camera);ctx.drawImage(canvas,left,top,w,h);
+    try{renderer.setPixelRatio(scale);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();renderer.render(scene,camera);ctx.drawImage(canvas,left,top,w,h);
       ctx.fillStyle='#111';ctx.font='bold 24px Arial';ctx.fillText(S.projectName||'Wing design',22,32,pageWidth-44);ctx.font='16px Arial';const kind={stress:'Nominal normal beam stress (MPa)',disp:R.analysis3D?.bending?'Transverse bending component (mm), torsion excluded':'Resultant displacement (mm)',model:'Model geometry',fos:'Normal strength ratio',twist:'Elastic axis twist (degrees)',bending:'Resultant bending moment (N·m)',torque:R.analysis3D?.stressOnly?'Span-axis moment about section centroid (N·m), shear-centre torque unresolved':'Signed local torque (N·m)',mode:'Normalised mode shape'}[S.plot];ctx.fillText(kind+' · estimated '+(fullWingPrint?'full-wing':'semi-wing')+' mass '+nf(R.mass.total*(fullWingPrint?2:1),1)+' g',22,59,pageWidth-44);
       ctx.font='14px Arial';ctx.fillText((R.analysis3D?.bending?'Bending-only translation illustration · ':'')+'Deformation scale '+(S.deformed?nf(deformAmount().scale,2):'0 (undeformed)')+' · '+resultDisplay.scaleMode+' colour scale · '+(signedLogColours()?'signed logarithmic contrast · ':'linear contrast · ')+(resultDisplay.bands?'12 bands':'continuous'),22,82,pageWidth-44);
       if(['stress','disp','fos','twist','bending','torque'].includes(S.plot)){const x=22,y=top+12,bh=Math.min(350,h-30);for(let j=0;j<bh;j++){const c=rainbow(1-j/(bh-1));ctx.fillStyle='#'+c.getHexString();ctx.fillRect(x,y+j,28,1);}ctx.fillStyle='#111';ctx.font='14px Arial';for(let i=0;i<=6;i++)ctx.fillText(sig(colourValue(1-i/6),5),60,y+12+i*bh/6);}
       for(const p of resultLabels()){if(!p.mesh.visible)continue;const v=resultWorldPoint(p);if(S.clip&&v.x>S.clipY)continue;v.project(camera);if(Math.abs(v.x)>1||Math.abs(v.y)>1||Math.abs(v.z)>1)continue;const x=left+(v.x+1)*w/2,y=top+(1-v.y)*h/2;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fill();ctx.font='bold 14px Arial';const txt=p.label+' '+sig(p.value,4)+' MPa';const tw=ctx.measureText(txt).width;const tx=Math.min(pageWidth-tw-15,Math.max(left+5,x+10)),ty=Math.max(top+20,y-10);ctx.fillStyle='#fff';ctx.fillRect(tx-3,ty-16,tw+6,22);ctx.fillStyle=p.color;ctx.fillText(txt,tx,ty);}
       ctx.fillStyle='#111';ctx.font='14px Arial';ctx.fillText('Prescribed load · x aft, y spanwise, z up · grey = unresolved · nominal beam result, not local solid stress',22,top+h+30,pageWidth-44);ctx.fillText(new Date().toISOString()+' · '+(stale?'stale':'solved')+' · original outline dashed when enabled',22,top+h+54,pageWidth-44);
-    }catch(error){flash('Image export failed: '+error.message);return;}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false);camera.aspect=oldAspect;camera.updateProjectionMatrix();studio?.paper(false);renderer.render(scene,camera);}
+    }catch(error){flash('Image export failed: '+error.message);return;}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false);camera.aspect=oldAspect;camera.updateProjectionMatrix();renderer.render(scene,camera);}
     poster.toBlob(blob=>{if(!blob){flash('Image export failed.');return;}window.downloadNamedLabFile((S.projectName?WingStudyIO.safeFilenameStem(S.projectName):'Wing')+'-'+S.plot+'.png',blob);},'image/png');
   }
   // Signed results (stress, twist, torque) keep zero on the neutral middle colour; the other results use the full scale.
@@ -14496,7 +15192,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
     const box=$('#stressPeaks');box.hidden=kind!=='sigma'||geometryPreview;
     if(box.hidden){box.innerHTML='';return;}
     const entry=(key,label,color)=>{const p=stressExtrema[key];return p?`<div><b style="color:${color}">${label}: ${sig(p.value,4)} MPa</b><br>y ${nf(p.y,1)} mm · x/c ${nf(p.x/E.chordAt(R.geometry,p.y),3)} <button type="button" class="btn" data-peak="${key}" style="padding:2px 6px">Locate</button></div>`:'';};
-    box.innerHTML=entry('max',R?.analysis3D?.stressOnly?'Red · sampled maximum signed stress':'Red · maximum signed stress','var(--peak-hi,#b00000)')+entry('min',R?.analysis3D?.stressOnly?'Blue · sampled minimum signed stress':'Blue · minimum signed stress','var(--peak-lo,#0039a6)')+'<div>Positive = tension; negative = compression. Colours rescale per run; red does not mean failure. Grey = unresolved.</div>';
+    box.innerHTML=entry('max',R?.analysis3D?.stressOnly?'Red · sampled maximum signed stress':'Red · maximum signed stress','#b00000')+entry('min',R?.analysis3D?.stressOnly?'Blue · sampled minimum signed stress':'Blue · minimum signed stress','#0039a6')+'<div>Positive = tension; negative = compression. Colours rescale per run; red does not mean failure. Grey = unresolved.</div>';
     box.querySelectorAll('[data-peak]').forEach(b=>b.onclick=()=>{const p=stressExtrema[b.dataset.peak];if(!p)return;const v=new THREE.Vector3().fromBufferAttribute(p.mesh.geometry.attributes.position,p.index);p.mesh.localToWorld(v);const center=new THREE.Box3().setFromPoints(fitPoints()).getCenter(new THREE.Vector3());controls.target.copy(center);camera.position.copy(center).add(new THREE.Vector3(.25,p.z>=0?1:-1,.35).normalize().multiplyScalar(2*Math.max(model.g.semiSpan,model.g.rootChord)));controls.update();placeAtFit(false);});
   }
   function updatePeakMarkers(kind) {
@@ -14650,7 +15346,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
       if(p.every(Number.isFinite))points.push(new THREE.Vector3(p[1],p[2],p[0]));
     }
     if(points.length<2)return;
-    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),stageInk(new THREE.LineDashedMaterial({color:0xd3b8ff,dashSize:6,gapSize:4,depthTest:false,depthWrite:false,transparent:true,opacity:.85}),0x8e44ad));
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineDashedMaterial({color:0x8e44ad,dashSize:6,gapSize:4,depthTest:false,depthWrite:false,transparent:true,opacity:.85}));
     line.computeLineDistances();line.renderOrder=30;line.name='Calculated shear-centre path (purple dashed)';group.add(line);
   }
   function drawLoads() {
@@ -14673,7 +15369,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
       const along=new THREE.Vector3(0,F>0?1:-1,0),arrow=studio?studio.arrow(along,origin,len,color):new THREE.ArrowHelper(along,origin,len,color,Math.min(10,len*.35),5);
       if(loadIndex!==null){arrow.traverse(o=>{o.userData.wingLoadIndex=loadIndex;});arrow.userData.wingLoadLength=len;}grp.add(arrow);
     };
-    if(R.load.gravitySummary){const gravity=R.load.items.filter(p=>p.gravity),max=Math.max(...gravity.map(p=>-p.force),1e-12);for(const p of gravity.filter((_,i)=>i%Math.max(1,Math.ceil(gravity.length/9))===0))add(p.position,p.fraction*E.chordAt(g,p.position),-.6*Math.max(.2,-p.force/max),0xb9c7d4);}
+    if(R.load.gravitySummary){const gravity=R.load.items.filter(p=>p.gravity),max=Math.max(...gravity.map(p=>-p.force),1e-12);for(const p of gravity.filter((_,i)=>i%Math.max(1,Math.ceil(gravity.length/9))===0))add(p.position,p.fraction*E.chordAt(g,p.position),-.6*Math.max(.2,-p.force/max),0x626b73);}
     if (R.load.kind === "custom") {
       // Line loads of every shape (linear, elliptic, parabolic, table, Schrenk): 13 arrows each on its own span,
       // at its chord position; heights relative to the largest intensity drawn.
@@ -14975,7 +15671,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
     }
     lastT = t;
     syncFullWingPreview();
-    studio?.frame(model, camera, controls.target);
+    studio?.frame(model, camera);
     renderer.render(scene, camera);
     requestAnimationFrame(loop);
   }
@@ -15123,7 +15819,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=WingPrintUI;
     const ink = css("--fg"), muted = css("--muted");
     for (const cc of sec.centres) {
       const [px, py] = P(cc[0], cc[1]);
-      ctx.fillStyle = "#63b7b0"; ctx.beginPath(); ctx.arc(px, py, sec.Rs * sc, 0, 2 * Math.PI); ctx.arc(px, py, sec.rh * sc, 0, 2 * Math.PI, true); ctx.fill();
+      ctx.fillStyle = "#58a79f"; ctx.beginPath(); ctx.arc(px, py, sec.Rs * sc, 0, 2 * Math.PI); ctx.arc(px, py, sec.rh * sc, 0, 2 * Math.PI, true); ctx.fill();
       ctx.fillStyle = "#2b3138"; ctx.beginPath(); ctx.arc(px, py, sec.rr * sc, 0, 2 * Math.PI); ctx.fill();
     }
     const [cx, cz] = P(sec.xc, sec.zc), [sx, sz] = P(sec.xsc, sec.zsc);

@@ -126,20 +126,20 @@ const BeamDiagrams = (() => {
    */
   function drawLoads(loads, X, yTop, opts={}) {
     loads=loads.map(normLoad);
-    const dist=loads.filter(isDist), lanes=lanesFor(dist), laneH=opts.laneH||LANE;
+    const dist=loads.filter(isDist), lanes=lanesFor(dist), laneH=opts.laneH||LANE, band=opts.band||30, draw=opts.arrow||arrow, half=opts.half||6;
     const qmax=Math.max(...dist.map(v=>v.kind==='distributed'?Math.max(Math.abs(v.qStart),Math.abs(v.qEnd)):LDS().peak(v)),1e-12);
     let svg='';
     dist.forEach((v,i)=>{
       if(v.kind!=='distributed') {
         // Curved and table loads: envelope through sampled intensities (drawing only; results use exact integrals).
-        const L=LDS(), [a,b]=spanOf(v), base=yTop-4-lanes[i]*laneH, h=30, x0=X(a), x1=X(b), denom=opts.scaleMode==='independent'?Math.max(L.peak(v),1e-30):qmax, hq=q=>h*Math.abs(q)/denom, cls='bl-load';
+        const L=LDS(), [a,b]=spanOf(v), base=yTop-4-lanes[i]*laneH, h=band, x0=X(a), x1=X(b), denom=opts.scaleMode==='independent'?Math.max(L.peak(v),1e-30):qmax, hq=q=>h*Math.abs(q)/denom, cls='bl-load';
         const pts=L.samples(v,a,b);
         svg+=`<path d="M${r1(x0)} ${r1(base)}${pts.map(([x,q])=>`L${r1(X(x))} ${r1(base-hq(q))}`).join('')}L${r1(x1)} ${r1(base)}Z" class="${cls}-fill" data-load-kind="${v.kind}"/>`;
         const n=Math.max(2,Math.round((x1-x0)/26));
         for(let k=0;k<=n;k++) {
           const x=a+(b-a)*k/n,q=L.value(v,x),hh=hq(q),xx=X(x);
           if(hh<3) continue;
-          svg+=q>=0?arrow(xx,base-hh,xx,base,cls,6):arrow(xx,base,xx,base-hh,cls,6);
+          svg+=q>=0?draw(xx,base-hh,xx,base,cls,6):draw(xx,base,xx,base-hh,cls,6);
         }
         svg+=`<polyline points="${pts.map(([x,q])=>`${r1(X(x))},${r1(base-hq(q))}`).join(' ')}" class="${cls} bl-env" fill="none"/>`;
         const part=L.portion(v,a,b,0), F=part.W;
@@ -148,7 +148,7 @@ const BeamDiagrams = (() => {
         svg+=text(Math.min(Math.max((x0+x1)/2,90),opts.width-90),base-h-6,label,'bl-tx-s bl-tx-load');
         return;
       }
-      const base=yTop-4-lanes[i]*laneH, h=30, x0=X(v.start), x1=X(v.end);
+      const base=yTop-4-lanes[i]*laneH, h=band, x0=X(v.start), x1=X(v.end);
       const denom=opts.scaleMode==='independent'?Math.max(Math.abs(v.qStart),Math.abs(v.qEnd),1e-30):qmax;
       const hq=q=>h*Math.abs(q)/denom;
       const cls=v.selfWeight?'bl-sw':'bl-load';
@@ -158,7 +158,7 @@ const BeamDiagrams = (() => {
       for(let k=0;k<=n;k++) {
         const t=k/n,q=v.qStart+(v.qEnd-v.qStart)*t,x=x0+(x1-x0)*t,hh=hq(q);
         if(hh<3) continue;
-        svg+=q>=0?arrow(x,base-hh,x,base,cls,6):arrow(x,base,x,base-hh,cls,6);
+        svg+=q>=0?draw(x,base-hh,x,base,cls,6):draw(x,base,x,base-hh,cls,6);
       }
       svg+=`<path d="M${r1(x0)} ${r1(base-hq(v.qStart))}L${r1(x1)} ${r1(base-hq(v.qEnd))}" class="${cls} bl-env"/>`;
       const label=v.selfWeight?`self-weight ρgA = ${fmt(v.qStart)} N/mm`:v.qStart===v.qEnd?`q = ${fmt(v.qStart)} N/mm`:`q = ${fmt(v.qStart)} → ${fmt(v.qEnd)} N/mm`;
@@ -167,26 +167,27 @@ const BeamDiagrams = (() => {
     // Point forces and couples in front of the distributed loads; labels alternate rows if crowded.
     const rows=[-1e9,-1e9];
     const topOfLoads=yTop-4-Math.max(0,...lanes.map(k=>k+1))*laneH;
-    const len=Math.max(48,yTop-topOfLoads+8);
+    const len=Math.max(opts.minLen||48,yTop-topOfLoads+8);
     for(const v of loads.filter(p=>p.kind==='point')) {
       const x=X(v.position);
-      svg+=v.force>=0?arrow(x,yTop-len,x,yTop-1,'bl-load bl-point',9):arrow(x,yTop-1,x,yTop-len,'bl-load bl-point',9);
+      svg+=v.force>=0?draw(x,yTop-len,x,yTop-1,'bl-load bl-point',9):draw(x,yTop-1,x,yTop-len,'bl-load bl-point',9);
       const row=x-rows[0]>96?0:1;rows[row]=x;
-      svg+=text(Math.min(Math.max(x,48),opts.width-48),yTop-len-8-row*16,`P = ${fmt(Math.abs(v.force))} N ${v.force>=0?'↓':'↑'}`,'bl-tx-s bl-tx-load bl-tx-b');
+      const label=`P = ${fmt(Math.abs(v.force))} N ${v.force>=0?'↓':'↑'}`, near=Number.isFinite(opts.clear)&&Math.abs(x-opts.clear)<label.length*3.6+4, left=near&&(x<opts.clear||x>opts.width-label.length*7.2-20)&&x>label.length*7.2+20;   // clear: x of a line the label must not stand on
+      svg+=near?text(opts.clear+(left?-9:9),yTop-len-8-row*16,label,'bl-tx-s bl-tx-load bl-tx-b',left?'end':'start'):text(Math.min(Math.max(x,48),opts.width-48),yTop-len-8-row*16,label,'bl-tx-s bl-tx-load bl-tx-b');
     }
     for(const v of loads.filter(p=>p.kind==='moment')) {
       const x=X(v.position);
-      svg+=coupleArrow(x,yTop+6,17,v.moment>=0,'bl-load bl-couple');
+      svg+=coupleArrow(x,yTop+half,opts.coupleR||17,v.moment>=0,'bl-load bl-couple');
       svg+=text(Math.min(Math.max(x,60),opts.width-60),yTop-18,`C = ${fmt(Math.abs(v.moment))} N·mm ${v.moment>=0?'↻':'↺'}`,'bl-tx-s bl-tx-load bl-tx-b');
     }
     return {svg,height:len+40};
   }
 
-  function loadHeight(loads) {
+  function loadHeight(loads, lane=LANE, min=48) {
     const dist=loads.filter(isDist), lanes=lanesFor(dist);
-    const top=Math.max(0,...lanes.map(k=>k+1))*LANE;
+    const top=Math.max(0,...lanes.map(k=>k+1))*lane;
     // Point-force labels need two rows above the arrows; without point forces only a small margin.
-    return Math.max(48,top+12)+(loads.some(v=>v.kind==='point')?44:4);
+    return Math.max(min,top+12)+(loads.some(v=>v.kind==='point')?44:4);
   }
 
   function stationList(model) {
@@ -213,9 +214,10 @@ const BeamDiagrams = (() => {
 
   /**
    * Physical supported beam (supports + applied loads; never reactions).
-   * opts: width, result (deflected shape when showDeflection), cut:{x}, ghost:{x,kind}, selfWeight:{q}
+   * opts: width, result (deflected shape when showDeflection), cut:{x}, ghost:{x,kind}, selfWeight:{q}; stage: solid parts for the screen
    */
   function beamSchematic(model, opts={}) {
+    if(opts.stage) return stageSchematic(model,opts);
     const W=clampWidth(opts.width), L=model.length, pad=58;
     const X=x=>pad+(W-2*pad)*x/L;
     const loads=[...model.loads];
@@ -263,6 +265,180 @@ const BeamDiagrams = (() => {
     if(opts.cut&&Number.isFinite(opts.cut.x)) {
       const cx=X(opts.cut.x);
       svg+=`<g class="bl-cutline" data-cut-handle="1">${line(cx,8,cx,yDim-12,'bl-cut')}<circle cx="${r1(cx)}" cy="14" r="9" class="bl-cut-handle"/>${text(cx+(cx>W-120?-14:14),18,`cut x = ${fmt(opts.cut.x)} mm`,'bl-tx-s bl-tx-cut',cx>W-120?'end':'start')}</g>`;
+    }
+    return svg+'</svg>';
+  }
+
+  /* ------------------------------------------- stage: the interactive picture as a solid model */
+
+  /** Arrow like arrow(), with a lit shaft and a cone head. */
+  function solidArrow(x1,y1,x2,y2,cls,head=8) {
+    const L=Math.hypot(x2-x1,y2-y1)||1, ux=(x2-x1)/L, uy=(y2-y1)/L, h=Math.min(head*1.35,L), bx=x2-ux*h, by=y2-uy*h, w=h*0.5;
+    const nx=uy>0||(uy===0&&ux<0)?uy:-uy, ny=uy>0||(uy===0&&ux<0)?-ux:ux;   // normal on the lit (left or upper) side
+    const p=(a,b)=>`${r1(a)} ${r1(b)}`;
+    return `<g class="${cls} bl-solidarrow">${line(x1,y1,bx,by,'bl-shaft')}${line(x1-nx*.8,y1-ny*.8,bx-nx*.8,by-ny*.8,'bl-shaft-hi')}<path d="M${p(x2,y2)}L${p(bx-nx*w,by-ny*w)}L${p(bx+nx*w,by+ny*w)}Z" class="bl-head"/><path d="M${p(x2,y2)}L${p(bx-nx*w,by-ny*w)}L${p(bx,by)}Z" class="bl-head-hi"/></g>`;
+  }
+
+  /**
+   * Bending stress as paint: sigma(x, z) = -M(x) z / I is a product, so a gradient along x (|M|/max, sign as colour)
+   * under a mask through the depth (|z|/c, or the two slopes of a bonded section) is the exact field of stressMap.
+   */
+  function stressPaint(result, id, x0, x1, yTop, T) {
+    const SEC=typeof BeamSections!=='undefined'?BeamSections:require('./beam_sections.js'), p=SEC.properties(result.section), c=p.depth/2, zn=p.zNA||0;
+    const M=result.moment, peak=Math.max(...M.map(Math.abs)), L=result.input.length, n=M.length;
+    if(!(peak>0)) return {defs:'',top:0,zero:true};
+    const breaks=[[c,0],[zn,0],[-c,0]]; if(p.shape==='layered') breaks.push([p.interfaceZ,1],[p.interfaceZ,-1]);
+    breaks.sort((a,b)=>b[0]-a[0]||b[1]-a[1]);
+    const g=([z,side])=>Math.abs(SEC.normalStress(p,1,z,side)), most=Math.max(...breaks.map(g));
+    const ramp=(name,on)=>`<linearGradient id="${id}${name}r" x1="0" y1="0" x2="0" y2="1">${breaks.map(b=>`<stop offset="${((c-b[0])/p.depth).toFixed(4)}" stop-color="#fff" stop-opacity="${on(b[0])?(g(b)/most).toFixed(4):0}"/>`).join('')}</linearGradient><mask id="${id}${name}" maskUnits="userSpaceOnUse" x="${r1(x0)}" y="${r1(yTop)}" width="${r1(x1-x0)}" height="${r1(T)}"><rect x="${r1(x0)}" y="${r1(yTop)}" width="${r1(x1-x0)}" height="${r1(T)}" fill="url(#${id}${name}r)"/></mask>`;
+    // Stations: a regular choice plus every jump and kink of M, and its zeros.
+    const step=Math.ceil(n/64), picks=[];
+    for(let i=0;i<n;i++) {
+      const jump=(i+1<n&&result.x[i+1]===result.x[i])||(i>0&&result.x[i-1]===result.x[i]);
+      if(i%step===0||i===n-1||jump||(i>0&&i+1<n&&Math.abs(M[i+1]-2*M[i]+M[i-1])>.004*peak)) picks.push(i);
+    }
+    const stops=(above)=>{
+      let s='';const add=(x,m)=>{s+=`<stop offset="${(x/L).toFixed(5)}" stop-color="${(m>0)===above?'#265eb8':'#c4303e'}" stop-opacity="${(Math.abs(m)/peak).toFixed(4)}"/>`;};
+      picks.forEach((i,k)=>{
+        const j=picks[k-1];
+        if(k&&M[i]*M[j]<0&&result.x[i]>result.x[j]) {const x=result.x[j]+(result.x[i]-result.x[j])*Math.abs(M[j])/(Math.abs(M[i])+Math.abs(M[j]));add(x,0*M[j]);add(x,0);}
+        add(result.x[i],M[i]);
+      });
+      return s;
+    };
+    const along=(name,above)=>`<linearGradient id="${id}${name}" gradientUnits="userSpaceOnUse" x1="${r1(x0)}" y1="0" x2="${r1(x1)}" y2="0">${stops(above)}</linearGradient>`;
+    return {defs:along('u',true)+along('l',false)+ramp('mu',z=>z>=zn)+ramp('ml',z=>z<=zn),top:g([c,0])/most,zero:false};
+  }
+
+  /**
+   * Screen form of the interactive picture (opts.stage): the model, positions, handles and data attributes of
+   * beamSchematic, drawn as shaded solids with thin edges for the viewport of beam_lab.css. x is to scale; the depth and the width
+   * of the beam are schematic. The body carries the bending stress of a current result; the attribute data-beam-view
+   * of an ancestor chooses stress, strength or plain material in the stylesheet. Report and Solution do not use it.
+   */
+  function stageSchematic(model, opts) {
+    const SEC=typeof BeamSections!=='undefined'?BeamSections:require('./beam_sections.js');
+    const W=clampWidth(opts.width), L=model.length, pad=58, X=x=>pad+(W-2*pad)*x/L, x0=X(0), x1=X(L);
+    const loads=[...model.loads];
+    if(opts.selfWeight&&opts.selfWeight.q>0) loads.push({kind:'distributed',start:0,end:L,qStart:opts.selfWeight.q,qEnd:opts.selfWeight.q,selfWeight:true});
+    const u=Math.max(0,Math.min(1,(W-360)/640)), T=Math.round(26+16*u), k=1+.3*u, amp=Math.round(30+16*u), band=Math.round(30+8*u), lane=band+22, minLen=Math.round(48+12*u);
+    const P=SEC.properties(model.section), round=P.shape==='circle'||P.shape==='tube';
+    const D=T*(.3+.22*Math.max(.35,Math.min(2.6,P.width/P.depth))), ex=D*.86, ey=D*.5;   // how far a solid reaches back
+    const yTop=16+loadHeight(loads,lane,minLen), yAxis=yTop+T/2, yBottom=yTop+T, yText=yBottom+Math.round(31*k+25), yDim=yText+18, H=yDim+44;
+    const id=nextId('blk'), url=n=>`style="fill:url(#${id}${n})"`, r=opts.result||null;
+    const pt=(a,b)=>`${r1(a)} ${r1(b)}`, poly=(pts,cls,extra='')=>`<path d="M${pts.map(q=>pt(q[0],q[1])).join('L')}Z" class="${cls}" ${extra}/>`;
+    const slab=(a,b,c,d,paint)=>poly([[a,b],[c,b],[c+ex,b-ey],[a+ex,b-ey]],'bl-s-top')+poly([[c,b],[c+ex,b-ey],[c+ex,d-ey],[c,d]],'bl-s-side')+`<rect x="${r1(a)}" y="${r1(b)}" width="${r1(c-a)}" height="${r1(d-b)}" class="bl-s-front" ${url(paint)}/>`;
+    const stop=(o,c)=>`<stop offset="${o}" stop-color="${c}"/>`;
+    const paint=r?stressPaint(r,id,x0,x1,yTop,T):null;
+    let svg=svgOpen(W,H,opts.label||`Physical beam: ${model.supports.length} support(s), ${model.loads.length} applied load(s), span ${fmt(L)} mm`,'bl-schematic bl-stagesvg')
+      .replace('<svg ',`<svg data-x0="${r1(x0)}" data-x1="${r1(x1)}" data-length="${L}" data-w="${r1(W)}" `);
+    svg+=`<defs><linearGradient id="${id}f" x1="0" y1="0" x2="0" y2="1">${stop(0,'#c6ccd2')+stop(1,'#aab2ba')}</linearGradient><linearGradient id="${id}t" x1="0" y1="0" x2="0" y2="1">${stop(0,'#d3d8dc')+stop(1,'#e4e7ea')}</linearGradient><linearGradient id="${id}e" x1="0" y1="0" x2="1" y2="1">${stop(0,'#97a1ab')+stop(1,'#7e8994')}</linearGradient><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1">${stop(0,'#6db393')+stop(1,'#3f8a67')}</linearGradient><linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1">${stop(0,'#62a988')+stop(1,'#4a9371')}</linearGradient><radialGradient id="${id}s" cx=".36" cy=".3" r=".85">${stop(0,'#ffffff')+stop(.45,'#d5dade')+stop(1,'#87929d')}</radialGradient><linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2733" stop-opacity=".34"/><stop offset="1" stop-color="#1b2733" stop-opacity="0"/></linearGradient><linearGradient id="${id}o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b2733" stop-opacity=".2"/><stop offset=".27" stop-color="#ffffff" stop-opacity=".42"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#1b2733" stop-opacity=".38"/></linearGradient>${paint?paint.defs:''}${paint&&!paint.zero&&!round?`<linearGradient id="${id}ut" href="#${id}u" gradientTransform="matrix(1 0 ${(-ex/ey).toFixed(4)} 1 ${(yTop*ex/ey).toFixed(2)} 0)"/>`:''}</defs>`;
+    svg+=`<rect x="0" y="0" width="${r1(W)}" height="${r1(H)}" class="bl-hit" data-beam-hit="1"/>`;
+
+    const cut=opts.cut&&Number.isFinite(opts.cut.x)?X(opts.cut.x):null;
+    if(cut!==null) svg+=`<g data-cut-handle="1">${line(cut,8,cut,yDim-12,'bl-cut')}</g>`;
+
+    // Deflected body behind the beam: same depth, exaggerated by the factor given in the caption.
+    let defl='';
+    if(r&&opts.showDeflection) {
+      const peak=Math.max(...r.deflection.map(Math.abs));
+      if(peak>0) {
+        const at=i=>[X(r.x[i]),yAxis+amp*r.deflection[i]/peak], step=Math.ceil(r.x.length/140), some=r.x.map((x,i)=>i).filter(i=>i%step===0||i===r.x.length-1||r.nodes.includes(r.x[i])).map(at);
+        const edge=(dy,dx=0)=>some.map(q=>pt(q[0]+dx,q[1]+dy)).join('L');
+        svg=svg.replace('<svg ',`<svg data-exaggeration="${fmt(amp/(peak*(W-2*pad)/L),2)}" `);
+        svg+=`<g class="bl-defl-body" aria-hidden="true" pointer-events="none"><path d="M${edge(-T/2)}L${some.slice().reverse().map(q=>pt(q[0],q[1]+T/2)).join('L')}Z" class="bl-defl-front"/>${round?'':`<path d="M${edge(-T/2)}L${some.slice().reverse().map(q=>pt(q[0]+ex,q[1]-T/2-ey)).join('L')}Z" class="bl-defl-top"/>`}<path d="M${edge(-T/2)}M${edge(T/2)}" class="bl-defl-edge"/></g>`;
+        defl=`<polyline points="${r.x.map((x,i)=>at(i).map(r1).join(',')).join(' ')}" class="bl-defl-case"/><polyline points="${r.x.map((x,i)=>at(i).map(r1).join(',')).join(' ')}" class="bl-defl"/>`;
+      }
+    }
+
+    // Supports: what carries the beam from below or at the left stands behind it, a right wall or a collar in front.
+    const support=(kind,x,end,attrs)=>{
+      const g=s=>`<g class="bl-support" data-support-kind="${kind}" ${attrs}>${s}</g>`;
+      const w=14*k, h=21*k, hatchTo=(a,y,b)=>`<g class="bl-s-hatch">${hatch(a+5,y,b,1,7,6)}</g>`;
+      if(kind==='fixed') {
+        const e=[x-4,3], wall=(a,b)=>`<g>${slab(a,yTop-17*k,b,yBottom+20*k,'g').replaceAll('bl-s-front','bl-s-front bl-wall')}</g><g class="bl-s-hatch">${hatchV(a+1,yTop-15*k,yBottom+19*k)}${b-a>14?hatchV(a+9,yTop-15*k,yBottom+19*k):''}</g>`;
+        if(end==='left') return {behind:g(wall(e[0]-17,e[0]))};
+        if(end==='right') return {front:g(wall(e[0],e[0]+17))};
+        return {front:g(slab(x-10*k,yTop-7,x+10*k,yBottom+26*k,'g')+slab(x-22*k,yBottom+26*k,x+22*k,yBottom+26*k+5,'p')+hatchTo(x-22*k,yBottom+26*k+6,x+22*k))};
+      }
+      const roller=kind!=='pin', y=yBottom+h, base=y+(roller?10*k:0), wheel=cx=>`<path d="M${pt(cx,y+5*k)}L${pt(cx+ex,y+5*k-ey)}" class="bl-s-axle" style="stroke-width:${r1(9.4*k)}"/><circle cx="${r1(cx)}" cy="${r1(y+5*k)}" r="${r1(4.8*k)}" class="bl-roll" ${url('s')}/>`;
+      return {behind:g(slab(x-w-7,base,x+w+7,base+5,'p')+hatchTo(x-w-7,base+6,x+w+7)+(roller?wheel(x-7*k)+wheel(x+7*k):'')
+        +poly([[x,yBottom],[x+ex,yBottom-ey],[x+w+ex,y-ey],[x+w,y]],'bl-s-side')+poly([[x,yBottom],[x-w,y],[x+w,y]],'bl-s-front bl-sup',url('g')))};
+    };
+    let behind='', front='';
+    model.supports.forEach((s,i)=>{
+      const end=s.x===0?'left':s.x===L?'right':'interior', drag=end==='interior'?` data-draggable="support" tabindex="-1"`:'';
+      const part=support(s.kind,X(s.x),end,`data-support-index="${i}" data-x="${s.x}"${drag}`);
+      behind+=part.behind||''; front+=part.front||'';
+      front+=text(end==='left'?X(s.x)-6:end==='right'?X(s.x)+6:X(s.x),yText,s.kind,'bl-tx-s bl-tx-m',end==='left'?'start':end==='right'?'end':'middle');
+    });
+    svg+=behind;
+
+    // Body: end face, top face, front face (rect.bl-beam), then layers, stress and edges on the front face.
+    const w=x1-x0, face=(y,z)=>[x1+(y/P.width+.5)*ex,yTop+(.5-z/P.depth)*T-(y/P.width+.5)*ey], b=P.width/2, c=P.depth/2, sec=P.section, rect=(y,h,cls,more='')=>`<rect x="${r1(x0)}" y="${r1(y)}" width="${r1(w)}" height="${r1(h)}" class="${cls}" ${more}/>`;
+    const shades=(what)=>`<g class="bl-contour" aria-hidden="true" pointer-events="none">${what}</g>`, quad=(y0,z0,y1,z1,cls,more)=>poly([face(y0,z0),face(y1,z0),face(y1,z1),face(y0,z1)],cls,more);
+    if(round) {
+      const rx=T*.17, cap=(cx,q)=>`<ellipse cx="${r1(cx)}" cy="${r1(yAxis)}" rx="${r1(rx*q)}" ry="${r1(T/2*q)}"`;
+      svg+=`${cap(x0,1)} class="bl-body-end" ${url('f')}/>${cap(x1,1)} class="bl-body-end" ${url('e')}/>`;
+      if(P.shape==='tube') front=`${cap(x1,1-2*sec.thickness/sec.outerDiameter)} class="bl-body-bore"/>`+front;
+      front=`${cap(x1,1)} class="bl-body-end" ${url('e')}/>`+front;
+    } else {
+      const top=[[x0,yTop],[x1,yTop],[x1+ex,yTop-ey],[x0+ex,yTop-ey]];
+      svg+=poly(top,'bl-body-top',url('t'))+(paint?shades(poly(top,'bl-zero')+(paint.zero?'':poly(top,'bl-hue',`style="fill:url(#${id}ut);fill-opacity:${paint.top.toFixed(4)}"`))+poly(top,'bl-lit')):'');
+      if(P.shape==='ibeam') {
+        const {flangeThickness:tf,webThickness:tw}=sec;
+        svg+=poly([face(-b,c-tf),face(-tw/2,c-tf),face(-tw/2,-c+tf),face(-b,-c+tf)],'bl-body-web')
+          +poly([[-b,c],[b,c],[b,c-tf],[tw/2,c-tf],[tw/2,-c+tf],[b,-c+tf],[b,-c],[-b,-c],[-b,-c+tf],[-tw/2,-c+tf],[-tw/2,c-tf],[-b,c-tf]].map(q=>face(...q)),'bl-body-end',url('e'));
+      } else {
+        svg+=quad(-b,c,b,-c,'bl-body-end',url('e'));
+        if(P.shape==='box') svg+=quad(-b+sec.thickness,c-sec.thickness,b-sec.thickness,-c+sec.thickness,'bl-body-bore');
+        if(P.shape==='layered') svg+=`<g class="bl-layers">${quad(-b,c,b,P.interfaceZ,'bl-layer2')+quad(-b,P.interfaceZ,b,-c,'bl-layer1')}</g>`;
+      }
+    }
+    svg+=rect(yTop,T,'bl-beam',url('f'));
+    if(P.shape==='layered') {const y=yTop+(c-P.interfaceZ)/P.depth*T;svg+=`<g class="bl-layers" pointer-events="none">${rect(yTop,y-yTop,'bl-layer2')+rect(y,yBottom-y,'bl-layer1')}</g>`;}
+    if(paint) svg+=shades(rect(yTop,T,'bl-zero')+(paint.zero?'':rect(yTop,T,'bl-hue',`style="fill:url(#${id}u)" mask="url(#${id}mu)"`)+rect(yTop,T,'bl-hue',`style="fill:url(#${id}l)" mask="url(#${id}ml)"`)));
+    svg+='<g class="bl-body-edges" aria-hidden="true" pointer-events="none">';
+    if(P.shape==='ibeam') {const t=sec.flangeThickness/P.depth*T,hw=T-2*t;svg+=rect(yTop+t,hw,'bl-web')+rect(yTop+t,Math.min(12,hw*.5),'bl-under',url('d'))+rect(yBottom-t-2.5,2.5,'bl-ledge');}
+    if(P.shape==='layered') {const y=yTop+(c-P.interfaceZ)/P.depth*T;svg+=line(x0,y,x1,y,'bl-bond');}
+    if(round) svg+=rect(yTop,T,'bl-round',url('o'));
+    svg+=`<path d="M${pt(x0,yTop)}V${r1(yBottom)}H${r1(x1)}V${r1(yTop)}Z" class="bl-edge"/></g>`;
+    svg+=front;
+    model.hinges.forEach((h,i)=>{svg+=`<g class="bl-hinge" data-hinge="1" data-hinge-index="${i}" data-x="${h}" data-draggable="hinge"><circle cx="${r1(X(h))}" cy="${r1(yAxis)}" r="${r1(T*.3)}" class="bl-hinge-c" ${url('s')}/><circle cx="${r1(X(h))}" cy="${r1(yAxis)}" r="${r1(T*.09)}" class="bl-hinge-dot"/></g>`;});
+
+    svg+=defl+drawLoads(loads,X,yTop,{width:W,scaleMode:opts.loadScale,laneH:lane,band,minLen,arrow:solidArrow,half:T/2,coupleR:T/2+9,clear:cut===null?NaN:cut}).svg;
+    const handleLanes=lanesFor(loads.filter(isDist)), taken=[];
+    let distributedHandle=0;
+    if(opts.interactive) model.loads.forEach((v,i)=>{
+      const a=v.kind==='table'?v.points[0][0]:isDist(v)?v.start:v.position, e=v.kind==='table'?v.points.at(-1)[0]:isDist(v)?v.end:v.position;
+      const row=isDist(v)?handleLanes[distributedHandle++]:0, x=X((a+e)/2);
+      let y=yTop-(isDist(v)?15+row*lane:v.kind==='point'?34:-T/2);
+      while(taken.some(q=>Math.abs(q[0]-x)<22&&Math.abs(q[1]-y)<22)) y-=23;
+      taken.push([x,y]);
+      svg+=`<g class="bl-load-handle" data-load-handle="${i}" tabindex="0" role="button" aria-label="Load ${i+1}: click to select, Delete to remove, drag to move, Enter or double-click to edit"><title>Load ${i+1}: click to select; Delete to remove; drag to move; Enter or double-click to edit magnitude and position</title>${y<yTop-12?line(x,y+10,x,yTop-2,'bl-load-link'):''}<circle cx="${r1(x)}" cy="${r1(y)}" r="10.5"/>${text(x,y+4,String(i+1),'bl-tx-s')}</g>`;
+    });
+    if(opts.loadPreview) {
+      const a=X(opts.loadPreview.start),e=X(opts.loadPreview.end);
+      svg+=`<g class="bl-selection" aria-label="Selected load position, not applied"><rect x="${r1(a-2)}" y="${r1(yTop-10)}" width="${r1(Math.max(4,e-a+4))}" height="${T+20}"/>${text((a+e)/2,yTop-16,'Selection only — enter magnitude','bl-tx-s')}</g>`;
+    }
+    if(opts.ghost&&Number.isFinite(opts.ghost.x)) {
+      const gx=X(opts.ghost.x), part=opts.ghost.kind==='hinge'?null:support(opts.ghost.kind,gx,opts.ghost.x===0?'left':opts.ghost.x===L?'right':'interior','');
+      svg+=`<g class="bl-ghost">${part?((part.behind||'')+(part.front||'')).replace('data-support-kind','data-ghost-kind'):`<circle cx="${r1(gx)}" cy="${r1(yAxis)}" r="${r1(T*.34)}" class="bl-hinge-c"/>`}${text(gx,yText,`${opts.ghost.kind} at x = ${fmt(opts.ghost.x)} mm`,'bl-tx-s bl-tx-b')}</g>`;
+    }
+    svg+=dimensionLine(model,X,yDim,W);
+    if(W>=560) {   // axes: x along the beam, z up
+      const o=[18,yDim+6];
+      svg+=`<g class="bl-triad" aria-hidden="true" pointer-events="none">${solidArrow(o[0],o[1],o[0]+27,o[1],'bl-triad-x',5)}${solidArrow(o[0],o[1],o[0],o[1]-27,'bl-triad-z',5)}<circle cx="${o[0]}" cy="${o[1]}" r="3.8"/>${text(o[0]+22,o[1]+14,'x','bl-tx-xs bl-tx-m')+text(o[0]+11,o[1]-19,'z','bl-tx-xs bl-tx-m')}</g>`;
+    }
+    if(paint&&!paint.zero) {   // where |sigma| is largest: a flag below the beam, clear of supports and their names
+      const i=r.extremes.bendingStress.index, fx=X(r.x[i]), s=`Max |σ| ${fmt(r.maxima.bendingStress,4)} MPa`, bw=18+7.1*s.length, y=yBottom+13, blocked=a=>a<4||a+bw>W-4||(cut!==null&&cut>a-6&&cut<a+bw+6)||model.supports.some(q=>Math.abs(X(q.x)+ex/2-(a+bw/2))<bw/2+24*k+ex/2);
+      const tries=[fx-bw/2,fx+30*k+ex,fx-bw-30*k];for(let d=30;d<W*.45;d+=12) tries.push(fx+d+ex,fx-bw-d);
+      const a=tries.find(q=>!blocked(q))??Math.max(4,Math.min(W-bw-4,fx-bw/2)), near=Math.max(a+9,Math.min(a+bw-9,fx));
+      svg+=`<g class="bl-flag" pointer-events="none"><path d="M${pt(fx,yBottom-1)}L${pt(near,y)}" class="bl-flag-line"/><circle cx="${r1(fx)}" cy="${r1(yBottom)}" r="3" class="bl-flag-dot"/><rect x="${r1(a)}" y="${r1(y)}" width="${r1(bw)}" height="21" class="bl-flag-box"/>${text(a+bw/2,y+15,s,'bl-tx-s bl-tx-b')}</g>`;
+    }
+    if(cut!==null) {
+      const cx=cut, a=yTop-13, e=yBottom+13, right=cx>W-120;
+      svg+=`<g class="bl-cutline" data-cut-handle="1">${poly([[cx,a],[cx+ex*1.25,a-ey*1.25],[cx+ex*1.25,e-ey*1.25],[cx,e]],'bl-cut-plane')}<circle cx="${r1(cx)}" cy="14" r="9" class="bl-cut-handle"/>${text(cx+(right?-14:14),18,`cut x = ${fmt(opts.cut.x)} mm`,'bl-tx-s bl-tx-cut',right?'end':'start')}</g>`;
     }
     return svg+'</svg>';
   }
@@ -667,7 +843,7 @@ const BeamDiagrams = (() => {
     const s=Math.min((W-130)/width,150/depth), H=opts.height||Math.max(150,depth*s+86), cx=W/2-10, cy=(H-8)/2+(section.shape==='ibeam'?8:0);
     let svg=svgOpen(W,H,`${props.label}: dimensioned cross-section`,'bl-section');
     svg+=`<path d="${sectionPaths(section,cx,cy,s)}" class="bl-sec" fill-rule="evenodd"/>`;
-    svg+=line(cx-width/2*s-18,cy,cx+width/2*s+18,cy,'bl-na')+text(cx-width/2*s-20,cy+4,'NA','bl-tx-xs bl-tx-m','end');
+    svg+=line(cx-width/2*s-18,cy,cx+width/2*s+18,cy,'bl-na')+text(cx-width/2*s-20,cy+15,'NA','bl-tx-xs bl-tx-m','end');
     svg+=`<circle cx="${r1(cx)}" cy="${r1(cy)}" r="2.5" class="bl-ext"/>`;
     const top=cy-depth/2*s, bot=cy+depth/2*s, left=cx-width/2*s, right=cx+width/2*s;
     const f=v=>fmt(v,3);
